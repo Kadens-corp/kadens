@@ -808,8 +808,12 @@ groupe musculaire, qui devaient remonter en luminosité **en gardant leur écart
 mutuel** — une pastille de 6 px ne porte que ça — et les six couleurs
 d'activité, remontées de la même façon (oklch L 0,72). Sur ces aplats devenus
 clairs, `--color-on-activity` passe à l'encre, comme `--color-on-ink`. Les
-couleurs personnalisées, elles, ne vivent que sur le site, en jeu clair : le
-mobile ne reçoit que la palette par défaut.
+couleurs personnalisées ne sont pas déclinées ici : le bootstrap les envoie au
+mobile (`activityColors`), qui en tire ses thèmes « Kadens » et calcule
+lui-même leur version nuit sur la même règle, plancher AA compris. Seul ce
+calcul de nuit vit hors de cette feuille. Corollaire : l'échec écrit en
+`--color-status-missed-text` et non en `--color-primary-on-tint`, parce que
+l'accent du mobile peut ne plus être rouge.
 
 ### Le plancher AA vaut sur les deux papiers
 

@@ -521,6 +521,7 @@ qu'il a descendu.
 | `serverTime` | L'horloge du **serveur**. C'est cette valeur que le client stocke et renvoie en `since` — se fier à la pendule du téléphone ferait dépendre la synchro d'une horloge qu'on ne contrôle pas. |
 | `since` | L'écho du paramètre reçu, ou `null`. |
 | `exerciseLanguage` | `fr` ou `en` — la langue sous laquelle le **compte** lit les noms d'exercices (`/profile/settings`). Voir plus bas. |
+| `activityColors` | `{gym, running, swimming, cycling, mobility, other}` → `#rrggbb` : la palette d'activités **complète** du compte (défaut « Vif » surchargé par `/profile/settings`), filtrée par `ActivityPalette` — une couleur sous 4,5:1 avec le blanc retombe sur le défaut. Toujours entière. Additif : un client qui l'ignore n'en souffre pas, un client qui l'adopte tolère son absence (serveur pas encore à jour) en gardant le défaut. Le téléphone en tire ses thèmes « Kadens » (accent à la couleur de la muscu). |
 | `window` | `{from, to}` — J-30 → J+14. **Fait autorité** (§4.5). |
 | `exercises` | La bibliothèque visible : la sienne, la globale, celle de ses coachs et de ses athlètes acceptés. |
 | `schedule` | Les séances datées de la fenêtre **qui se consignent**, structure du §6.7. Voir juste en dessous. |
@@ -557,6 +558,7 @@ $ curl -sk "https://127.0.0.1:8000/api/bootstrap" -H "Authorization: Bearer $TOK
   "serverTime": "2026-08-02T21:58:55+00:00",
   "since": null,
   "exerciseLanguage": "fr",
+  "activityColors": { "gym": "#bd1f44", "running": "#aa5300", "swimming": "#006bbb", "cycling": "#7945ab", "mobility": "#007979", "other": "#5c5c56" },
   "window": { "from": "2026-07-03", "to": "2026-08-16" },
   "exercises": [
     {
