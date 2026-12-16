@@ -461,6 +461,12 @@
   --color-status-done:     var(--kd-status-done);
   --color-status-planned:  var(--kd-status-planned);
   --color-status-missed:   var(--kd-status-missed);
+  /* Le rouge du manqué QUI ÉCRIT (un message d'échec, l'aide d'un champ en
+     erreur), sur une surface. Même valeur que `--color-primary-on-tint`, mais
+     pas le même sens : l'app mobile laisse le lecteur repeindre l'accent à la
+     couleur de sa muscu, et une erreur doit rester rouge quand le bouton
+     primaire devient vert. Le site ne le consomme pas encore. */
+  --color-status-missed-text: var(--kd-accent-dark);
 
   /* Succès (#87) : un geste a réussi (« Exercice créé. »). Dérivé du « fait »,
      jamais du rouge : un message rose se lit comme une erreur. Le vert écrit
@@ -605,6 +611,8 @@
   --color-status-done:     var(--kd-night-status-done);
   --color-status-planned:  var(--kd-status-planned);
   --color-status-missed:   var(--kd-status-missed);
+  /* Le rouge qui écrit, de nuit : le clair, comme `--color-primary-on-tint`. */
+  --color-status-missed-text: var(--kd-accent-on-ink);
 
   /* Succès : suit le vert du « fait », fond teinté retourné. */
   --color-success:         var(--kd-night-status-done);

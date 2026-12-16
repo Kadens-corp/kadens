@@ -256,6 +256,7 @@
         "--color-status-done": "#006d14",
         "--color-status-planned": "#8a8a82",
         "--color-status-missed": "#d8261e",
+        "--color-status-missed-text": "#a81a14",
         "--color-success": "#006d14",
         "--color-success-tint": "#e8f2ea",
         "--shadow-card": "none",
@@ -346,6 +347,7 @@
             "--color-status-done": "#006d14",
             "--color-status-planned": "#8a8a82",
             "--color-status-missed": "#d8261e",
+            "--color-status-missed-text": "#a81a14",
             "--color-success": "#006d14",
             "--color-success-tint": "#e8f2ea"
         },
@@ -430,6 +432,7 @@
             "--color-status-done": "#45a35a",
             "--color-status-planned": "#8a8a82",
             "--color-status-missed": "#d8261e",
+            "--color-status-missed-text": "#f0544c",
             "--color-success": "#45a35a",
             "--color-success-tint": "#13281a"
         }

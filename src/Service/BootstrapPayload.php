@@ -72,7 +72,7 @@ use App\Repository\ScheduledWorkoutRepository;
  *
  * @phpstan-type ApiCustomMessage array{id: int, body: string, mediaUrl: string|null, startsOn: string, endsOn: string}
  * @phpstan-type ApiExercise array{id: int|null, name: string|null, nameEn: string|null, description: string|null, activity: string|null, targetAreas: list<string>, mediaUrl: string|null, images: list<string>, global: bool, updatedAt: string|null}
- * @phpstan-type ApiBootstrap array{serverTime: string, since: string|null, exerciseLanguage: string, window: array{from: string, to: string}, exercises: list<ApiExercise>, schedule: list<ApiScheduledWorkout>, history: list<ApiHistoryEntry>, setups: list<ApiExerciseSetup>, messages: list<ApiCustomMessage>, deleted: array{exercises: list<int>, schedule: list<string>}}
+ * @phpstan-type ApiBootstrap array{serverTime: string, since: string|null, exerciseLanguage: string, activityColors: array<string, string>, window: array{from: string, to: string}, exercises: list<ApiExercise>, schedule: list<ApiScheduledWorkout>, history: list<ApiHistoryEntry>, setups: list<ApiExerciseSetup>, messages: list<ApiCustomMessage>, deleted: array{exercises: list<int>, schedule: list<string>}}
  */
 final class BootstrapPayload
 {
@@ -91,6 +91,7 @@ final class BootstrapPayload
         private readonly TrackableSchedule $trackable,
         private readonly CustomMessageInbox $inbox,
         private readonly ExerciseImageUrls $imageUrls,
+        private readonly ActivityPalette $palette,
     ) {
     }
 
@@ -139,6 +140,13 @@ final class BootstrapPayload
             // `docs/feature-exercise-naming.md`) : le nom qui voyage est celui
             // de la bibliothèque, pas celui d'une préférence figée au pull.
             'exerciseLanguage' => $user->getExerciseLanguage()->value,
+            // La palette d'activités de ce lecteur, COMPLÈTE (le défaut surchargé
+            // par ses choix de `/profile/settings`), filtrée comme sur le site :
+            // une couleur stockée qui ne tiendrait plus 4,5:1 sous du blanc
+            // retombe sur le défaut. Le téléphone en tire les thèmes « Kadens »
+            // (l'accent à la couleur de la muscu) ; il la reçoit entière, à
+            // chaque appel, pour ne jamais recomposer un défaut qu'il copierait.
+            'activityColors' => $this->palette->forUser($user),
             'window' => ['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d')],
             'exercises' => $this->exercisePayloads($owners, $since),
             'schedule' => $schedule,

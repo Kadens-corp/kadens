@@ -21,6 +21,7 @@ use App\Enum\ExerciseLanguage;
 use App\Enum\PrescriptionType;
 use App\Enum\ScheduledStatus;
 use App\Enum\SetType;
+use App\Service\ActivityPalette;
 use App\Tests\PurgesDatabase;
 use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use Doctrine\ORM\EntityManagerInterface;
@@ -175,6 +176,25 @@ final class ApiBootstrapTest extends WebTestCase
      * La fenêtre est le seul filtre des séances datées : ce qui est dehors n'est
      * pas rendu, quelle que soit sa fraîcheur.
      */
+    /**
+     * La palette d'activités descend **entière** : le défaut, surchargé par les
+     * choix du compte. Une couleur stockée sous le plancher de lisibilité (texte
+     * blanc à moins de 4,5:1) n'atteint pas plus le téléphone que le site.
+     */
+    public function testTheActivityPaletteTravelsWholeAndReadable(): void
+    {
+        $user = $this->createUser('athlete@example.com');
+        $user->setActivityColors(['gym' => '#3B7A2C', 'running' => '#f5d76e']);
+        $this->em->flush();
+
+        $palette = $this->bootstrap($this->issueToken($user))['activityColors'];
+
+        self::assertSame(array_keys(ActivityPalette::DEFAULTS), array_keys($palette));
+        self::assertSame('#3b7a2c', $palette['gym']);
+        self::assertSame(ActivityPalette::DEFAULTS['running'], $palette['running'], 'Trop clair : le défaut reprend.');
+        self::assertSame(ActivityPalette::DEFAULTS['swimming'], $palette['swimming']);
+    }
+
     public function testTheWindowIsThirtyDaysBackAndFourteenForward(): void
     {
         $user = $this->createUser('athlete@example.com');
