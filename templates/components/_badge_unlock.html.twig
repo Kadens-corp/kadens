@@ -1,0 +1,76 @@
+{#
+    L'écran de déblocage (#145), posé par base.html.twig sur la page où l'on
+    arrive tant qu'un badge gagné n'a pas été montré (`pending_badges`).
+
+    Attend :
+      - `celebrations` : la file, lue sur `BadgeCelebrations::pending()`
+
+    Une scène par badge, jouée l'une après l'autre par le contrôleur
+    `badge-unlock` : la médaille tombe en tournant, impact, flash, secousse,
+    confettis, reflet, le ruban se déroule et le nom arrive lettre par lettre,
+    puis le niveau et la jauge du suivant. Le tampon d'un exploit s'abat, la
+    bannière d'un titre descend. « Continuer » passe à la scène suivante ; à
+    la dernière, il poste le formulaire : tout ce qui a été montré ne revient
+    plus, ni ici ni sur le téléphone.
+#}
+<dialog class="kd-unlock" data-controller="badge-unlock" aria-label="Nouveau badge">
+    {% for item in celebrations %}
+        <section class="kd-unlock__scene kd-unlock__scene--{{ item.family }}" data-badge-unlock-target="scene" aria-live="polite">
+            <div class="kd-unlock__stage">
+                <div class="kd-unlock__rays" aria-hidden="true"></div>
+                <div class="kd-unlock__glow" aria-hidden="true"></div>
+
+                <p class="kd-unlock__top">
+                    {{ item.kind == 'reign' ? 'Nouveau titre' : (item.secret ? 'Secret découvert' : 'Nouveau badge') }}
+                    {% if item.league %}<small>{{ item.league }}</small>{% endif %}
+                </p>
+
+                <span class="kd-unlock__shock" aria-hidden="true"></span>
+                <span class="kd-unlock__shock kd-unlock__shock--2" aria-hidden="true"></span>
+                <div class="kd-unlock__burst" aria-hidden="true" data-badge-unlock-target="burst"></div>
+
+                <div class="kd-unlock__coinbox">
+                    <div class="kd-unlock__coin">
+                        {{ item.svg|raw }}
+                        <div class="kd-unlock__shinebox" aria-hidden="true"><div class="kd-unlock__shine"></div></div>
+                    </div>
+                </div>
+
+                <div class="kd-unlock__text">
+                    <div class="kd-unlock__ribbon">
+                        <p class="kd-unlock__name" data-badge-unlock-target="name">{{ item.name }}</p>
+                    </div>
+                    {% if item.level %}
+                        <p class="kd-unlock__level">{{ item.badge.tiered ? 'Niveau ' ~ item.level|lower : item.level }}</p>
+                    {% endif %}
+                    <p class="kd-unlock__desc">{{ item.description }}</p>
+                    {% if item.next %}
+                        <div class="kd-unlock__gauge">
+                            <div class="kd-unlock__gaugelabels">
+                                <span>{{ item.next.from }}</span>
+                                <span>{{ item.next.label }}</span>
+                            </div>
+                            <div class="kd-unlock__track">
+                                <div class="kd-unlock__bar" style="width: {{ (item.next.progress * 100)|round }}%"></div>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="kd-unlock__actions">
+                    <button type="button" class="kd-unlock__continue" data-action="badge-unlock#next">Continuer</button>
+                </div>
+
+                <div class="kd-unlock__flash" aria-hidden="true"></div>
+            </div>
+        </section>
+    {% endfor %}
+
+    <form method="post" action="{{ path('app_badges_celebrated') }}" data-badge-unlock-target="form" hidden>
+        <input type="hidden" name="_token" value="{{ csrf_token('badges_celebrated') }}">
+        <input type="hidden" name="_back" value="{{ app.request.requestUri }}">
+        {% for item in celebrations %}
+            <input type="hidden" name="{{ item.kind == 'reign' ? 'reigns' : 'awards' }}[]" value="{{ item.id }}">
+        {% endfor %}
+    </form>
+</dialog>

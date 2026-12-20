@@ -72,9 +72,17 @@
             {{ include('components/_custom_message.html.twig', {message: custom_message}, with_context = false) }}
         {% endif %}
 
+        {# #145 — un badge gagné et jamais montré : l'écran de déblocage, sur la
+           page où l'on arrive. Une modale à la fois : il passe après le message
+           programmé, et l'invitation au pseudo attend la page suivante. #}
+        {% set celebrations = custom_message or (app.request.attributes.get('_route') ?? '') starts with 'app_admin' ? [] : pending_badges(app.user) %}
+        {% if celebrations is not empty %}
+            {{ include('components/_badge_unlock.html.twig', {celebrations: celebrations}, with_context = false) }}
+        {% endif %}
+
         {# L'invitation à choisir un pseudo, sur la page où l'on arrive. Pas sur
            les deux pages qui portent déjà le champ : elle y ferait doublon. #}
-        {% if not custom_message and app.request.attributes.get('_route') not in ['app_profile_settings', 'app_profile_username'] %}
+        {% if not custom_message and celebrations is empty and app.request.attributes.get('_route') not in ['app_profile_settings', 'app_profile_username'] %}
             {% set username_prompt = username_prompt_form(app.user, path('app_profile_username')) %}
             {% if username_prompt %}
                 {{ include('components/_username_prompt.html.twig', {form: username_prompt}, with_context = false) }}
