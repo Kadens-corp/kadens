@@ -121,6 +121,7 @@ provoque.
 | 6.9 | `DELETE` | `/api/schedule/{uuid}` | oui | KL-16 |
 | 6.10 | `GET` | `/api/app-version` | **non** | KL-43 |
 | 6.12 | `PUT` | `/api/messages/{id}/seen` | oui | messages programmés |
+| 6.13 | `GET` | `/api/badges` | oui | #145 |
 
 Deux routes **web** complètent le protocole d'appairage — elles vivent hors de
 `^/api`, sur la session du navigateur, et le mobile ne les appelle jamais :
@@ -1073,6 +1074,31 @@ Pas de corps. **Réponse `204`**, vide.
 d'autre** : l'identifiant est séquentiel, un `403` dirait qu'il existe.
 
 ---
+
+### 6.13 `GET /api/badges`
+
+La vitrine des badges du porteur du jeton (#145), la même que l'onglet
+« Badges » du profil web : titres de ses ligues, badges gagnés, badges publics à
+gagner, nombre de secrets restants. Les dessins sont **en ligne** (`svg`).
+
+Hors du bootstrap parce qu'elle pèse (les dessins) et ne bouge qu'au gain d'un
+badge : la réponse porte un **`ETag`**. Le client le garde et le renvoie en
+`If-None-Match` ; tant que rien n'a changé, la réponse est un **`304`** sans
+corps, et il garde sa copie locale.
+
+| Champ | Type | Sens |
+|---|---|---|
+| `enabled` | bool | `false` tant que les badges ne sont pas lancés : rien d'autre dans la réponse, rien à afficher. |
+| `titlesHeld`, `secretsLeft` | int | Titres détenus ; secrets pas encore trouvés (un nombre, jamais un nom). |
+| `seal` | string\|null | Le cachet de cire générique d'un secret, à répéter `secretsLeft` fois. |
+| `leagues[]` | objet | `name`, `active` (trois membres au moins), `titles[]` (`key`, `name`, `description`, `state` : `mine` / `beat` / `vacant`, `holder`, `value`, `since`, `svg`), `former[]` (`name`, `value`, `since`, `until`). |
+| `earned[]` | carte | Les badges gagnés, à leur plus haut niveau. |
+| `locked[]` | objet | `family` (libellé) et `badges[]` (cartes) : les badges publics pas encore gagnés. |
+
+Une **carte** : `key`, `family`, `name`, `description`, `earned`, `level` (0 pour
+un badge à gagner), `label` (« Or · 14.11.26 », « 25 séances », « À gagner »),
+`date`, `levels[]` (`label`, `date` ou `null`), `progress` (`current`, `next`,
+`ratio` de 0 à 1, ou `null`), `svg`.
 
 ## 7. Limites connues
 

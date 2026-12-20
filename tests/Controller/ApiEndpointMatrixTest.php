@@ -123,6 +123,7 @@ final class ApiEndpointMatrixTest extends WebTestCase
         yield 'GET /api/schedule/{uuid}' => ['GET', '/api/schedule/{scheduled}', null, 200, true];
         yield 'PUT /api/schedule/{uuid}' => ['PUT', '/api/schedule/{scheduled}', self::DOCUMENT, 200, true];
         yield 'DELETE /api/schedule/{uuid}' => ['DELETE', '/api/schedule/{freeform}', null, 204, true];
+        yield 'GET /api/badges' => ['GET', '/api/badges', null, 200, true];
         yield 'PUT /api/messages/{id}/seen' => ['PUT', '/api/messages/{message}/seen', null, 204, true];
         yield 'POST /api/auth/logout' => ['POST', '/api/auth/logout', null, 204, false];
     }

@@ -83,6 +83,23 @@ final class ApiScheduleBadgesTest extends WebTestCase
         self::assertStringNotContainsString('cache', $body);
     }
 
+    public function testTheShelfIsServedWithAnEtagAndAnsweredNotModifiedWhenNothingChanged(): void
+    {
+        $this->put(Uuid::v7());
+
+        $this->client->request('GET', '/api/badges', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$this->token]);
+        self::assertResponseIsSuccessful();
+        $etag = (string) $this->client->getResponse()->getEtag();
+        $shelf = json_decode((string) $this->client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR);
+
+        self::assertSame('assidu', $shelf['earned'][0]['key']);
+        self::assertSame(1, $shelf['secretsLeft'], 'Le secret se compte...');
+        self::assertStringNotContainsString('Caché', (string) $this->client->getResponse()->getContent(), '... mais ne se nomme pas.');
+
+        $this->client->request('GET', '/api/badges', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$this->token, 'HTTP_IF_NONE_MATCH' => $etag]);
+        self::assertResponseStatusCodeSame(304);
+    }
+
     /** @return array<string, mixed> */
     private function put(Uuid $uuid): array
     {
