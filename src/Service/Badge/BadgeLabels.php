@@ -48,7 +48,11 @@ final class BadgeLabels
     public function amount(Badge $badge, float $raw): string
     {
         $value = $raw / $badge->getUnitScale();
-        $number = rtrim(rtrim(number_format($value, $value < 10 ? 2 : ($value < 100 ? 1 : 0), ',', ' '), '0'), ',');
+        $number = number_format($value, $value < 10 ? 2 : ($value < 100 ? 1 : 0), ',', ' ');
+        // Les zéros ne se rognent qu'après la virgule : 100 reste 100, 1,50 devient 1,5.
+        if (str_contains($number, ',')) {
+            $number = rtrim(rtrim($number, '0'), ',');
+        }
         $unit = $badge->getUnit();
 
         return null === $unit ? $number : $number.' '.$unit;

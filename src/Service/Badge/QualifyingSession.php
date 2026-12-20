@@ -13,7 +13,8 @@ use App\Enum\ScheduledStatus;
  * semaines, Double, Plan tenu, événements, titres.
  *
  * Une séance faite compte si elle remplit au moins une condition :
- * - suivie en direct au moins 20 min (`startedAt` / `endedAt`) ;
+ * - suivie en direct au moins 20 min **actives** (`LiveDuration`, une séance
+ *   oubliée ouverte ne compte pas pour sa durée brute) ;
  * - ou au moins 5 séries de travail logguées (`LoggedSet::countsAsWorking()`),
  *   pour une séance remplie après coup ;
  * - ou une sortie importée rattachée d'au moins 20 min de temps en mouvement.
@@ -36,9 +37,7 @@ final class QualifyingSession
             return false;
         }
 
-        $started = $session->getStartedAt();
-        $ended = $session->getEndedAt();
-        if (null !== $started && null !== $ended && $ended->getTimestamp() - $started->getTimestamp() >= self::MIN_LIVE_SECONDS) {
+        if ((LiveDuration::of($session) ?? 0) >= self::MIN_LIVE_SECONDS) {
             return true;
         }
 

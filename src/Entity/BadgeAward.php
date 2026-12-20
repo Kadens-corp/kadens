@@ -73,9 +73,18 @@ class BadgeAward
         $this->user = $user;
         $this->badge = $badge;
         $this->level = $level;
-        $this->awardedAt = $awardedAt;
+        $this->awardedAt = self::stored($awardedAt);
         $this->proof = $proof;
         $this->createdAt = new \DateTimeImmutable();
+    }
+
+    /**
+     * Les instants se stockent dans le fuseau du serveur (UTC), comme partout
+     * dans l'app : les règles raisonnent à l'heure de Paris, la base non.
+     */
+    private static function stored(\DateTimeImmutable $instant): \DateTimeImmutable
+    {
+        return $instant->setTimezone(new \DateTimeZone(date_default_timezone_get()));
     }
 
     public function getId(): ?int
@@ -105,7 +114,7 @@ class BadgeAward
 
     public function setAwardedAt(\DateTimeImmutable $awardedAt): static
     {
-        $this->awardedAt = $awardedAt;
+        $this->awardedAt = self::stored($awardedAt);
 
         return $this;
     }
@@ -117,7 +126,7 @@ class BadgeAward
 
     public function setRevokedAt(?\DateTimeImmutable $revokedAt): static
     {
-        $this->revokedAt = $revokedAt;
+        $this->revokedAt = null === $revokedAt ? null : self::stored($revokedAt);
 
         return $this;
     }
@@ -134,7 +143,7 @@ class BadgeAward
 
     public function setCelebratedAt(?\DateTimeImmutable $celebratedAt): static
     {
-        $this->celebratedAt = $celebratedAt;
+        $this->celebratedAt = null === $celebratedAt ? null : self::stored($celebratedAt);
 
         return $this;
     }

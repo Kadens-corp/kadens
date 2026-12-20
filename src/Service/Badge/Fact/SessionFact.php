@@ -22,7 +22,7 @@ final readonly class SessionFact
         public ?\DateTimeImmutable $moment,
         /** Le moment du fait pour dater un gain : le début réel, sinon la date prévue à midi. */
         public \DateTimeImmutable $at,
-        /** Durée suivie en direct, bornée à la dernière série (une séance oubliée en fond ne compte pas). */
+        /** Durée active suivie en direct (`LiveDuration`), null sans suivi. */
         public ?int $liveSeconds,
         public ?int $feeling,
         /** Racine de la lignée de la séance prévue : « la même séance », même renommée. */

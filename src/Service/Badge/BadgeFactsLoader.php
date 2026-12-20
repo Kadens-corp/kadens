@@ -63,7 +63,7 @@ final class BadgeFactsLoader
         $qualifyingIds = [];
         foreach ($rows as $row) {
             $attached = $activitiesBySession[(int) $row->getId()] ?? [];
-            [$moment, $lastSetAt] = $this->momentOf($row, $attached);
+            $moment = $this->momentOf($row, $attached);
             $at = $moment ?? $this->clock->noonOf($row->getScheduledDate());
 
             if ($at < $launch) {
@@ -84,7 +84,7 @@ final class BadgeFactsLoader
                 uuid: $row->getUuid()->toRfc4122(),
                 moment: $moment,
                 at: $at,
-                liveSeconds: $this->liveSeconds($row, $lastSetAt),
+                liveSeconds: LiveDuration::of($row),
                 feeling: $ratings[(int) $row->getId()]->feeling ?? null,
                 workoutRootId: $this->rootOf($row->getWorkout()),
                 copiedFromDay: $this->copiedFromDay($row->getWorkout()),
@@ -180,23 +180,20 @@ final class BadgeFactsLoader
     }
 
     /**
-     * Le début réel de la séance, et l'heure de sa dernière série.
+     * Le début réel de la séance : `startedAt`, sinon sa première série datée,
+     * sinon le départ d'une sortie rattachée.
      *
      * @param list<ImportedActivity> $attached
-     *
-     * @return array{0: \DateTimeImmutable|null, 1: \DateTimeImmutable|null}
      */
-    private function momentOf(ScheduledWorkout $session, array $attached): array
+    private function momentOf(ScheduledWorkout $session, array $attached): ?\DateTimeImmutable
     {
-        $first = $last = null;
+        $first = null;
         foreach ($session->getLoggedExercises() as $exercise) {
             foreach ($exercise->getLoggedSets() as $set) {
                 $done = $set->getCompletedAt();
-                if (null === $done) {
-                    continue;
+                if (null !== $done && (null === $first || $done < $first)) {
+                    $first = $done;
                 }
-                $first = null === $first || $done < $first ? $done : $first;
-                $last = null === $last || $done > $last ? $done : $last;
             }
         }
 
@@ -208,29 +205,7 @@ final class BadgeFactsLoader
             }
         }
 
-        return [
-            null === $moment ? null : $this->clock->local($moment),
-            null === $last ? null : $this->clock->local($last),
-        ];
-    }
-
-    /**
-     * La durée suivie en direct, arrêtée à la dernière série : une séance
-     * laissée ouverte en fond après la dernière série ne gagne rien (Increvable,
-     * Heures de vol).
-     */
-    private function liveSeconds(ScheduledWorkout $session, ?\DateTimeImmutable $lastSetAt): ?int
-    {
-        $started = $session->getStartedAt();
-        $ended = $session->getEndedAt();
-
-        if (null === $started || null === $ended) {
-            return null;
-        }
-
-        $end = null !== $lastSetAt && $lastSetAt < $ended ? $lastSetAt : $ended;
-
-        return max(0, $end->getTimestamp() - $started->getTimestamp());
+        return null === $moment ? null : $this->clock->local($moment);
     }
 
     /** @return list<SetFact> */

@@ -65,8 +65,17 @@ class TitleReign
         $this->badge = $badge;
         $this->holder = $holder;
         $this->value = $value;
-        $this->since = $since;
+        $this->since = self::stored($since);
         $this->proof = $proof;
+    }
+
+    /**
+     * Les instants se stockent dans le fuseau du serveur (UTC), comme partout
+     * dans l'app : les règles raisonnent à l'heure de Paris, la base non.
+     */
+    private static function stored(\DateTimeImmutable $instant): \DateTimeImmutable
+    {
+        return $instant->setTimezone(new \DateTimeZone(date_default_timezone_get()));
     }
 
     public function getId(): ?int
@@ -113,7 +122,7 @@ class TitleReign
 
     public function setUntil(?\DateTimeImmutable $until): static
     {
-        $this->until = $until;
+        $this->until = null === $until ? null : self::stored($until);
 
         return $this;
     }
@@ -144,7 +153,7 @@ class TitleReign
 
     public function setCelebratedAt(?\DateTimeImmutable $celebratedAt): static
     {
-        $this->celebratedAt = $celebratedAt;
+        $this->celebratedAt = null === $celebratedAt ? null : self::stored($celebratedAt);
 
         return $this;
     }
