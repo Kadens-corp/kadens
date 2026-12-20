@@ -66,6 +66,12 @@ secrets).
   `PUT` = célébré, l'écran web ne le rejoue pas ; montré sur le web
   (« Continuer ») = ne revient plus. Un palier qui saute deux niveaux d'un coup
   ne se fête qu'au plus haut.
+- **Le profil montre aussi ce qui reste à gagner** : les badges publics pas
+  encore gagnés, grisés, par famille, avec la jauge d'un palier. Chaque badge
+  (et chaque titre) s'ouvre en grand dans une modale unique (`badge-detail`) :
+  dessin, description, niveaux datés, progression. La fiche est rangée dans un
+  `<template>` et le dessin recopié depuis la carte, pour ne pas poser chaque
+  SVG deux fois. Les secrets, eux, restent des cachets sans fiche.
 - **Couleurs propres aux badges** (`--color-badge-*`) : exception assumée au
   rouge unique, bornée aux badges et à leur écran.
 

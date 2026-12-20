@@ -16697,15 +16697,33 @@ turbo-frame.kd-feed__page[busy] > .kd-feed__older {
     list-style: none;
 }
 
+.kd-badges__title-row,
+.kd-badges__item {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    text-align: inherit;
+}
+
 .kd-badges__title-row {
     display: flex;
     align-items: center;
     gap: var(--kd-space-6);
+    width: 100%;
     padding: var(--kd-space-3) 0;
     border-bottom: 1px solid var(--color-border);
 }
 
+.kd-badges__title-row:focus-visible,
+.kd-badges__item:focus-visible {
+    outline: 2px solid var(--color-text);
+    outline-offset: 2px;
+}
+
 .kd-badges__name {
+    display: block;
     margin: 0;
     font-family: var(--font-display);
     font-weight: 800;
@@ -16715,6 +16733,7 @@ turbo-frame.kd-feed__page[busy] > .kd-feed__older {
 }
 
 .kd-badges__meta {
+    display: block;
     margin: var(--kd-space-1) 0 0;
     font-size: 9px;
     color: var(--color-text-secondary);
@@ -16733,9 +16752,16 @@ turbo-frame.kd-feed__page[busy] > .kd-feed__older {
     color: var(--color-text-secondary);
 }
 
-.kd-badges__title-row.is-locked .kd-badges__art svg {
+/* Pas encore à toi : le dessin en gris, titre à battre comme badge à gagner. */
+.kd-badges__title-row.is-locked .kd-badges__art svg,
+.kd-badges__item.is-locked .kd-badges__art svg,
+.kd-badge-detail__art.is-locked svg {
     filter: grayscale(1);
     opacity: .45;
+}
+
+.kd-badges__item.is-locked .kd-badges__name {
+    color: var(--color-text-secondary);
 }
 
 .kd-badges__art {
@@ -16761,20 +16787,147 @@ turbo-frame.kd-feed__page[busy] > .kd-feed__older {
     gap: var(--kd-space-5) var(--kd-space-3);
 }
 
-.kd-badges__item {
+.kd-badges__item,
+.kd-badges__secret {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: var(--kd-space-1);
+    width: 100%;
+    padding: 0;
     text-align: center;
 }
 
-.kd-badges__item .kd-badges__name {
+.kd-badges__item .kd-badges__name,
+.kd-badges__secret .kd-badges__name {
     font-size: 15px;
 }
 
-.kd-badges__item .kd-badges__meta {
+.kd-badges__item .kd-badges__meta,
+.kd-badges__secret .kd-badges__meta {
     font-size: 8px;
+}
+
+.kd-badges__minibar {
+    display: block;
+    width: 70%;
+    height: 3px;
+    margin-top: var(--kd-space-1);
+    background: var(--color-track);
+}
+
+.kd-badges__minibar span {
+    display: block;
+    height: 100%;
+    background: var(--color-text);
+}
+
+/* --- La fiche d'un badge, en grand --- */
+
+.kd-badge-detail .kd-modal__card {
+    max-width: 420px;
+    font-family: var(--font-body);
+}
+
+.kd-badge-detail .kd-modal__head {
+    justify-content: flex-end;
+}
+
+.kd-badge-detail__art {
+    width: min(220px, 60vw);
+    margin: 0 auto;
+}
+
+.kd-badge-detail__art svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.kd-badge-detail__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--kd-space-3);
+    margin-top: var(--kd-space-7);
+    text-align: center;
+}
+
+.kd-badge-detail__eyebrow,
+.kd-badge-detail__levels,
+.kd-badge-detail__gaugelabels {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    letter-spacing: var(--kd-tracking-eyebrow-lg);
+    text-transform: uppercase;
+}
+
+.kd-badge-detail__eyebrow {
+    margin: 0;
+    font-size: 10px;
+    color: var(--color-text-secondary);
+}
+
+.kd-badge-detail__name {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 800;
+    text-transform: uppercase;
+    font-size: 34px;
+    line-height: .95;
+}
+
+.kd-badge-detail__desc,
+.kd-badge-detail__date {
+    margin: 0;
+    font-size: 15px;
+}
+
+.kd-badge-detail__date {
+    color: var(--color-text-secondary);
+}
+
+.kd-badge-detail__levels {
+    margin: var(--kd-space-3) 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 10px;
+    text-align: left;
+}
+
+.kd-badge-detail__levels li {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--kd-space-5);
+    padding: var(--kd-space-3) 0;
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-text-secondary);
+}
+
+.kd-badge-detail__levels li.is-won {
+    color: var(--color-text);
+}
+
+.kd-badge-detail__gauge {
+    margin-top: var(--kd-space-5);
+}
+
+.kd-badge-detail__gaugelabels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9px;
+    color: var(--color-text-secondary);
+}
+
+.kd-badge-detail__track {
+    margin-top: var(--kd-space-2);
+    height: 8px;
+    background: var(--color-track);
+}
+
+.kd-badge-detail__bar {
+    height: 8px;
+    background: var(--color-text);
 }
 
 @media (min-width: 560px) {

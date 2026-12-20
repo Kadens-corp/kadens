@@ -64,7 +64,35 @@ final class ProfileBadgesTest extends WebTestCase
         $html = (string) $this->client->getResponse()->getContent();
         self::assertStringContainsString('Assidu', $html);
         self::assertStringNotContainsString('Nom très secret', $html, 'Un secret ne quitte pas le serveur avant déblocage.');
-        self::assertSelectorExists('.kd-badges__item.is-secret');
+        self::assertSelectorExists('.kd-badges__secret');
+    }
+
+    public function testPublicBadgesNotWonYetShowWithTheirProgressButNeverASecret(): void
+    {
+        $this->em->persist((new Badge('rentree', BadgeFamily::EVENT, BadgeRule::MOMENT, 'Rentrée', 'Séance le 1er septembre'))->setParams(['date' => '09-01']));
+        $this->em->flush();
+        $this->client->loginUser($this->user);
+
+        $crawler = $this->client->request('GET', '/profile?tab=badges');
+
+        self::assertResponseIsSuccessful();
+        $locked = $crawler->filter('.kd-badges__item.is-locked');
+        self::assertCount(2, $locked, 'Assidu et Rentrée, pas encore gagnés ; le secret reste un cachet.');
+        self::assertStringNotContainsString('Nom très secret', (string) $this->client->getResponse()->getContent());
+        self::assertStringContainsString('Séance le 1er septembre', $crawler->filter('template#badge-detail-rentree')->html(), 'Sa fiche dit ce qu\'il faut faire.');
+    }
+
+    public function testTheDetailOfAWonTierDatesEachLevel(): void
+    {
+        $this->award($this->assidu, 1, celebrated: true);
+        $this->award($this->assidu, 2, celebrated: true);
+        $this->client->loginUser($this->user);
+
+        $crawler = $this->client->request('GET', '/profile?tab=badges');
+
+        $detail = $crawler->filter('template#badge-detail-assidu')->html();
+        self::assertSame(2, substr_count($detail, 'class="is-won"'), 'Deux niveaux gagnés, chacun daté.');
+        self::assertSame(4, substr_count($detail, '<li'), 'Les quatre niveaux du palier sont listés.');
     }
 
     public function testATitleToBeatNamesItsHolderInTheLeague(): void
