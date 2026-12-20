@@ -295,6 +295,13 @@ Détail complet dans `ROADMAP.md §1`. L'essentiel :
   écrit une fois (`ScheduledWorkoutRepository::feedQuery()`), et la copie d'une
   séance d'ami passe par `LineageSeed` et `SharedWorkoutCopier`. Invariants :
   [`docs/feature-friends.md`](./docs/feature-friends.md).
+- **Badges (#145) : la règle en code, le badge en base, le serveur décide.** Les
+  dépôts sont publics : le code n'a que des types de règles (`BadgeRule`), un
+  badge est une ligne (`app:badges:import`, secrets sous `var/badges/`, jamais
+  dans le dépôt ni dans le HTML avant déblocage). Tout est recalculé depuis le
+  réalisé à chaque écriture suivie (`BadgeTriggerListener`), ce qui révoque ce
+  dont la preuve a disparu. Pas de rétroactivité (`APP_BADGES_LAUNCH`).
+  Invariants : [`docs/feature-badges.md`](./docs/feature-badges.md).
 - **Copier une séance chez un autre (#58) ne référence jamais un exercice qu'il
   ne peut pas lire.** Coach → athlète (`/coach/athlete/{id}/workout/copy`) et
   copie depuis le lien public (`/workout/shared/{token}/copy`) passent par

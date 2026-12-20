@@ -854,7 +854,21 @@ contredire) et tout champ dérivé (`tonnage`, `volume` : le serveur les
 recalcule).
 
 **Réponse `201` / `200`** : l'état persisté, relu par le même producteur que le
-`GET`.
+`GET`, plus un champ propre au `PUT` :
+
+| Champ | Type | Sens |
+|---|---|---|
+| `badges` | tableau | Les badges et titres que **ce** `PUT` vient de faire gagner (#145), vide le plus souvent. Le serveur décide, l'app joue l'animation. Remis ici = célébré : le web ne le rejouera pas. |
+| `badges[].key` | string | Clé stable du badge. |
+| `badges[].family` | enum | `title`, `tier`, `event`, `feat` (choisit la variante d'animation). |
+| `badges[].name`, `description` | string | Libellés. |
+| `badges[].level` | int | Niveau atteint (1 pour un badge sans niveau, les années pour l'anniversaire). Un palier qui saute deux niveaux n'arrive qu'au plus haut. |
+| `badges[].levelLabel` | string\|null | « Or · 100 séances », « 2 ans », la valeur d'un titre (« 140 kg »). |
+| `badges[].league` | string | Titres seulement : la ligue. |
+| `badges[].secret` | bool | Un secret **qu'on vient de trouver** (variante « le cachet se fend »). Un secret pas encore trouvé n'apparaît jamais. |
+| `badges[].awardedAt` | ISO 8601 | Le moment du gain, lu sur la preuve. |
+| `badges[].svg` | string\|null | Le dessin, en ligne. |
+| `badges[].next` | objet\|null | Paliers : `level`, `label` (« Légende · 250 séances ») et `progress` (0 à 1) pour la jauge. |
 
 ```console
 $ curl -sk -X PUT https://127.0.0.1:8000/api/schedule/019fc483-3f9d-76af-8d5f-f789cddf78d8 \
