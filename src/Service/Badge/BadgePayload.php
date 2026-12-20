@@ -76,7 +76,7 @@ final class BadgePayload
                 'levelLabel' => $this->labels->level($badge, $level),
                 'secret' => $badge->isSecret(),
                 'awardedAt' => $award->getAwardedAt()->format(\DATE_ATOM),
-                'svg' => $this->artwork->raw($badge, $level),
+                'svg' => $this->artwork->raw($badge, $level, $award->getAwardedAt()),
                 'next' => null === $next ? null : [
                     'level' => $level + 1,
                     'label' => $this->labels->level($badge, $level + 1),

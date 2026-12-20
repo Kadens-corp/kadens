@@ -34,9 +34,9 @@ final class BadgeArtwork
      *
      * @param string|null $label le nom lu par un lecteur d'écran, à la place de celui du fichier
      */
-    public function svg(Badge $badge, int $level = 1, ?string $label = null): ?string
+    public function svg(Badge $badge, int $level = 1, ?string $label = null, ?\DateTimeImmutable $awardedAt = null): ?string
     {
-        $raw = $this->raw($badge, $level);
+        $raw = $this->raw($badge, $level, $awardedAt);
 
         if (null === $raw) {
             return null;
@@ -53,8 +53,12 @@ final class BadgeArtwork
         return $svg;
     }
 
-    /** Le SVG tel qu'il est sur disque, pour une charge utile d'API. */
-    public function raw(Badge $badge, int $level = 1): ?string
+    /**
+     * Le SVG du fichier, ses deux champs remplis : `{{date}}`, la date du gain
+     * frappée sur un tampon d'exploit (vide tant qu'il n'est pas gagné), et
+     * `{{level}}`, le chiffre d'un badge qui compte (les années sur Kadens).
+     */
+    public function raw(Badge $badge, int $level = 1, ?\DateTimeImmutable $awardedAt = null): ?string
     {
         $cacheKey = $badge->getBadgeKey().'#'.$level;
 
@@ -63,7 +67,12 @@ final class BadgeArtwork
             $this->cache[$cacheKey] = null === $path ? null : trim((string) file_get_contents($path));
         }
 
-        return $this->cache[$cacheKey];
+        $svg = $this->cache[$cacheKey];
+
+        return null === $svg ? null : strtr($svg, [
+            '{{date}}' => null === $awardedAt ? '' : $awardedAt->setTimezone(new \DateTimeZone(BadgeClock::TIMEZONE))->format('d · m · Y'),
+            '{{level}}' => (string) $level,
+        ]);
     }
 
     public static function prefixIds(string $svg, string $prefix): string
