@@ -7,6 +7,7 @@ namespace App\Service\Badge;
 use App\Entity\Badge;
 use App\Enum\BadgeRule;
 use App\Service\Badge\Fact\BadgeFacts;
+use App\Service\Badge\Rule\ProgressRule;
 use App\Service\Badge\Rule\RuleEvaluator;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
@@ -25,6 +26,14 @@ final class BadgeEngine
         foreach ($rules as $rule) {
             $this->rules[$rule->rule()->value] = $rule;
         }
+    }
+
+    /** Où en est la mesure d'un badge à seuils, null pour un badge qui n'en a pas. */
+    public function progress(Badge $badge, BadgeFacts $facts): ?float
+    {
+        $rule = $this->rules[$badge->getRule()->value] ?? null;
+
+        return $rule instanceof ProgressRule ? $rule->progress($badge, $facts) : null;
     }
 
     public function supports(BadgeRule $rule): bool

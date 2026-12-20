@@ -18,7 +18,7 @@ use App\Service\Badge\Fact\BadgeFacts;
  * - `sum_of_bests` (`groups`) : somme des meilleures charges de chaque groupe
  *   d'exercices (squat + couché + soulevé de terre), une fois chacun réalisé.
  */
-final class PeakRule implements RuleEvaluator
+final class PeakRule implements RuleEvaluator, ProgressRule
 {
     public function rule(): BadgeRule
     {
@@ -27,14 +27,28 @@ final class PeakRule implements RuleEvaluator
 
     public function evaluate(Badge $badge, BadgeFacts $facts): array
     {
+        return Thresholds::reach($badge, $this->points($badge, $facts));
+    }
+
+    /** Le meilleur atteint : une série de semaines cassée garde son record. */
+    public function progress(Badge $badge, BadgeFacts $facts): float
+    {
+        $values = array_map(static fn (array $p): float => $p['value'], $this->points($badge, $facts));
+
+        return [] === $values ? 0.0 : max($values);
+    }
+
+    /** @return list<array{at: \DateTimeImmutable, value: float, proof: list<string>}> */
+    private function points(Badge $badge, BadgeFacts $facts): array
+    {
         $params = new Params($badge->getParams());
 
-        return Thresholds::reach($badge, match ($params->string('measure')) {
+        return match ($params->string('measure')) {
             'week_streak' => $this->weekStreak($facts),
             'relative_strength' => $this->relativeStrength($facts, $params->strings('refKeys')),
             'sum_of_bests' => $this->sumOfBests($facts, $params->groups('groups')),
             default => [],
-        });
+        };
     }
 
     /** @return list<array{at: \DateTimeImmutable, value: float, proof: list<string>}> */

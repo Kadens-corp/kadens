@@ -23,7 +23,7 @@ use App\Service\Badge\Fact\SessionFact;
  * - `plan_weeks` : semaines de plan tenues à 100 % ;
  * - `sessions_at` (`from`, `to`) : séances commencées dans la plage horaire.
  */
-final class MeasureRule implements RuleEvaluator
+final class MeasureRule implements RuleEvaluator, ProgressRule
 {
     public function rule(): BadgeRule
     {
@@ -32,9 +32,22 @@ final class MeasureRule implements RuleEvaluator
 
     public function evaluate(Badge $badge, BadgeFacts $facts): array
     {
+        return Thresholds::reach($badge, $this->points($badge, $facts));
+    }
+
+    public function progress(Badge $badge, BadgeFacts $facts): float
+    {
+        $points = $this->points($badge, $facts);
+
+        return [] === $points ? 0.0 : $points[array_key_last($points)]['value'];
+    }
+
+    /** @return list<array{at: \DateTimeImmutable, value: float, proof: list<string>}> */
+    private function points(Badge $badge, BadgeFacts $facts): array
+    {
         $params = new Params($badge->getParams());
 
-        return Thresholds::reach($badge, match ($params->string('measure')) {
+        return match ($params->string('measure')) {
             'sessions' => $this->sum($facts, static fn (SessionFact $s): float => 1),
             'tonnage' => $this->sum($facts, static fn (SessionFact $s): float => $s->tonnageKg()),
             'reps' => $this->sum($facts, static fn (SessionFact $s): float => self::onExercises($s, $params->strings('refKeys'), 'reps')),
@@ -47,7 +60,7 @@ final class MeasureRule implements RuleEvaluator
             'elevation' => $this->activities($facts, $params->strings('activities'), 'elevation'),
             'plan_weeks' => $this->planWeeks($facts),
             default => [],
-        });
+        };
     }
 
     /**
