@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Service\Badge\BadgeRefresh;
 use App\Service\DraftPurger;
 use App\Service\IntervalsAutoSync;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -51,5 +52,26 @@ final class CronController extends AbstractController
         }
 
         return $this->json(['status' => 'ok', ...$purger->purge()]);
+    }
+
+    /**
+     * Revérification quotidienne des badges (#145) : tout le monde, puis les
+     * titres de toutes les ligues. C'est elle qui donne les badges du calendrier
+     * (anniversaire), remet en jeu le titre du mois, et révoque ce dont la
+     * preuve a disparu sans passer par une écriture suivie.
+     */
+    #[Route('/cron/badges', name: 'app_cron_badges', methods: ['GET'])]
+    public function badges(
+        BadgeRefresh $refresh,
+        #[Autowire('%env(APP_CRON_SECRET)%')] string $secret,
+        #[MapQueryParameter] string $token = '',
+    ): JsonResponse {
+        if ('' === $secret || !hash_equals($secret, $token)) {
+            return $this->json(['error' => 'Forbidden'], Response::HTTP_FORBIDDEN);
+        }
+
+        $report = $refresh->all();
+
+        return $this->json(['status' => 'ok', 'users' => $report['users'], 'awarded' => $report['awarded'], 'titles' => $report['titles']]);
     }
 }

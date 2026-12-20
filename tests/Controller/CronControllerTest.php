@@ -169,4 +169,15 @@ final class CronControllerTest extends WebTestCase
 
         return $connection;
     }
+
+    /** La revérification quotidienne des badges (#145), gardée par le même secret. */
+    public function testBadgesCronIsGuardedBySecret(): void
+    {
+        $this->client->request('GET', '/cron/badges');
+        self::assertResponseStatusCodeSame(403);
+
+        $this->client->request('GET', '/cron/badges?token=test-cron-secret');
+        self::assertResponseIsSuccessful();
+        self::assertSame('ok', json_decode((string) $this->client->getResponse()->getContent(), true)['status']);
+    }
 }
