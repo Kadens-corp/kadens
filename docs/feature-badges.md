@@ -118,6 +118,16 @@ tampon d'exploit) et `{{level}}` (le chiffre de l'anniversaire).
 Un badge qui ne rentre dans aucun type demande un nouveau cas de `BadgeRule` et
 son évaluateur : le type devient public, ses paramètres non.
 
+## Sur le mobile
+
+`kadens-mobile` ne calcule aucune règle. Les badges gagnés arrivent dans la
+réponse du `PUT` (§6.8) et vont dans une file locale (`badge_celebration`) que
+l'écran de déblocage joue après la séance, jamais pendant (impact en
+`expo-haptics`, sauf vibration coupée). La vitrine (`GET /api/badges`, §6.13)
+est gardée en copie locale à chaque synchro, avec son `ETag`, et s'ouvre depuis
+l'Historique. Les dessins passent par `prepareBadgeSvg` (polices, capitales),
+`react-native-svg` ne lisant pas leurs styles CSS.
+
 ## Mise en prod
 
 1. `.env.local` : `APP_BADGES_LAUNCH=AAAA-MM-JJ` (le jour du lancement) et
@@ -130,8 +140,6 @@ son évaluateur : le type devient public, ses paramètres non.
 
 ## Hors de cette livraison
 
-- L'animation de déblocage sur le mobile (Reanimated, `expo-haptics`) : la
-  réponse du `PUT` porte déjà ce qu'il faut (`docs/api-mobile.md` §6.8).
 - Choisir un badge à afficher dans le flux d'amis.
 - Deux badges secrets dont le dessin est prêt, pas la règle.
 - Le back-office (révoquer à la main) : en SQL d'ici là, `revokedAt`.
