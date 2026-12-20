@@ -70,6 +70,13 @@ final class BadgeCatalogue
         return null;
     }
 
+    public function sealPath(): ?string
+    {
+        $path = $this->publicDir.'/art/_seal.svg';
+
+        return is_file($path) ? $path : null;
+    }
+
     /** @return list<BadgeDefinition> */
     private function read(string $dir, bool $secret): array
     {

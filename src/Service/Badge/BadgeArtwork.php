@@ -75,6 +75,23 @@ final class BadgeArtwork
         ]);
     }
 
+    /**
+     * Le cachet de cire « ? » d'un secret pas encore trouvé. Générique, il ne
+     * dit rien du badge qu'il cache : il est dans le dépôt public.
+     */
+    public function seal(): ?string
+    {
+        $path = $this->catalogue->sealPath();
+
+        if (null === $path) {
+            return null;
+        }
+
+        $this->cache['_seal'] ??= trim((string) file_get_contents($path));
+
+        return self::prefixIds((string) $this->cache['_seal'], 'b'.(++$this->counter).'-');
+    }
+
     public static function prefixIds(string $svg, string $prefix): string
     {
         preg_match_all('/\sid="([^"]+)"/', $svg, $matches);

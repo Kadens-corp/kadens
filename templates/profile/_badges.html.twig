@@ -1,0 +1,82 @@
+{#
+    L'onglet « Badges » du profil (#145), lu sur `BadgeShelf`.
+
+    Attend :
+      - `shelf` : la vitrine (titres par ligue, badges gagnés, secrets restants)
+
+    Trois parties, dans l'ordre de la maquette : les titres de chaque ligue (le
+    tien, ceux à battre avec leur détenteur, les anciens), les badges gagnés à
+    leur plus haut niveau, puis un cachet de cire par secret à trouver. Un
+    secret n'apparaît ici que débloqué : avant, rien de lui n'est dans le HTML,
+    seul son cachet générique se compte.
+#}
+{% set earned = shelf.earned %}
+<section class="kd-badges" aria-labelledby="kd-badges-title">
+    <header class="kd-badges__head">
+        <h2 id="kd-badges-title" class="kd-badges__title">Badges</h2>
+        <p class="kd-badges__count">
+            {{ earned|length }} gagné{{ earned|length > 1 ? 's' }}
+            · {{ shelf.titlesHeld }} titre{{ shelf.titlesHeld > 1 ? 's' }}
+        </p>
+    </header>
+
+    {% for league in shelf.leagues %}
+        <h3 class="kd-badges__eyebrow">Titres · {{ league.league.name }}</h3>
+        {% if not league.active %}
+            <p class="kd-badges__note">Les titres se disputent à partir de trois membres dans la ligue.</p>
+        {% else %}
+            <ul class="kd-badges__titles">
+                {% for title in league.titles %}
+                    <li class="kd-badges__title-row{{ title.state != 'mine' ? ' is-locked' }}">
+                        <span class="kd-badges__art kd-badges__art--row">{{ title.svg|raw }}</span>
+                        <div>
+                            <p class="kd-badges__name">{{ title.badge.name }}</p>
+                            <p class="kd-badges__meta">
+                                {% if title.state == 'mine' %}
+                                    Le tien · {{ title.value }}
+                                {% elseif title.state == 'beat' %}
+                                    À battre · {{ title.value }} · {{ title.holder.displayName }}
+                                {% else %}
+                                    Libre · {{ title.badge.description }}
+                                {% endif %}
+                            </p>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        {% if league.former is not empty %}
+            <ul class="kd-badges__former">
+                {% for former in league.former %}
+                    <li>Ancien {{ former.badge.name }}, du {{ former.since|date('d/m') }} au {{ former.until|date('d/m') }} · {{ former.value }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    {% endfor %}
+
+    <h3 class="kd-badges__eyebrow">Gagnés</h3>
+    {% if earned is empty %}
+        <p class="kd-badges__note">Aucun badge pour l'instant. Ta prochaine séance compte.</p>
+    {% endif %}
+    <ul class="kd-badges__grid">
+        {% for item in earned %}
+            <li class="kd-badges__item">
+                <span class="kd-badges__art">{{ item.svg|raw }}</span>
+                <p class="kd-badges__name">{{ item.badge.name }}</p>
+                <p class="kd-badges__meta">
+                    {{ item.label ? item.label ~ ' · ' }}{{ item.date|date('d.m.y') }}
+                </p>
+            </li>
+        {% endfor %}
+        {% if shelf.secretsLeft > 0 %}
+            {% for seal in shelf.seals %}
+                <li class="kd-badges__item is-secret">
+                    <span class="kd-badges__art">{{ seal|raw }}</span>
+                    <p class="kd-badges__name">???</p>
+                    <p class="kd-badges__meta">À découvrir</p>
+                </li>
+            {% endfor %}
+        {% endif %}
+    </ul>
+</section>

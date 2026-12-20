@@ -16631,3 +16631,542 @@ turbo-frame.kd-feed__page[busy] > .kd-feed__older {
     width: 13px;
     height: 13px;
 }
+
+/* ============================================================================
+   Badges (#145) — l'onglet du profil et l'écran de déblocage.
+   Les dessins portent leurs propres couleurs (métaux, broderie, encre) : c'est
+   l'exception assumée au rouge unique, bornée aux badges. Le reste suit les
+   tokens. La scène de déblocage est toujours noire, de jour comme de nuit.
+   ============================================================================ */
+
+.kd-badges {
+    display: flex;
+    flex-direction: column;
+    gap: var(--kd-space-5);
+    padding: var(--kd-space-8) 0;
+}
+
+.kd-badges__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--kd-space-5);
+    flex-wrap: wrap;
+}
+
+.kd-badges__title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 800;
+    text-transform: uppercase;
+    font-size: 48px;
+    line-height: .9;
+}
+
+.kd-badges__count,
+.kd-badges__eyebrow,
+.kd-badges__meta,
+.kd-badges__former {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    letter-spacing: var(--kd-tracking-eyebrow-lg);
+    text-transform: uppercase;
+}
+
+.kd-badges__count {
+    margin: 0;
+    font-size: 10px;
+}
+
+.kd-badges__eyebrow {
+    margin: var(--kd-space-6) 0 0;
+    font-size: 10px;
+}
+
+.kd-badges__note {
+    margin: 0;
+    font-size: 13px;
+    color: var(--color-text-secondary);
+}
+
+.kd-badges__titles,
+.kd-badges__former,
+.kd-badges__grid {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.kd-badges__title-row {
+    display: flex;
+    align-items: center;
+    gap: var(--kd-space-6);
+    padding: var(--kd-space-3) 0;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.kd-badges__name {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 800;
+    text-transform: uppercase;
+    font-size: 20px;
+    line-height: 1;
+}
+
+.kd-badges__meta {
+    margin: var(--kd-space-1) 0 0;
+    font-size: 9px;
+    color: var(--color-text-secondary);
+}
+
+.kd-badges__former {
+    display: flex;
+    flex-direction: column;
+    gap: var(--kd-space-1);
+    font-size: 9px;
+    color: var(--color-text-secondary);
+}
+
+/* Un titre qu'on n'a pas : la bannière en gris, comme en pointillés. */
+.kd-badges__title-row.is-locked .kd-badges__name {
+    color: var(--color-text-secondary);
+}
+
+.kd-badges__title-row.is-locked .kd-badges__art svg {
+    filter: grayscale(1);
+    opacity: .45;
+}
+
+.kd-badges__art {
+    display: block;
+    width: 96px;
+}
+
+.kd-badges__art svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.kd-badges__art--row {
+    flex: none;
+    width: 44px;
+}
+
+.kd-badges__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--kd-space-5) var(--kd-space-3);
+}
+
+.kd-badges__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--kd-space-1);
+    text-align: center;
+}
+
+.kd-badges__item .kd-badges__name {
+    font-size: 15px;
+}
+
+.kd-badges__item .kd-badges__meta {
+    font-size: 8px;
+}
+
+@media (min-width: 560px) {
+    .kd-badges__grid {
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    }
+}
+
+/* --- Déblocage : la scène ------------------------------------------------- */
+
+.kd-unlock {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: var(--color-badge-night);
+    color: var(--color-badge-cream);
+    font-family: var(--font-body);
+}
+
+.kd-unlock::backdrop {
+    background: var(--color-badge-night);
+}
+
+.kd-unlock__scene {
+    position: absolute;
+    inset: 0;
+    display: none;
+}
+
+.kd-unlock__scene.is-current {
+    display: block;
+}
+
+.kd-unlock__stage {
+    position: absolute;
+    inset: 0;
+}
+
+.kd-unlock__top {
+    position: absolute;
+    top: var(--kd-space-8);
+    left: var(--kd-space-10);
+    right: var(--kd-space-10);
+    text-align: center;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 13px;
+    letter-spacing: .3em;
+    color: var(--color-badge-gold);
+}
+
+.kd-unlock__top small {
+    display: block;
+    margin-top: var(--kd-space-2);
+    font-size: 10px;
+    letter-spacing: var(--kd-tracking-eyebrow-lg);
+    color: color-mix(in srgb, var(--color-badge-cream) 70%, transparent);
+}
+
+.kd-unlock__rays,
+.kd-unlock__glow,
+.kd-unlock__shock {
+    position: absolute;
+    left: 50%;
+    top: 36%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.kd-unlock__rays {
+    width: 760px;
+    height: 760px;
+    background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--color-badge-gold) 20%, transparent) 0deg 5deg, transparent 5deg 15deg);
+    mask-image: radial-gradient(circle, var(--color-badge-night) 22%, transparent 62%);
+}
+
+.kd-unlock__glow {
+    width: 300px;
+    height: 300px;
+    background: radial-gradient(circle, color-mix(in srgb, var(--color-badge-gold-light) 55%, transparent), transparent 65%);
+}
+
+.kd-unlock__shock {
+    width: 200px;
+    height: 200px;
+    border: 4px solid var(--color-badge-gold);
+    opacity: 0;
+}
+
+.kd-unlock__shock--2 {
+    border-width: 2px;
+    border-color: var(--color-badge-cream);
+}
+
+.kd-unlock__burst {
+    position: absolute;
+    left: 50%;
+    top: 36%;
+    width: 0;
+    height: 0;
+}
+
+.kd-unlock__piece {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    opacity: 0;
+}
+
+.kd-unlock__coinbox {
+    position: absolute;
+    left: 50%;
+    top: 36%;
+    width: 240px;
+    transform: translate(-50%, -58%);
+    perspective: 900px;
+}
+
+.kd-unlock__coin {
+    position: relative;
+    transform-style: preserve-3d;
+}
+
+.kd-unlock__coin svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.kd-unlock__shinebox {
+    position: absolute;
+    left: 13%;
+    top: 41%;
+    width: 74%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.kd-unlock__shine {
+    position: absolute;
+    top: -40px;
+    bottom: -40px;
+    left: 0;
+    width: 38px;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-badge-flash) 75%, transparent), transparent);
+    transform: translateX(230px) rotate(20deg);
+}
+
+.kd-unlock__text {
+    position: absolute;
+    left: var(--kd-space-10);
+    right: var(--kd-space-10);
+    top: 56%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.kd-unlock__ribbon {
+    position: relative;
+    max-width: 100%;
+    padding: var(--kd-space-3) 34px;
+    background: var(--color-badge-ribbon);
+    transform-origin: center;
+}
+
+.kd-unlock__ribbon::before,
+.kd-unlock__ribbon::after {
+    content: "";
+    position: absolute;
+    top: 10px;
+    border-top: 22px solid var(--color-badge-ribbon-fold);
+    border-bottom: 22px solid var(--color-badge-ribbon-fold);
+}
+
+.kd-unlock__ribbon::before {
+    left: -18px;
+    border-left: 18px solid transparent;
+}
+
+.kd-unlock__ribbon::after {
+    right: -18px;
+    border-right: 18px solid transparent;
+}
+
+.kd-unlock__name {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 800;
+    text-transform: uppercase;
+    font-size: clamp(32px, 11vw, 52px);
+    line-height: 1;
+    letter-spacing: .04em;
+    text-align: center;
+}
+
+.kd-unlock__letter {
+    display: inline-block;
+}
+
+.kd-unlock__level {
+    margin: var(--kd-space-9) 0 0;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: var(--kd-tracking-eyebrow-lg);
+    font-size: 11px;
+    color: var(--color-badge-gold);
+    text-align: center;
+}
+
+.kd-unlock__desc {
+    margin: var(--kd-space-3) 0 0;
+    font-size: 17px;
+    text-align: center;
+    color: color-mix(in srgb, var(--color-badge-cream) 85%, transparent);
+}
+
+.kd-unlock__gauge {
+    width: min(280px, 100%);
+    margin-top: var(--kd-space-11);
+}
+
+.kd-unlock__gaugelabels {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: var(--kd-tracking-eyebrow-lg);
+    font-size: 9px;
+    color: color-mix(in srgb, var(--color-badge-cream) 60%, transparent);
+}
+
+.kd-unlock__track {
+    margin-top: var(--kd-space-2);
+    height: 8px;
+    background: color-mix(in srgb, var(--color-badge-cream) 15%, transparent);
+}
+
+.kd-unlock__bar {
+    height: 8px;
+    background: var(--color-badge-gold);
+    transform-origin: left;
+}
+
+.kd-unlock__actions {
+    position: absolute;
+    left: var(--kd-space-10);
+    right: var(--kd-space-10);
+    bottom: var(--kd-space-13);
+}
+
+.kd-unlock__continue {
+    width: 100%;
+    height: 54px;
+    border: 0;
+    background: var(--color-badge-ribbon);
+    color: var(--color-badge-cream);
+    font-family: var(--font-display);
+    font-weight: 800;
+    text-transform: uppercase;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.kd-unlock__continue:focus-visible {
+    outline: 2px solid var(--color-badge-gold);
+    outline-offset: 3px;
+}
+
+.kd-unlock__flash {
+    position: absolute;
+    inset: 0;
+    background: var(--color-badge-flash);
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Un tampon d'encre se lit sur du papier : un disque crème derrière lui. Le
+   reflet, lui, est celui d'une médaille en métal : ni tampon ni bannière. */
+.kd-unlock__scene--feat .kd-unlock__coin::before {
+    content: "";
+    position: absolute;
+    /* Le cercle des tampons : centre (100, 125), rayon 94, sur 200 × 250. */
+    left: 3%;
+    right: 3%;
+    top: 12.4%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--color-badge-cream);
+    z-index: -1;
+}
+
+.kd-unlock__scene--feat .kd-unlock__shinebox,
+.kd-unlock__scene--title .kd-unlock__shinebox {
+    display: none;
+}
+
+@media (min-width: 900px) {
+    .kd-unlock__coinbox {
+        width: 280px;
+    }
+}
+
+/* --- Déblocage : le mouvement (environ 3 s, rejoué à chaque scène) --------- */
+
+@keyframes kd-unlock-in-down { from { opacity: 0; transform: translateY(-16px); } }
+@keyframes kd-unlock-rays-in { from { opacity: 0; transform: translate(-50%, -50%) scale(.4); } }
+@keyframes kd-unlock-rays-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+@keyframes kd-unlock-coin {
+    0% { opacity: 0; transform: translateY(-560px) rotateY(1440deg) scale(.55); }
+    12% { opacity: 1; }
+    72% { transform: translateY(14px) rotateY(0) scale(1.06, .94); }
+    84% { transform: translateY(-8px) scale(.98, 1.02); }
+    100% { transform: none; }
+}
+@keyframes kd-unlock-stamp {
+    0% { opacity: 0; transform: scale(2.6) rotate(-14deg); }
+    60% { opacity: 1; transform: scale(.94) rotate(-4deg); }
+    100% { transform: none; }
+}
+@keyframes kd-unlock-banner {
+    0% { opacity: 0; transform: translateY(-420px); }
+    70% { opacity: 1; transform: translateY(10px); }
+    100% { transform: none; }
+}
+@keyframes kd-unlock-flash { 0% { opacity: 0; } 10% { opacity: .85; } 100% { opacity: 0; } }
+@keyframes kd-unlock-shake {
+    0%, 100% { transform: none; }
+    20% { transform: translate(-6px, 4px); }
+    40% { transform: translate(5px, -5px); }
+    60% { transform: translate(-4px, 3px); }
+    80% { transform: translate(3px, -2px); }
+}
+@keyframes kd-unlock-shock {
+    from { opacity: 1; transform: translate(-50%, -50%) scale(.5); }
+    to { opacity: 0; transform: translate(-50%, -50%) scale(2.4); }
+}
+@keyframes kd-unlock-burst {
+    0% { opacity: 1; transform: translate(-50%, -50%) rotate(0) scale(.3); }
+    55% { opacity: 1; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--r)) scale(1); }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 140px)) rotate(calc(var(--r) * 2)) scale(.8); }
+}
+@keyframes kd-unlock-shine {
+    from { transform: translateX(-90px) rotate(20deg); }
+    to { transform: translateX(230px) rotate(20deg); }
+}
+@keyframes kd-unlock-unfurl { from { transform: scaleX(0); } }
+@keyframes kd-unlock-letter {
+    0% { opacity: 0; transform: translateY(60%) scale(1.4); }
+    100% { opacity: 1; transform: none; }
+}
+@keyframes kd-unlock-fade { from { opacity: 0; transform: translateY(12px); } }
+@keyframes kd-unlock-fill { from { transform: scaleX(0); } }
+@keyframes kd-unlock-up { from { opacity: 0; transform: translateY(80px); } }
+@keyframes kd-unlock-glow { 0%, 100% { opacity: .35; } 50% { opacity: .7; } }
+
+.kd-unlock__scene.is-playing .kd-unlock__top { animation: kd-unlock-in-down .5s ease-out .15s backwards; }
+.kd-unlock__scene.is-playing .kd-unlock__rays { animation: kd-unlock-rays-in .6s ease-out .3s backwards, kd-unlock-rays-spin 24s linear .3s infinite; }
+.kd-unlock__scene.is-playing .kd-unlock__glow { animation: kd-unlock-fade .6s ease-out 1.3s backwards, kd-unlock-glow 2.4s ease-in-out 1.9s infinite; }
+.kd-unlock__scene.is-playing .kd-unlock__coin { animation: kd-unlock-coin 1.05s cubic-bezier(.25, .75, .3, 1) .45s backwards; }
+.kd-unlock__scene--feat.is-playing .kd-unlock__coin { animation: kd-unlock-stamp .7s cubic-bezier(.3, 1.4, .5, 1) .75s backwards; }
+.kd-unlock__scene--title.is-playing .kd-unlock__coin { animation: kd-unlock-banner .9s cubic-bezier(.25, .75, .3, 1) .55s backwards; }
+.kd-unlock__scene.is-playing .kd-unlock__flash { animation: kd-unlock-flash .45s ease-out 1.2s both; }
+.kd-unlock__scene.is-playing .kd-unlock__stage { animation: kd-unlock-shake .32s linear 1.22s; }
+.kd-unlock__scene.is-playing .kd-unlock__shock { animation: kd-unlock-shock .8s ease-out 1.2s both; }
+.kd-unlock__scene.is-playing .kd-unlock__shock--2 { animation: kd-unlock-shock .9s ease-out 1.34s both; }
+.kd-unlock__scene.is-playing .kd-unlock__piece { animation: kd-unlock-burst 1.3s cubic-bezier(.15, .7, .4, 1) both; }
+.kd-unlock__scene.is-playing .kd-unlock__shine { animation: kd-unlock-shine .9s ease-in-out 1.75s both; }
+.kd-unlock__scene.is-playing .kd-unlock__ribbon { animation: kd-unlock-unfurl .45s cubic-bezier(.3, 1.3, .5, 1) 1.7s backwards; }
+.kd-unlock__scene.is-playing .kd-unlock__letter { animation: kd-unlock-letter .35s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+.kd-unlock__scene.is-playing .kd-unlock__level,
+.kd-unlock__scene.is-playing .kd-unlock__desc,
+.kd-unlock__scene.is-playing .kd-unlock__gauge { animation: kd-unlock-fade .5s ease-out 2.35s backwards; }
+.kd-unlock__scene.is-playing .kd-unlock__bar { animation: kd-unlock-fill 1s cubic-bezier(.6, 0, .2, 1) 2.6s backwards; }
+.kd-unlock__scene.is-playing .kd-unlock__actions { animation: kd-unlock-up .5s cubic-bezier(.2, 1.2, .4, 1) 3s backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+    .kd-unlock *,
+    .kd-unlock *::before,
+    .kd-unlock *::after {
+        animation: none !important;
+    }
+}
