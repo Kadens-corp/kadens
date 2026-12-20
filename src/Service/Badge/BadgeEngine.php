@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\Badge;
+
+use App\Entity\Badge;
+use App\Enum\BadgeRule;
+use App\Service\Badge\Fact\BadgeFacts;
+use App\Service\Badge\Rule\RuleEvaluator;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
+
+/**
+ * Passe les faits d'une personne dans la règle de chaque badge personnel (#145).
+ * Pur : ne lit ni n'écrit la base, `BadgeAwarder` s'en charge.
+ */
+final class BadgeEngine
+{
+    /** @var array<string, RuleEvaluator> */
+    private array $rules = [];
+
+    /** @param iterable<RuleEvaluator> $rules */
+    public function __construct(#[AutowireIterator('app.badge_rule')] iterable $rules)
+    {
+        foreach ($rules as $rule) {
+            $this->rules[$rule->rule()->value] = $rule;
+        }
+    }
+
+    public function supports(BadgeRule $rule): bool
+    {
+        return isset($this->rules[$rule->value]);
+    }
+
+    /**
+     * @param list<Badge> $badges
+     *
+     * @return array<string, list<Achievement>> par clé de badge, les badges sans mérite absents
+     */
+    public function evaluate(array $badges, BadgeFacts $facts): array
+    {
+        $achievements = [];
+        foreach ($badges as $badge) {
+            $rule = $this->rules[$badge->getRule()->value] ?? null;
+            if (null === $rule || !$badge->getFamily()->isPersonal()) {
+                continue;
+            }
+            $earned = $rule->evaluate($badge, $facts);
+            if ([] !== $earned) {
+                $achievements[$badge->getBadgeKey()] = $earned;
+            }
+        }
+
+        return $achievements;
+    }
+}

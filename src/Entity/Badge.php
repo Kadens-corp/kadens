@@ -174,7 +174,7 @@ class Badge
     /** @param list<float>|null $tiers */
     public function setTiers(?array $tiers): static
     {
-        $this->tiers = null === $tiers ? null : array_values(array_map('floatval', $tiers));
+        $this->tiers = null === $tiers ? null : array_map(static fn (float $t): float => $t, $tiers);
 
         return $this;
     }
