@@ -1,0 +1,85 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\Badge;
+
+use App\Entity\Badge;
+
+/**
+ * Le dessin SVG d'un badge, prêt à poser en ligne dans une page (#145).
+ *
+ * En ligne et pas en `<img>` : les dessins lisent les polices de l'app par
+ * `var(--font-*)`, qu'une image isolée ne voit pas. Corollaire : leurs `id`
+ * (dégradés, masques, filtres) sont préfixés à chaque pose, sinon deux fois le
+ * même badge sur une page partageraient un `clipPath` et le second
+ * dessinerait avec celui du premier.
+ *
+ * Ce service ne décide pas qui a le droit de voir un dessin : le dessin d'un
+ * secret ne doit être demandé que pour un badge débloqué (`BadgeShelf`).
+ */
+final class BadgeArtwork
+{
+    /** @var array<string, string|null> */
+    private array $cache = [];
+
+    private int $counter = 0;
+
+    public function __construct(private readonly BadgeCatalogue $catalogue)
+    {
+    }
+
+    /**
+     * Le SVG, ses `id` rendus uniques, ou null si le fichier manque.
+     *
+     * @param string|null $label le nom lu par un lecteur d'écran, à la place de celui du fichier
+     */
+    public function svg(Badge $badge, int $level = 1, ?string $label = null): ?string
+    {
+        $raw = $this->raw($badge, $level);
+
+        if (null === $raw) {
+            return null;
+        }
+
+        $prefix = 'b'.(++$this->counter).'-';
+        $svg = self::prefixIds($raw, $prefix);
+
+        if (null !== $label) {
+            $svg = (string) preg_replace('/\saria-label="[^"]*"/', '', $svg, 1);
+            $svg = (string) preg_replace('/^<svg\b/', '<svg aria-label="'.htmlspecialchars($label, \ENT_QUOTES).'"', $svg, 1);
+        }
+
+        return $svg;
+    }
+
+    /** Le SVG tel qu'il est sur disque, pour une charge utile d'API. */
+    public function raw(Badge $badge, int $level = 1): ?string
+    {
+        $cacheKey = $badge->getBadgeKey().'#'.$level;
+
+        if (!\array_key_exists($cacheKey, $this->cache)) {
+            $path = $this->catalogue->artPath($badge, $level);
+            $this->cache[$cacheKey] = null === $path ? null : trim((string) file_get_contents($path));
+        }
+
+        return $this->cache[$cacheKey];
+    }
+
+    public static function prefixIds(string $svg, string $prefix): string
+    {
+        preg_match_all('/\sid="([^"]+)"/', $svg, $matches);
+        $ids = array_unique($matches[1]);
+
+        if ([] === $ids) {
+            return $svg;
+        }
+
+        // Les plus longs d'abord : « n1g » ne doit pas être touché en remplaçant « n1 ».
+        usort($ids, static fn (string $a, string $b): int => \strlen($b) <=> \strlen($a));
+        $quoted = array_map(static fn (string $id): string => preg_quote($id, '/'), $ids);
+        $pattern = '/(\sid="|url\(#|href="#)('.implode('|', $quoted).')(?=["\)])/';
+
+        return (string) preg_replace_callback($pattern, static fn (array $m): string => $m[1].$prefix.$m[2], $svg);
+    }
+}
