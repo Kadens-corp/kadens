@@ -53,6 +53,27 @@ final class BadgeCatalogue
         return $all;
     }
 
+    /**
+     * Pose une définition sur son badge, neuf ou déjà en base.
+     *
+     * @param BadgeDefinition $definition
+     */
+    public static function fill(Badge $badge, array $definition): Badge
+    {
+        return $badge
+            ->setFamily($definition['family'])
+            ->setRule($definition['rule'])
+            ->setName($definition['name'])
+            ->setDescription($definition['description'])
+            ->setParams($definition['params'])
+            ->setTiers($definition['tiers'])
+            ->setUnit($definition['unit'])
+            ->setUnitScale($definition['unitScale'])
+            ->setSecret($definition['secret'])
+            ->setActive($definition['active'])
+            ->setPosition($definition['position']);
+    }
+
     /** Le fichier du dessin d'un badge (d'un niveau pour un palier), null s'il manque. */
     public function artPath(Badge $badge, int $level = 1): ?string
     {

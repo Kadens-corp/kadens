@@ -71,18 +71,7 @@ final class ImportBadgesCommand extends Command
 
             unset($existing[$definition['key']]);
 
-            $badge
-                ->setFamily($definition['family'])
-                ->setRule($definition['rule'])
-                ->setName($definition['name'])
-                ->setDescription($definition['description'])
-                ->setParams($definition['params'])
-                ->setTiers($definition['tiers'])
-                ->setUnit($definition['unit'])
-                ->setUnitScale($definition['unitScale'])
-                ->setSecret($definition['secret'])
-                ->setActive($definition['active'])
-                ->setPosition($definition['position']);
+            BadgeCatalogue::fill($badge, $definition);
 
             $levels = $badge->isTiered() ? range(1, \count($badge->getTiers() ?? [])) : [1];
             foreach ($levels as $level) {
