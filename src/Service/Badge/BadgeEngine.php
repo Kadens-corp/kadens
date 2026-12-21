@@ -48,6 +48,22 @@ final class BadgeEngine
      */
     public function evaluate(array $badges, BadgeFacts $facts): array
     {
+        // Une collection se juge sur ce que les autres badges donnent : en dernier.
+        $collections = array_filter($badges, static fn (Badge $b): bool => BadgeRule::COLLECTION === $b->getRule());
+        $others = array_filter($badges, static fn (Badge $b): bool => BadgeRule::COLLECTION !== $b->getRule());
+
+        $achievements = $this->earned($others, $facts);
+
+        return $achievements + $this->earned($collections, $facts->withAchievements($achievements));
+    }
+
+    /**
+     * @param array<Badge> $badges
+     *
+     * @return array<string, list<Achievement>>
+     */
+    private function earned(array $badges, BadgeFacts $facts): array
+    {
         $achievements = [];
         foreach ($badges as $badge) {
             $rule = $this->rules[$badge->getRule()->value] ?? null;

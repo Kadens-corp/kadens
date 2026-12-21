@@ -34,6 +34,9 @@ final class FactsBuilder
     /** @var list<array{at: \DateTimeImmutable, proof: list<string>}> */
     private array $planWeeks = [];
 
+    /** @var list<array{page: string, at: \DateTimeImmutable, proof: string}> */
+    private array $visits = [];
+
     private int $nextId = 1;
 
     public function __construct(
@@ -99,6 +102,13 @@ final class FactsBuilder
         return $this;
     }
 
+    public function visit(string $local, string $page): self
+    {
+        $this->visits[] = ['page' => $page, 'at' => self::at($local), 'proof' => 'visit'];
+
+        return $this;
+    }
+
     /** @param list<string> $areas */
     public static function set(?int $exerciseId, ?string $refKey = null, ?int $reps = 5, ?float $kg = null, ?int $seconds = null, array $areas = []): SetFact
     {
@@ -118,6 +128,7 @@ final class FactsBuilder
             heldPlanWeeks: $this->planWeeks,
             achievedGoals: [],
             copiesByFriends: [],
+            visits: $this->visits,
         );
     }
 

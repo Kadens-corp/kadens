@@ -15,6 +15,7 @@ use App\Entity\ImportedActivity;
 use App\Entity\IntervalsConnection;
 use App\Entity\League;
 use App\Entity\LeagueMembership;
+use App\Entity\PageVisit;
 use App\Entity\PairingCode;
 use App\Entity\PlanTemplate;
 use App\Entity\ScheduledWorkout;
@@ -53,6 +54,7 @@ trait PurgesDatabase
             // Par l'ORM, pas par le CASCADE de la base : une attribution encore
             // gérée qui pointe un compte supprimé ferait échouer le flush.
             BadgeAward::class,
+            PageVisit::class,
             TitleReign::class,
             LeagueMembership::class,
             Badge::class,

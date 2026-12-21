@@ -50,6 +50,10 @@ enum BadgeRule: string
     case LUCKY = 'lucky';
     /** La même séance plusieurs fois de suite. */
     case REPEAT_WORKOUT = 'repeat_workout';
+    /** Une page du site ouverte un jour donné. */
+    case VISIT = 'visit';
+    /** Tous les badges d'une liste. */
+    case COLLECTION = 'collection';
     /** Un titre de ligue : la meilleure valeur d'une mesure parmi les membres. */
     case TITLE = 'title';
 }

@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Service\Badge;
 
+use App\Entity\Badge;
 use App\Entity\User;
 use App\Enum\ActivityType;
+use App\Enum\BadgeFamily;
 use App\Enum\BadgeRule;
 use App\Enum\TargetArea;
 use App\Service\Badge\Achievement;
+use App\Service\Badge\BadgeEngine;
+use App\Service\Badge\Rule\CollectionRule;
 use App\Service\Badge\Rule\ComebackRule;
 use App\Service\Badge\Rule\LuckyRule;
 use App\Service\Badge\Rule\MeasureRule;
@@ -22,6 +26,7 @@ use App\Service\Badge\Rule\SetRule;
 use App\Service\Badge\Rule\SpecialDays;
 use App\Service\Badge\Rule\StreakDaysRule;
 use App\Service\Badge\Rule\TimeWindow;
+use App\Service\Badge\Rule\VisitRule;
 use App\Service\Badge\Rule\WeekCoverageRule;
 use PHPUnit\Framework\TestCase;
 
@@ -31,6 +36,35 @@ use PHPUnit\Framework\TestCase;
  */
 final class BadgeRulesTest extends TestCase
 {
+    public function testAPageOnlyCountsOnTheGivenDay(): void
+    {
+        $rule = new VisitRule();
+        $facts = (new FactsBuilder())->visit('2027-03-02 00:10', 'journal')->build();
+
+        self::assertCount(1, $rule->evaluate(FactsBuilder::badge(BadgeRule::VISIT, ['page' => 'journal', 'date' => '2027-03-02']), $facts));
+        self::assertCount(1, $rule->evaluate(FactsBuilder::badge(BadgeRule::VISIT, ['page' => 'journal', 'date' => '03-02']), $facts));
+        self::assertSame([], $rule->evaluate(FactsBuilder::badge(BadgeRule::VISIT, ['page' => 'journal', 'date' => '2027-03-01']), $facts));
+        self::assertSame([], $rule->evaluate(FactsBuilder::badge(BadgeRule::VISIT, ['page' => 'autre', 'date' => '2027-03-02']), $facts));
+        self::assertSame([], $rule->evaluate(FactsBuilder::badge(BadgeRule::VISIT, ['page' => 'journal']), $facts), 'Sans date, personne ne gagne.');
+    }
+
+    public function testACollectionIsWonWithTheLastOfItsBadgesWhateverTheOrder(): void
+    {
+        $engine = new BadgeEngine([new CollectionRule(), new MomentRule()]);
+        $collection = new Badge('tout', BadgeFamily::FEAT, BadgeRule::COLLECTION, 'Tout', 'Tout');
+        $collection->setParams(['keys' => ['un', 'deux']]);
+        $one = (new Badge('un', BadgeFamily::EVENT, BadgeRule::MOMENT, 'Un', 'Un'))->setParams(['date' => '03-05']);
+        $two = (new Badge('deux', BadgeFamily::EVENT, BadgeRule::MOMENT, 'Deux', 'Deux'))->setParams(['date' => '03-02']);
+
+        $half = (new FactsBuilder())->session('2027-03-02 18:00')->build();
+        self::assertArrayNotHasKey('tout', $engine->evaluate([$collection, $one, $two], $half));
+
+        $full = (new FactsBuilder())->session('2027-03-02 18:00')->session('2027-03-05 18:00')->build();
+        $won = $engine->evaluate([$collection, $one, $two], $full)['tout'] ?? [];
+        self::assertSame([1], self::levels($won));
+        self::assertSame('2027-03-05', $won[0]->at->format('Y-m-d'));
+    }
+
     public function testEachTierIsWonAtTheSessionThatCrossesItWithItsOwnDate(): void
     {
         $facts = (new FactsBuilder())

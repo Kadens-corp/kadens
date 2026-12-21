@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Badge\Fact;
 
 use App\Entity\User;
+use App\Service\Badge\Achievement;
 
 /**
  * Tout ce que les règles de badges savent d'une personne (#145), chargé une
@@ -25,6 +26,8 @@ final readonly class BadgeFacts
      * @param list<array{at: \DateTimeImmutable, proof: list<string>}>               $heldPlanWeeks semaines de plan tenues
      * @param list<array{at: \DateTimeImmutable, proof: string}>                      $achievedGoals
      * @param list<array{at: \DateTimeImmutable, proof: string}>                      $copiesByFriends
+     * @param list<array{page: string, at: \DateTimeImmutable, proof: string}>        $visits pages ouvertes, une par jour
+     * @param array<string, list<Achievement>>                                        $achievements par clé, ce que les autres badges viennent de donner (`BadgeEngine`)
      */
     public function __construct(
         public User $user,
@@ -37,6 +40,14 @@ final readonly class BadgeFacts
         public array $heldPlanWeeks,
         public array $achievedGoals,
         public array $copiesByFriends,
+        public array $visits = [],
+        public array $achievements = [],
     ) {
+    }
+
+    /** @param array<string, list<Achievement>> $achievements */
+    public function withAchievements(array $achievements): self
+    {
+        return clone($this, ['achievements' => $achievements]);
     }
 }

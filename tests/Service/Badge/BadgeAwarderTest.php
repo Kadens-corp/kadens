@@ -9,6 +9,7 @@ use App\Entity\BadgeAward;
 use App\Entity\Exercise;
 use App\Entity\LoggedExercise;
 use App\Entity\LoggedSet;
+use App\Entity\PageVisit;
 use App\Entity\ScheduledWorkout;
 use App\Entity\User;
 use App\Enum\ActivityType;
@@ -17,6 +18,9 @@ use App\Enum\BadgeRule;
 use App\Enum\BlockRole;
 use App\Enum\ScheduledStatus;
 use App\Service\Badge\BadgeAwarder;
+use App\Service\Badge\BadgeClock;
+use App\Service\Badge\BadgeTriggers;
+use App\Service\Badge\PageVisits;
 use App\Tests\PurgesDatabase;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -56,6 +60,20 @@ final class BadgeAwarderTest extends KernelTestCase
         $this->purgeDatabase($this->em);
 
         parent::tearDown();
+    }
+
+    public function testOpeningAPageOnItsDayWinsItsBadgeOnce(): void
+    {
+        $this->badge('ouverture', BadgeRule::VISIT, ['page' => 'journal', 'date' => (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris')))->format('m-d')]);
+        // Construit à la main : tant qu'aucune page ne l'appelle, le conteneur le retire.
+        $container = static::getContainer();
+        $visits = new PageVisits($this->em->getConnection(), $container->get(BadgeClock::class), $container->get(BadgeTriggers::class));
+
+        $visits->record($this->user, 'journal');
+        $visits->record($this->user, 'journal');
+
+        self::assertCount(1, $this->awarder->sync($this->user));
+        self::assertSame(1, $this->em->getRepository(PageVisit::class)->count(['user' => $this->user]), 'Une ligne par jour.');
     }
 
     public function testAQualifyingSessionWinsTheBadgeOnceAndOnlyOnce(): void

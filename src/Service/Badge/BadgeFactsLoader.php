@@ -7,6 +7,7 @@ namespace App\Service\Badge;
 use App\Entity\Goal;
 use App\Entity\ImportedActivity;
 use App\Entity\LoggedSet;
+use App\Entity\PageVisit;
 use App\Entity\ScheduledWorkout;
 use App\Entity\User;
 use App\Entity\Workout;
@@ -106,6 +107,7 @@ final class BadgeFactsLoader
             heldPlanWeeks: $this->heldPlanWeeks($user, $launch, $qualifyingIds),
             achievedGoals: $this->achievedGoals($user, $launch),
             copiesByFriends: $this->copiesByFriends($user, $launch),
+            visits: $this->visits($user, $launch),
         );
     }
 
@@ -459,5 +461,27 @@ final class BadgeFactsLoader
             'at' => $this->clock->local($w->getCreatedAt()),
             'proof' => 'copy:'.$w->getId(),
         ], $copies)));
+    }
+
+    /** @return list<array{page: string, at: \DateTimeImmutable, proof: string}> */
+    private function visits(User $user, \DateTimeImmutable $launch): array
+    {
+        /** @var list<PageVisit> $visits */
+        $visits = $this->em->createQueryBuilder()
+            ->select('v')
+            ->from(PageVisit::class, 'v')
+            ->andWhere('v.user = :user')
+            ->andWhere('v.visitedAt >= :launch')
+            ->setParameter('user', $user)
+            ->setParameter('launch', $launch->setTimezone(new \DateTimeZone('UTC')))
+            ->orderBy('v.visitedAt', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return array_map(fn (PageVisit $v): array => [
+            'page' => $v->getPage(),
+            'at' => $this->clock->local($v->getVisitedAt()),
+            'proof' => sprintf('visit:%s:%s', $v->getPage(), $v->getDay()->format('Y-m-d')),
+        ], $visits);
     }
 }
