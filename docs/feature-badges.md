@@ -135,6 +135,13 @@ largeur est mesurée et il rapetisse au besoin (`fit-line` sur le web,
 `fitNameSize` et `adjustsFontSizeToFit` sur le mobile). Rien à régler en ajoutant
 un badge, mais un nom de plus de 25 caractères devient petit dans la grille.
 
+## Tester les badges (dev)
+
+`/_dev/badges` (bouton « Tester tous les badges » de l'onglet Badges) rejoue
+tout le catalogue, secrets compris, par le vrai écran de déblocage. Lu sur
+disque, rien n'est écrit ; la route n'existe pas en prod. Le mobile a le même
+écran (`dev-badges`).
+
 ## Mise en prod
 
 1. `.env.local` : `APP_BADGES_LAUNCH=AAAA-MM-JJ` (le jour du lancement) et

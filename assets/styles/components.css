@@ -17345,3 +17345,32 @@ turbo-frame.kd-feed__page[busy] > .kd-feed__older {
         animation: none !important;
     }
 }
+
+/* La page de test des badges (dev) : l'état final, le compteur, les filtres. */
+.kd-unlock.is-still *,
+.kd-unlock.is-still *::before,
+.kd-unlock.is-still *::after {
+    animation: none !important;
+}
+
+.kd-unlock__stop {
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: var(--kd-space-5);
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 11px;
+    color: var(--color-badge-cream);
+}
+
+.kd-unlock__stop,
+a.kd-badges__item {
+    text-decoration: none;
+}
+
+.kd-badges__filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kd-space-3);
+}

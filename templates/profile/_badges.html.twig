@@ -67,6 +67,9 @@
             {{ earned|length }} gagné{{ earned|length > 1 ? 's' }}
             · {{ shelf.titlesHeld }} titre{{ shelf.titlesHeld > 1 ? 's' }}
         </p>
+        {% if app.environment == 'dev' %}
+            <a class="kd-btn kd-btn--secondary" href="{{ path('app_dev_badges') }}">Tester tous les badges</a>
+        {% endif %}
     </header>
 
     {% for league in shelf.leagues %}

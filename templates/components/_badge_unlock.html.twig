@@ -4,6 +4,9 @@
 
     Attend :
       - `celebrations` : la file, lue sur `BadgeCelebrations::pending()`
+      - `preview` (page de test en dev, absent sinon) : `url` et `params` où
+        revenir, `from` et `total` pour le compteur, `still` sans animation. Le
+        formulaire de fin y ramène alors en GET, il ne marque rien.
 
     Une scène par badge, jouée l'une après l'autre par le contrôleur
     `badge-unlock` : la médaille tombe en tournant, impact, flash, secousse,
@@ -13,7 +16,8 @@
     la dernière, il poste le formulaire : tout ce qui a été montré ne revient
     plus, ni ici ni sur le téléphone.
 #}
-<dialog class="kd-unlock" data-controller="badge-unlock" aria-label="Nouveau badge">
+{% set preview = preview ?? null %}
+<dialog class="kd-unlock{{ preview.still ?? false ? ' is-still' }}" data-controller="badge-unlock" aria-label="Nouveau badge">
     {% for item in celebrations %}
         <section class="kd-unlock__scene kd-unlock__scene--{{ item.family }}" data-badge-unlock-target="scene" aria-live="polite">
             <div class="kd-unlock__stage">
@@ -62,10 +66,21 @@
                 </div>
 
                 <div class="kd-unlock__flash" aria-hidden="true"></div>
+
+                {% if preview %}
+                    <a class="kd-unlock__stop" href="{{ preview.url ~ '?' ~ preview.params|url_encode }}" aria-label="Arrêter">{{ preview.from + loop.index }}/{{ preview.total }} ✕</a>
+                {% endif %}
             </div>
         </section>
     {% endfor %}
 
+    {% if preview %}
+    <form method="get" action="{{ preview.url }}" data-badge-unlock-target="form" hidden>
+        {% for name, value in preview.params %}
+            <input type="hidden" name="{{ name }}" value="{{ value }}">
+        {% endfor %}
+    </form>
+    {% else %}
     <form method="post" action="{{ path('app_badges_celebrated') }}" data-badge-unlock-target="form" hidden>
         <input type="hidden" name="_token" value="{{ csrf_token('badges_celebrated') }}">
         <input type="hidden" name="_back" value="{{ app.request.requestUri }}">
@@ -73,4 +88,5 @@
             <input type="hidden" name="{{ item.kind == 'reign' ? 'reigns' : 'awards' }}[]" value="{{ item.id }}">
         {% endfor %}
     </form>
+    {% endif %}
 </dialog>
