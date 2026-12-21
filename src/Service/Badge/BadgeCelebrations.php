@@ -16,7 +16,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * jamais montré, ni ici ni sur le téléphone (`celebratedAt` null). L'écran de
  * déblocage la lit sur la page où l'on arrive, puis la vide.
  *
- * @phpstan-type Celebration array{kind: 'award'|'reign', id: int, badge: \App\Entity\Badge, svg: string|null, name: string, family: string, level: string|null, description: string, secret: bool, league: string|null, next: array{label: string|null, from: string|null, progress: float}|null}
+ * @phpstan-type Celebration array{kind: 'award'|'reign', id: int, badge: \App\Entity\Badge, svg: string|null, name: string, family: string, level: string|null, description: string, secret: bool, league: string|null, next: array{label: string|null, from: string|null, progress: float}|null, before: array{kind: 'upgrade'|'seal', svg: string}|null, beaten: string|null}
  */
 final class BadgeCelebrations
 {
@@ -84,11 +84,14 @@ final class BadgeCelebrations
                 'secret' => $badge->isSecret(),
                 'league' => null,
                 'next' => $next,
+                'before' => $this->artwork->before($badge, $level),
+                'beaten' => null,
             ];
         }
 
         foreach ($reigns as $reign) {
             $badge = $reign->getBadge();
+            $beaten = $this->reigns->beatenBy($reign);
             $items[] = [
                 'kind' => 'reign',
                 'id' => (int) $reign->getId(),
@@ -101,6 +104,8 @@ final class BadgeCelebrations
                 'secret' => false,
                 'league' => $reign->getLeague()->getName(),
                 'next' => null,
+                'before' => null,
+                'beaten' => null === $beaten ? null : $this->labels->titleValue($badge, $beaten->getValue()),
             ];
         }
 

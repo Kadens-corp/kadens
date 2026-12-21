@@ -18,6 +18,10 @@ import { Controller } from '@hotwired/stimulus';
 const PIECES = 36;
 const COLORS = ['--color-badge-gold', '--color-badge-gold-light', '--color-badge-gold-deep', '--color-badge-cream', '--color-badge-ribbon'];
 
+// La couture d'un écusson : tous les dessins d'événement ont le même contour.
+const SEAM = '100,48 169.3,88 169.3,168 100,208 30.7,168 30.7,88';
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
 export default class extends Controller {
     static targets = ['scene', 'name', 'burst', 'form'];
 
@@ -25,6 +29,7 @@ export default class extends Controller {
         this.index = 0;
         this.nameTargets.forEach((name) => this.splitLetters(name));
         this.burstTargets.forEach((burst) => this.scatter(burst));
+        this.sceneTargets.forEach((scene, i) => this.threadSeam(scene, i));
 
         this.closeBeforeCache = () => this.element.open && this.element.close();
         document.addEventListener('turbo:before-cache', this.closeBeforeCache);
@@ -85,6 +90,29 @@ export default class extends Controller {
             letter.style.animationDelay = `${(1.85 + i * 0.06).toFixed(2)}s`;
             element.append(letter);
         });
+    }
+
+    /*
+     * La couture est en pointillés : son propre `stroke-dasharray` est pris, on
+     * ne peut pas la dessiner en l'animant. On la découvre donc par un masque
+     * plein, qui lui se dessine (`.kd-unlock__thread`).
+     */
+    threadSeam(scene, index) {
+        const seam = scene.querySelector(`.kd-unlock__face polygon[stroke-dasharray][points="${SEAM}"]`);
+        if (!seam) {
+            return;
+        }
+
+        const id = `kd-unlock-seam-${index}`;
+        const mask = document.createElementNS(SVG_NS, 'mask');
+        const thread = document.createElementNS(SVG_NS, 'polygon');
+        Object.entries({ id, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 200, height: 250 })
+            .forEach(([name, value]) => mask.setAttribute(name, value));
+        Object.entries({ points: SEAM, class: 'kd-unlock__thread', pathLength: 1 })
+            .forEach(([name, value]) => thread.setAttribute(name, value));
+        mask.append(thread);
+        seam.before(mask);
+        seam.setAttribute('mask', `url(#${id})`);
     }
 
     scatter(burst) {

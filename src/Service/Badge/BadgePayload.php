@@ -7,6 +7,7 @@ namespace App\Service\Badge;
 use App\Entity\BadgeAward;
 use App\Entity\TitleReign;
 use App\Entity\User;
+use App\Repository\TitleReignRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -29,6 +30,7 @@ final class BadgePayload
         private readonly BadgeEngine $engine,
         private readonly BadgeFactsLoader $loader,
         private readonly BadgeClock $clock,
+        private readonly TitleReignRepository $reigns,
         private readonly EntityManagerInterface $em,
     ) {
     }
@@ -82,11 +84,14 @@ final class BadgePayload
                     'label' => $this->labels->level($badge, $level + 1),
                     'progress' => null === $progress ? null : round(min(1, $progress / $next), 3),
                 ],
+                'before' => $this->artwork->before($badge, $level),
+                'beaten' => null,
             ];
         }
 
         foreach ($reigns as $reign) {
             $badge = $reign->getBadge();
+            $beaten = $this->reigns->beatenBy($reign);
             $items[] = [
                 'key' => $badge->getBadgeKey(),
                 'family' => $badge->getFamily()->value,
@@ -99,6 +104,8 @@ final class BadgePayload
                 'awardedAt' => $reign->getSince()->format(\DATE_ATOM),
                 'svg' => $this->artwork->raw($badge),
                 'next' => null,
+                'before' => null,
+                'beaten' => null === $beaten ? null : $this->labels->titleValue($badge, $beaten->getValue()),
             ];
             $reign->setCelebratedAt($now);
         }

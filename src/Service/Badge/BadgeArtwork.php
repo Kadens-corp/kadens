@@ -92,6 +92,26 @@ final class BadgeArtwork
         return self::prefixIds((string) $this->cache['_seal'], 'b'.(++$this->counter).'-');
     }
 
+    /**
+     * Ce que l'écran de déblocage montre **avant** le badge : la médaille du
+     * niveau d'avant, qui se retourne dans le nouveau métal, ou le cachet d'un
+     * secret, qui se fend. Null : le badge arrive seul.
+     *
+     * @return array{kind: 'upgrade'|'seal', svg: string}|null
+     */
+    public function before(Badge $badge, int $level): ?array
+    {
+        if ($badge->isTiered() && $level > 1) {
+            $previous = $this->svg($badge, $level - 1);
+
+            return null === $previous ? null : ['kind' => 'upgrade', 'svg' => $previous];
+        }
+
+        $seal = $badge->isSecret() ? $this->seal() : null;
+
+        return null === $seal ? null : ['kind' => 'seal', 'svg' => $seal];
+    }
+
     public static function prefixIds(string $svg, string $prefix): string
     {
         preg_match_all('/\sid="([^"]+)"/', $svg, $matches);

@@ -62,6 +62,10 @@ secrets).
   son dessin dans le dépôt, ni son nom dans le HTML (pas de classe `hidden`), ni
   dans l'API. Le profil montre un cachet de cire générique par secret restant
   (`data/badges/art/_seal.svg`, qui ne dit rien).
+- **Ce qu'on voit avant le badge** (`BadgeArtwork::before`) : la médaille du
+  niveau d'avant, qui se retourne (`upgrade`), ou le cachet d'un secret, qui se
+  fend (`seal`). La couture d'un écusson en fait le tour, la valeur qu'un titre
+  vient de battre se raye (`beaten`, `TitleReignRepository::beatenBy`).
 - **Célébrer une fois** : `celebratedAt`. Rendu au mobile dans la réponse du
   `PUT` = célébré, l'écran web ne le rejoue pas ; montré sur le web
   (« Continuer ») = ne revient plus. Un palier qui saute deux niveaux d'un coup
@@ -113,6 +117,8 @@ tampon d'exploit) et `{{level}}` (le chiffre de l'anniversaire).
 | `goal`, `copied`, `twin` | aucun | Objectif atteint, Influenceur |
 | `lucky` | `odds` (tirage HMAC de l'uuid de la séance par `APP_BADGES_SALT`, sans sel personne ne gagne) | |
 | `repeat_workout` | `times` (même racine de lignée) | |
+| `visit` | `page` (clé passée à `PageVisits::record()`), `date` (AAAA-MM-JJ, ou MM-JJ chaque année), tous deux obligatoires | |
+| `collection` | `keys` : les clés des badges à réunir, liste figée (un badge ajouté plus tard ne retire rien) | |
 | `title` | `metric` : `set_load` / `set_reps` / `set_hold` + `refKeys`, `session_tonnage`, `session_exercises`, `session_live_time`, `activity_distance`, `activity_elevation`, `month_sessions` | Squatteur, Abonné du mois |
 
 Un badge qui ne rentre dans aucun type demande un nouveau cas de `BadgeRule` et
@@ -149,11 +155,15 @@ disque, rien n'est écrit ; la route n'existe pas en prod. Le mobile a le même
 2. Déposer `var/badges/catalogue.json` et `var/badges/art/*.svg` (les secrets),
    puis `php bin/console app:badges:import`.
 3. Membres de la ligue : `php bin/console app:league:member <email>`.
-4. Manager Infomaniak : tâche quotidienne sur `/cron/badges?token=…` (même
-   secret que `/cron/intervals`).
+4. Manager Infomaniak : tâche quotidienne, `https`, `kadens.antoninpamart.fr`,
+   chemin `cron/badges?token=<APP_CRON_SECRET>` (même secret que
+   `/cron/intervals`).
+
+Avec un lancement à venir, l'onglet Badges s'affiche déjà, tout en gris : rien ne
+se gagne avant minuit, heure de Paris, le jour dit.
 
 ## Hors de cette livraison
 
 - Choisir un badge à afficher dans le flux d'amis.
-- Deux badges secrets dont le dessin est prêt, pas la règle.
+- Appeler `PageVisits::record()` depuis une page : aucune ne le fait encore.
 - Le back-office (révoquer à la main) : en SQL d'ici là, `revokedAt`.

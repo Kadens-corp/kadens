@@ -12,14 +12,17 @@
     `badge-unlock` : la médaille tombe en tournant, impact, flash, secousse,
     confettis, reflet, le ruban se déroule et le nom arrive lettre par lettre,
     puis le niveau et la jauge du suivant. Le tampon d'un exploit s'abat, la
-    bannière d'un titre descend. « Continuer » passe à la scène suivante ; à
+    bannière d'un titre descend et la valeur battue se raye, la couture d'un
+    écusson en fait le tour. `item.before` dit ce qu'on voit d'abord : la
+    médaille du niveau d'avant, qui se retourne dans le nouveau métal
+    (`upgrade`), ou le cachet d'un secret, qui se fend (`seal`). « Continuer » passe à la scène suivante ; à
     la dernière, il poste le formulaire : tout ce qui a été montré ne revient
     plus, ni ici ni sur le téléphone.
 #}
 {% set preview = preview ?? null %}
 <dialog class="kd-unlock{{ preview.still ?? false ? ' is-still' }}" data-controller="badge-unlock" aria-label="Nouveau badge">
     {% for item in celebrations %}
-        <section class="kd-unlock__scene kd-unlock__scene--{{ item.family }}" data-badge-unlock-target="scene" aria-live="polite">
+        <section class="kd-unlock__scene kd-unlock__scene--{{ item.family }}{{ item.before ? ' kd-unlock__scene--' ~ item.before.kind }}" data-badge-unlock-target="scene" aria-live="polite">
             <div class="kd-unlock__stage">
                 <div class="kd-unlock__rays" aria-hidden="true"></div>
                 <div class="kd-unlock__glow" aria-hidden="true"></div>
@@ -35,9 +38,18 @@
 
                 <div class="kd-unlock__coinbox">
                     <div class="kd-unlock__coin">
-                        {{ item.svg|raw }}
+                        <div class="kd-unlock__face">{{ item.svg|raw }}</div>
+                        {% if item.before and item.before.kind == 'upgrade' %}
+                            <div class="kd-unlock__previous" aria-hidden="true">{{ item.before.svg|raw }}</div>
+                        {% endif %}
                         <div class="kd-unlock__shinebox" aria-hidden="true"><div class="kd-unlock__shine"></div></div>
                     </div>
+                    {% if item.before and item.before.kind == 'seal' %}
+                        <div class="kd-unlock__seal" aria-hidden="true">
+                            <div class="kd-unlock__half kd-unlock__half--left">{{ item.before.svg|raw }}</div>
+                            <div class="kd-unlock__half kd-unlock__half--right">{{ item.before.svg|raw }}</div>
+                        </div>
+                    {% endif %}
                 </div>
 
                 <div class="kd-unlock__text">
@@ -46,6 +58,9 @@
                     </div>
                     {% if item.level %}
                         <p class="kd-unlock__level">{{ item.badge.tiered ? 'Niveau ' ~ item.level|lower : item.level }}</p>
+                    {% endif %}
+                    {% if item.beaten %}
+                        <p class="kd-unlock__beaten"><span class="kd-sr-only">Ancien record : </span><span class="kd-unlock__struck">{{ item.beaten }}</span></p>
                     {% endif %}
                     <p class="kd-unlock__desc">{{ item.description }}</p>
                     {% if item.next %}

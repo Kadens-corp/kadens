@@ -17080,6 +17080,51 @@ turbo-frame.kd-feed__page[busy] > .kd-feed__older {
     overflow: visible;
 }
 
+/* Niveau supérieur : la médaille d'avant est au dos de la nouvelle. Au repos,
+   seule la face se voit. */
+.kd-unlock__previous {
+    position: absolute;
+    inset: 0;
+    transform: rotateY(180deg);
+}
+
+.kd-unlock__previous,
+.kd-unlock__scene--upgrade .kd-unlock__face {
+    backface-visibility: hidden;
+}
+
+/* Secret : le cachet de cire en deux moitiés, posées par-dessus le badge et
+   invisibles hors de l'animation. */
+.kd-unlock__seal {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.kd-unlock__half {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+}
+
+.kd-unlock__half svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.kd-unlock__half--left { clip-path: polygon(-10% 0, 54% 0, 46% 30%, 56% 45%, 44% 62%, 53% 78%, 48% 100%, -10% 100%); }
+.kd-unlock__half--right { clip-path: polygon(110% 0, 54% 0, 46% 30%, 56% 45%, 44% 62%, 53% 78%, 48% 100%, 110% 100%); }
+
+/* Événement : le masque qui découvre la couture (posé par le contrôleur). */
+.kd-unlock__thread {
+    fill: none;
+    stroke: white;
+    stroke-width: 6;
+    stroke-dasharray: 1;
+}
+
 .kd-unlock__shinebox {
     position: absolute;
     left: 13%;
@@ -17169,6 +17214,29 @@ turbo-frame.kd-feed__page[busy] > .kd-feed__older {
     font-size: 11px;
     color: var(--color-badge-gold);
     text-align: center;
+}
+
+.kd-unlock__beaten {
+    margin: var(--kd-space-2) 0 0;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 11px;
+    color: color-mix(in srgb, var(--color-badge-cream) 60%, transparent);
+}
+
+.kd-unlock__struck {
+    position: relative;
+}
+
+.kd-unlock__struck::after {
+    content: "";
+    position: absolute;
+    left: -4px;
+    right: -4px;
+    top: 50%;
+    height: 2px;
+    background: var(--color-badge-ribbon);
+    transform-origin: left;
 }
 
 .kd-unlock__desc {
@@ -17287,6 +17355,26 @@ turbo-frame.kd-feed__page[busy] > .kd-feed__older {
     70% { opacity: 1; transform: translateY(10px); }
     100% { transform: none; }
 }
+@keyframes kd-unlock-upgrade {
+    0% { transform: translateY(0) rotateY(-180deg) scale(.9); }
+    18% { transform: translateY(0) rotateY(-180deg) scale(1); }
+    45% { transform: translateY(-30px) rotateY(-180deg) scale(1.1); }
+    86% { transform: translateY(14px) rotateY(0deg) scale(1.06, .94); }
+    93% { transform: translateY(-6px) rotateY(0deg) scale(.98, 1.02); }
+    100% { transform: translateY(0) rotateY(0deg) scale(1); }
+}
+@keyframes kd-unlock-appear { from { opacity: 0; } }
+@keyframes kd-unlock-reveal { from { opacity: 0; transform: scale(.8); } }
+@keyframes kd-unlock-crack-left {
+    0% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: translate(-150px, 90px) rotate(-50deg); }
+}
+@keyframes kd-unlock-crack-right {
+    0% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: translate(150px, 90px) rotate(50deg); }
+}
+@keyframes kd-unlock-seal-in { from, to { opacity: 1; } }
+@keyframes kd-unlock-thread { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes kd-unlock-flash { 0% { opacity: 0; } 10% { opacity: .85; } 100% { opacity: 0; } }
 @keyframes kd-unlock-shake {
     0%, 100% { transform: none; }
@@ -17324,6 +17412,16 @@ turbo-frame.kd-feed__page[busy] > .kd-feed__older {
 .kd-unlock__scene.is-playing .kd-unlock__coin { animation: kd-unlock-coin 1.05s cubic-bezier(.25, .75, .3, 1) .45s backwards; }
 .kd-unlock__scene--feat.is-playing .kd-unlock__coin { animation: kd-unlock-stamp .7s cubic-bezier(.3, 1.4, .5, 1) .75s backwards; }
 .kd-unlock__scene--title.is-playing .kd-unlock__coin { animation: kd-unlock-banner .9s cubic-bezier(.25, .75, .3, 1) .55s backwards; }
+/* Le fondu est sur la boîte : une opacité animée sur la pièce aplatirait ses deux faces. */
+.kd-unlock__scene--upgrade.is-playing .kd-unlock__coinbox { animation: kd-unlock-appear .25s ease-out backwards; }
+.kd-unlock__scene--upgrade.is-playing .kd-unlock__coin { animation: kd-unlock-upgrade 1.4s ease-in-out both; }
+.kd-unlock__scene--seal.is-playing .kd-unlock__coin { animation: kd-unlock-reveal .35s cubic-bezier(.3, 1.4, .5, 1) 1.2s backwards; }
+.kd-unlock__scene--seal.is-playing .kd-unlock__seal { animation: kd-unlock-coin 1.05s cubic-bezier(.25, .75, .3, 1) .15s backwards; }
+.kd-unlock__scene--seal.is-playing .kd-unlock__half--left { animation: kd-unlock-seal-in 1.2s, kd-unlock-crack-left .8s cubic-bezier(.2, .6, .5, 1) 1.2s forwards; }
+.kd-unlock__scene--seal.is-playing .kd-unlock__half--right { animation: kd-unlock-seal-in 1.2s, kd-unlock-crack-right .8s cubic-bezier(.2, .6, .5, 1) 1.2s forwards; }
+.kd-unlock__scene.is-playing .kd-unlock__thread { animation: kd-unlock-thread 1s ease-in-out 1.35s both; }
+.kd-unlock__scene.is-playing .kd-unlock__beaten { animation: kd-unlock-fade .5s ease-out 2.35s backwards; }
+.kd-unlock__scene.is-playing .kd-unlock__struck::after { animation: kd-unlock-fill .35s ease-out 2.85s backwards; }
 .kd-unlock__scene.is-playing .kd-unlock__flash { animation: kd-unlock-flash .45s ease-out 1.2s both; }
 .kd-unlock__scene.is-playing .kd-unlock__stage { animation: kd-unlock-shake .32s linear 1.22s; }
 .kd-unlock__scene.is-playing .kd-unlock__shock { animation: kd-unlock-shock .8s ease-out 1.2s both; }

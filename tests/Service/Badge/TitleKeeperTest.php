@@ -84,6 +84,33 @@ final class TitleKeeperTest extends KernelTestCase
         self::assertSame('2026-06-10', $former->getUntil()->format('Y-m-d'), 'Il s\'arrête au record qui l\'a battu.');
     }
 
+    public function testOnlyAReignEndedByABetterRecordCountsAsBeaten(): void
+    {
+        $lea = $this->member('lea@example.com');
+        $tom = $this->member('tom@example.com');
+        $this->member('sam@example.com');
+        $reigns = $this->em->getRepository(TitleReign::class);
+
+        $this->squatSession($lea, '2026-05-04 17:00:00', 140);
+        $this->refresh->refresh([$lea]);
+        $first = $this->current();
+        self::assertNotNull($first);
+        self::assertNull($reigns->beatenBy($first), 'Le titre était vacant.');
+
+        $record = $this->squatSession($tom, '2026-06-10 17:00:00', 150);
+        $this->refresh->refresh([$tom]);
+        $second = $this->current();
+        self::assertNotNull($second);
+        self::assertSame(140.0, $reigns->beatenBy($second)?->getValue());
+
+        $this->em->remove($record);
+        $this->em->flush();
+        $this->refresh->refresh([$tom]);
+        $third = $this->current();
+        self::assertNotNull($third);
+        self::assertNull($reigns->beatenBy($third), 'Repris après une suppression : personne n\'a été battu.');
+    }
+
     public function testTheTitleGoesBackWhenTheRecordDisappears(): void
     {
         $lea = $this->member('lea@example.com');

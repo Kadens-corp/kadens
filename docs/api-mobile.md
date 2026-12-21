@@ -869,6 +869,8 @@ recalcule).
 | `badges[].secret` | bool | Un secret **qu'on vient de trouver** (variante « le cachet se fend »). Un secret pas encore trouvé n'apparaît jamais. |
 | `badges[].awardedAt` | ISO 8601 | Le moment du gain, lu sur la preuve. |
 | `badges[].svg` | string\|null | Le dessin, en ligne. |
+| `badges[].before` | objet\|null | Ce que l'écran montre avant le badge : `kind` (`upgrade`, la médaille du niveau d'avant ; `seal`, le cachet d'un secret) et `svg`. |
+| `badges[].beaten` | string\|null | Titres seulement : la valeur battue (« 135 kg »), à rayer. |
 | `badges[].next` | objet\|null | Paliers : `level`, `label` (« Légende · 250 séances ») et `progress` (0 à 1) pour la jauge. |
 
 ```console

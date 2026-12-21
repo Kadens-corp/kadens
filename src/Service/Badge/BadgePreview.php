@@ -87,6 +87,8 @@ final class BadgePreview
                 'from' => $this->labels->threshold($badge, $level),
                 'progress' => 0.4,
             ] : null,
+            'before' => $this->artwork->before($badge, $level),
+            'beaten' => $isTitle ? $this->labels->titleValue($badge, 0.9 * (self::TITLE_VALUES[$badge->getUnit() ?? ''] ?? 10.0)) : null,
         ];
     }
 }
