@@ -128,6 +128,13 @@ est gardée en copie locale à chaque synchro, avec son `ETag`, et s'ouvre depui
 l'Historique. Les dessins passent par `prepareBadgeSvg` (polices, capitales),
 `react-native-svg` ne lisant pas leurs styles CSS.
 
+## Le nom tient sur une ligne
+
+Un nom de badge ne passe jamais à la ligne, quelle que soit sa longueur : sa
+largeur est mesurée et il rapetisse au besoin (`fit-line` sur le web,
+`fitNameSize` et `adjustsFontSizeToFit` sur le mobile). Rien à régler en ajoutant
+un badge, mais un nom de plus de 25 caractères devient petit dans la grille.
+
 ## Mise en prod
 
 1. `.env.local` : `APP_BADGES_LAUNCH=AAAA-MM-JJ` (le jour du lancement) et

@@ -38,7 +38,7 @@
 
                 <div class="kd-unlock__text">
                     <div class="kd-unlock__ribbon">
-                        <p class="kd-unlock__name" data-badge-unlock-target="name">{{ item.name }}</p>
+                        <p class="kd-unlock__name kd-fit-line" data-controller="fit-line"><span data-fit-line-target="text" data-badge-unlock-target="name">{{ item.name }}</span></p>
                     </div>
                     {% if item.level %}
                         <p class="kd-unlock__level">{{ item.badge.tiered ? 'Niveau ' ~ item.level|lower : item.level }}</p>

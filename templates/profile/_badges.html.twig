@@ -23,7 +23,7 @@
                 data-action="badge-detail#open" data-badge-detail-id-param="{{ id }}"
                 aria-haspopup="dialog">
             <span class="kd-badges__art">{{ item.svg|raw }}</span>
-            <span class="kd-badges__name">{{ item.badge.name }}</span>
+            <span class="kd-badges__name kd-fit-line" data-controller="fit-line"><span data-fit-line-target="text">{{ item.badge.name }}</span></span>
             <span class="kd-badges__meta">{{ item.label }}</span>
             {% if not item.earned and item.progress %}
                 <span class="kd-badges__minibar" aria-hidden="true"><span style="width: {{ (item.progress.ratio * 100)|round }}%"></span></span>
@@ -31,7 +31,7 @@
         </button>
         <template id="{{ id }}">
             <p class="kd-badge-detail__eyebrow">{{ item.badge.family.label }}{{ item.earned ? '' : ' · À gagner' }}</p>
-            <h2 class="kd-badge-detail__name">{{ item.badge.name }}</h2>
+            <h2 class="kd-badge-detail__name kd-fit-line" data-controller="fit-line"><span data-fit-line-target="text">{{ item.badge.name }}</span></h2>
             <p class="kd-badge-detail__desc">{{ item.badge.description }}</p>
             {% if item.date and item.levels is empty %}
                 <p class="kd-badge-detail__date">Gagné le {{ item.date|date('d/m/Y') }}</p>
@@ -82,8 +82,8 @@
                                 data-action="badge-detail#open" data-badge-detail-id-param="{{ id }}"
                                 aria-haspopup="dialog">
                             <span class="kd-badges__art kd-badges__art--row">{{ title.svg|raw }}</span>
-                            <span>
-                                <span class="kd-badges__name">{{ title.badge.name }}</span>
+                            <span class="kd-badges__title-text">
+                                <span class="kd-badges__name kd-fit-line" data-controller="fit-line"><span data-fit-line-target="text">{{ title.badge.name }}</span></span>
                                 <span class="kd-badges__meta">
                                     {% if title.state == 'mine' %}
                                         Le tien · {{ title.value }}
@@ -97,7 +97,7 @@
                         </button>
                         <template id="{{ id }}">
                             <p class="kd-badge-detail__eyebrow">Titre · {{ league.league.name }}</p>
-                            <h2 class="kd-badge-detail__name">{{ title.badge.name }}</h2>
+                            <h2 class="kd-badge-detail__name kd-fit-line" data-controller="fit-line"><span data-fit-line-target="text">{{ title.badge.name }}</span></h2>
                             <p class="kd-badge-detail__desc">{{ title.badge.description }}</p>
                             <p class="kd-badge-detail__date">
                                 {% if title.state == 'mine' %}

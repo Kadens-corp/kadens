@@ -16747,6 +16747,21 @@ turbo-frame.kd-feed__page[busy] > .kd-feed__older {
     color: var(--color-text-secondary);
 }
 
+/* Un nom de badge tient sur une ligne : `fit-line` réduit sa taille au besoin. */
+.kd-fit-line {
+    max-width: 100%;
+    white-space: nowrap;
+}
+
+.kd-fit-line > [data-fit-line-target] {
+    display: inline-block;
+}
+
+.kd-badges__title-text {
+    flex: 1;
+    min-width: 0;
+}
+
 /* Un titre qu'on n'a pas : la bannière en gris, comme en pointillés. */
 .kd-badges__title-row.is-locked .kd-badges__name {
     color: var(--color-text-secondary);
@@ -17098,7 +17113,14 @@ turbo-frame.kd-feed__page[busy] > .kd-feed__older {
 
 .kd-unlock__ribbon {
     position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
     max-width: 100%;
+    /* Les replis ont une hauteur fixe : un nom long, donc petit, ne doit pas
+       laisser le ruban plus bas qu'eux. */
+    min-height: 64px;
     padding: var(--kd-space-3) 34px;
     background: var(--color-badge-ribbon);
     transform-origin: center;
