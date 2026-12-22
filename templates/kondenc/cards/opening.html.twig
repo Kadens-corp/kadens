@@ -1,0 +1,14 @@
+<div class="kd-kc-rule kd-kc-rule--thick" style="--d: .1s"></div>
+<p class="kd-kc-title" aria-label="KONDENC">
+    {% for line in ['KON', 'DENC'] %}
+        <span class="kd-kc-clip" aria-hidden="true">
+            {%- for letter in line|split('') %}<span class="kd-kc-rise" style="--d: {{ 0.25 + (loop.parent.loop.index0 * 3 + loop.index0) * 0.06 }}s">{{ letter }}</span>{% endfor -%}
+        </span>
+    {% endfor %}
+</p>
+<div class="kd-kc-rule" style="--d: .8s"></div>
+<p class="kd-kc-year">{{ data.year }}</p>
+<div class="kd-kc-foot kd-kc-split">
+    <p class="kd-kc-lead kd-kc-fade" style="--d: 1.4s">Ton année,<br>condensée.</p>
+    {% if data.beta %}<p class="kd-kc-seal kd-kc-stamp" style="--r: -8deg; --d: 1.7s">Bêta</p>{% endif %}
+</div>

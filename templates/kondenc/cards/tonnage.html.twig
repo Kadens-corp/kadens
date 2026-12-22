@@ -1,0 +1,15 @@
+{% import 'kondenc/_macros.html.twig' as kc %}
+<div>
+    <p class="kd-kc-kicker kd-kc-fade" style="--d: .2s">Tu as soulevé</p>
+    {% set total = kc.num(data.tonnageKg) %}
+    {# Le compteur monte en JS ; sans lui, le chiffre est déjà juste. #}
+    <span class="kd-kc-big" style="--max: 132; --len: {{ total|length }}" data-kondenc-target="count">{{ total }}</span>
+    <p class="kd-kc-word kd-kc-fade" style="--d: .5s">kg</p>
+</div>
+{% if data.equivalence %}
+    <div class="kd-kc-foot">
+        <div class="kd-kc-rule kd-kc-rule--thick" style="--d: 1.9s"></div>
+        {{ kc.units(data.equivalence.count) }}
+        <p class="kd-kc-lead kd-kc-lead--big kd-kc-fade" style="--d: 3.1s">= {{ data.equivalence.count }} {{ data.equivalence.label }}</p>
+    </div>
+{% endif %}

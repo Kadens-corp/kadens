@@ -17,6 +17,9 @@ plutôt qu'à réécrire.
 | `KondencCards` | Les cartes, dans l'ordre de `KondencCard`. Pur. |
 | `KondencProfiler` | Le profil de l'année. Pur. |
 | `KondencEquivalences` | Voitures, trajets, sommets (`data/kondenc/equivalences.json`). |
+| `KondencMap` | Le trajet de l'année sur la carte de France. Pur. |
+| `KondencVisuals` | Les dessins lourds (corps, carte, silhouettes de badges), lus si leur carte est là. |
+| `templates/kondenc/cards/` | Un gabarit par carte, nommé comme son cas de `KondencCard`. |
 
 ## Invariants
 
@@ -67,9 +70,30 @@ de carte. La régularité se compte depuis la première séance de l'année.
 
 Les seuils sont des réglages, posés sur peu de comptes : à revoir sur la prod.
 
+## L'écran
+
+- **Une seule page, sans AJAX.** Sans JS, les cartes se lisent l'une sous l'autre.
+  Le contrôleur `kondenc` n'en montre qu'une, par l'attribut `hidden` : une carte
+  qui réapparaît rejoue ses animations CSS toute seule.
+- **La durée d'une carte (8 s) n'est écrite que dans `kondenc.css`** : c'est la fin
+  de l'animation du segment qui fait avancer. Appui long, bouton pause et onglet
+  masqué arrêtent cette animation, donc le défilement. Mouvement réduit : pas
+  d'animation, donc rien n'avance seul. Le récap ne se quitte pas seul non plus.
+- **`--k`** est un pixel de la maquette (390 de large) ramené à l'écran réel, borné
+  par la largeur ET la hauteur : la barre d'adresse d'un téléphone fait rapetisser
+  la carte au lieu de la faire déborder. Un gros texte se règle sur son nombre de
+  signes (`--len`), sans mesure en JS.
+- **Tons** : papier, gris ou encre. Deux cartes de suite n'ont jamais le même, même
+  quand une carte absente en rapproche deux. Un gabarit de carte ne cite que les
+  variables `--kc-*`.
+- **`kondenc.css` est chargée par cette page seule**, pas par `app.css`.
+- **Exo au poids du corps** : les piles comptent des répétitions, pas des disques.
+- **Un tampon par record**, plus serrés quand il y en a beaucoup.
+- Sur ordinateur, la page montre pour l'instant la colonne du téléphone.
+
 ## Reste à faire
 
-- Les cartes de la maquette : le gabarit actuel liste les données brutes, et aucun
-  lien ne mène à la page.
+- La version ordinateur : une étape = un écran.
 - La bannière web, celle du mobile (qui doit lire `KondencWindow` par l'API), les
-  annonces.
+  annonces. Aucun lien ne mène encore à la page.
+- Les textes drôles, écrits par Antonin.

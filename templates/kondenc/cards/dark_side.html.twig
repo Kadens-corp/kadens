@@ -1,0 +1,17 @@
+{% import 'kondenc/_macros.html.twig' as kc %}
+<div>
+    <p class="kd-kc-kicker kd-kc-fade" style="--d: .1s">Le côté sombre</p>
+    {% if data.skipped %}
+        <p class="kd-kc-struck">{{ kc.name(data.skipped.name, ' ' in data.skipped.name ? 64 : 110, 0.3) }}</p>
+        <p class="kd-kc-sub kd-kc-fade" style="--d: 1.3s">Exo sauté {{ data.skipped.times }} fois</p>
+    {% endif %}
+</div>
+{% if data.hollowMonth %}
+    <div class="kd-kc-foot kd-kc-foot--fill">
+        {# Les mois entiers seulement : celui qui court n'est pas creux, il n'est pas fini. #}
+        {{ kc.months(data.months, data.months|keys, data.hollowMonth.month, false, 1.5) }}
+        <p class="kd-kc-kicker kd-kc-fade" style="--d: 2.3s">Ton mois le plus creux</p>
+        <p class="kd-kc-hollow kd-kc-fade" style="--d: 2.5s">{{ constant('App\\Service\\CalendarWeek::MONTH_NAMES')[data.hollowMonth.month|slice(5)|number_format] }}</p>
+        <p class="kd-kc-sub kd-kc-fade" style="--d: 2.7s">{{ data.hollowMonth.sessions ?: 'Aucune' }} séance{{ data.hollowMonth.sessions > 1 ? 's' }}</p>
+    </div>
+{% endif %}

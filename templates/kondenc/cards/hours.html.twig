@@ -1,0 +1,24 @@
+{% import 'kondenc/_macros.html.twig' as kc %}
+{% set gym = data.gymSeconds > 0 %}
+{% set hours = max(1, ((gym ? data.gymSeconds : data.watchSeconds) / 3600)|round) %}
+{% set boxes = (hours / 24)|round(0, 'ceil') %}
+<div>
+    <p class="kd-kc-kicker kd-kc-fade" style="--d: .1s">{{ gym ? 'Tu as loggué' : 'Ta montre a compté' }}</p>
+    {{ kc.big(kc.num(hours), 215, 0.3) }}
+    <p class="kd-kc-sub kd-kc-fade" style="--d: .7s">heure{{ hours > 1 ? 's' }} {{ gym ? 'de muscu' : 'de sport' }}</p>
+</div>
+<div class="kd-kc-foot kd-kc-foot--fill">
+    {# Une boîte par journée de 24 heures. #}
+    <div class="kd-kc-days" style="--cols: {{ boxes <= 5 ? max(3, boxes) : (boxes <= 14 ? 7 : 12) }}" aria-hidden="true">
+        {% for i in 0..boxes - 1 %}
+            <div class="kd-kc-days__box"><i class="kd-kc-grow" style="--h: {{ (100 * min(24, hours - 24 * i) / 24)|round }}%; --d: {{ 1 + i * min(0.15, 1 / boxes) }}s"></i></div>
+        {% endfor %}
+    </div>
+    {% if hours >= 24 %}
+        {% set rest = hours % 24 %}
+        <p class="kd-kc-sub kd-kc-fade" style="--d: 1.9s">= {{ hours // 24 }} jour{{ hours >= 48 ? 's' }}{% if rest > 0 %} et {{ rest }} h{% endif %}</p>
+    {% endif %}
+    {% if gym and data.watchSeconds >= 3600 %}
+        <p class="kd-kc-row kd-kc-fade" style="--d: 2.1s"><span class="kd-kc-label">Ta montre</span><b>{{ kc.num((data.watchSeconds / 3600)|round) }} h</b></p>
+    {% endif %}
+</div>

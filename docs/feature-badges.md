@@ -165,5 +165,6 @@ se gagne avant minuit, heure de Paris, le jour dit.
 ## Hors de cette livraison
 
 - Choisir un badge à afficher dans le flux d'amis.
-- Appeler `PageVisits::record()` depuis une page : aucune ne le fait encore.
+- `PageVisits::record()` n'est appelé que par le KondenC (page `kondenc`) : un badge
+  de visite attend encore sa ligne au catalogue.
 - Le back-office (révoquer à la main) : en SQL d'ici là, `revokedAt`.

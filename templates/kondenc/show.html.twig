@@ -1,22 +1,70 @@
 {% extends 'base.html.twig' %}
 
-{# Le KondenC (#142). Rendu PROVISOIRE : la liste des cartes et leurs données
-   brutes, pour contrôler les chiffres. Aucun lien n'y mène encore. Les cartes de
-   la maquette (stories sur téléphone, étapes plein écran sur ordinateur) prennent
-   sa place sans toucher à `KondencCards`. #}
+{# Le KondenC (#142), en stories. Tout est dans la page : sans JS, les cartes se
+   lisent l'une sous l'autre ; le contrôleur `kondenc` n'en montre qu'une à la fois.
+
+   **Le mouvement est en CSS et ne dépend que de `hidden`** : une carte qui
+   réapparaît rejoue ses animations toute seule.
+
+   Chaque carte a un ton préféré (papier, encre, gris). Deux cartes de suite n'ont
+   jamais le même : une carte absente peut en rapprocher deux, la seconde passe
+   alors au papier, ou au gris. Une carte ne cite donc jamais une couleur de fond,
+   seulement les variables de son ton (kondenc.css). #}
+{% set names = {
+    opening: 'Ouverture', sessions: 'Séances', hours: 'Heures', regularity: 'Régularité', tonnage: 'Tonnage',
+    endurance: 'Endurance', body: 'Ton corps', exercise: 'Ton exo', feats: 'Records', record_sessions: 'Séances record',
+    feeling: 'Ressenti', planned: 'Prévu contre réalisé', dark_side: 'Côté sombre', badges: 'Badges', profile: 'Ton profil', recap: 'Récap',
+} %}
+{% set tones = {
+    sessions: 'ink', regularity: 'fill', tonnage: 'ink', endurance: 'fill', exercise: 'fill', feats: 'ink',
+    feeling: 'fill', dark_side: 'ink', profile: 'ink', recap: 'fill',
+} %}
 
 {% block title %}KONDENC {{ edition.year }}{% if edition.beta %} (bêta){% endif %} — Kadens{% endblock %}
+{% block stylesheets %}<link rel="stylesheet" href="{{ asset('styles/kondenc.css') }}">{% endblock %}
+{% block header %}{% endblock %}
+{% block main_class %}kd-kc-page{% endblock %}
 
 {% block body %}
-    <div class="kd-pagehead">
-        <h1>KONDENC {{ edition.year }}{% if edition.beta %} · Bêta{% endif %}</h1>
+    {% set all = {} %}
+    {% for item in cards %}{% set all = all|merge({(item.card.value): item.data}) %}{% endfor %}
+
+    <div class="kd-kondenc" data-controller="kondenc" data-tone="paper"
+         data-action="keydown@window->kondenc#key visibilitychange@document->kondenc#visibility">
+        <h1 class="kd-sr-only">KONDENC {{ edition.year }}{% if edition.beta %}, bêta{% endif %}</h1>
+
+        <div class="kd-kc-stage">
+            {% set previous = null %}
+            {% for item in cards %}
+                {% set tone = tones[item.card.value] ?? 'paper' %}
+                {% if tone == previous %}{% set tone = previous == 'paper' ? 'fill' : 'paper' %}{% endif %}
+                {% set previous = tone %}
+                <section class="kd-kc-card kd-kc-card--{{ item.card.value|replace({'_': '-'}) }}" data-tone="{{ tone }}"
+                         data-kondenc-card="{{ item.card.value }}" data-kondenc-target="card" aria-label="{{ names[item.card.value] }}">
+                    <div class="kd-kc-card__in">
+                        {{ include('kondenc/cards/' ~ item.card.value ~ '.html.twig', {data: item.data, all: all}) }}
+                    </div>
+                </section>
+            {% else %}
+                <section class="kd-kc-card" data-tone="paper">
+                    <div class="kd-kc-card__in"><p class="kd-kc-lead kd-kc-foot">Aucune séance faite en {{ edition.year }}.</p></div>
+                </section>
+            {% endfor %}
+
+            {# Les commandes, par dessus la carte. Absentes sans JS : rien à commander. #}
+            {% if cards|length > 1 %}
+                <button type="button" class="kd-kc-tap kd-kc-tap--previous" aria-label="Carte précédente"
+                        data-action="kondenc#previous pointerdown->kondenc#hold pointerup->kondenc#release pointercancel->kondenc#release pointerleave->kondenc#release contextmenu->kondenc#ignore"></button>
+                <button type="button" class="kd-kc-tap kd-kc-tap--next" aria-label="Carte suivante"
+                        data-action="kondenc#next pointerdown->kondenc#hold pointerup->kondenc#release pointercancel->kondenc#release pointerleave->kondenc#release contextmenu->kondenc#ignore"></button>
+                <div class="kd-kc-segments" aria-hidden="true">
+                    {% for item in cards %}<span data-kondenc-target="segment"><i data-action="animationend->kondenc#advance"></i></span>{% endfor %}
+                </div>
+                <button type="button" class="kd-kc-control kd-kc-control--pause" aria-label="Pause" aria-pressed="false"
+                        data-kondenc-target="pause" data-action="kondenc#toggle">{{ ux_icon('lucide:pause') }}{{ ux_icon('lucide:play') }}</button>
+            {% endif %}
+            <a class="kd-kc-control kd-kc-control--close" href="{{ path('app_home') }}" aria-label="Quitter le KondenC" data-kondenc-target="close">{{ ux_icon('lucide:x') }}</a>
+            <p class="kd-sr-only" aria-live="polite" data-kondenc-target="status"></p>
+        </div>
     </div>
-    {% for item in cards %}
-        <section data-kondenc-card="{{ item.card.value }}">
-            <h2>{{ item.card.value }}</h2>
-            <pre>{{ item.data|json_encode(constant('JSON_PRETTY_PRINT') b-or constant('JSON_UNESCAPED_UNICODE')) }}</pre>
-        </section>
-    {% else %}
-        <p>Aucune séance faite en {{ edition.year }}.</p>
-    {% endfor %}
 {% endblock %}

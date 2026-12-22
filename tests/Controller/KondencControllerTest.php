@@ -79,8 +79,24 @@ final class KondencControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/kondenc');
 
         self::assertResponseIsSuccessful();
-        $tonnage = json_decode($crawler->filter('[data-kondenc-card="tonnage"] pre')->text(), true);
-        self::assertSame(500, $tonnage['tonnageKg']);
+        $tonnage = $crawler->filter('[data-kondenc-card="tonnage"]')->text();
+        self::assertStringContainsString('500', $tonnage);
+        self::assertStringNotContainsString('3 885', str_replace("\u{a0}", ' ', $tonnage));
+    }
+
+    /** Une année sans rien n'est pas une erreur, et une année d'une séance non plus. */
+    public function testAThinYearStillOpens(): void
+    {
+        $this->at('2027-01-10 12:00');
+        $this->client->loginUser($this->me);
+        $this->client->request('GET', '/kondenc');
+        self::assertResponseIsSuccessful();
+
+        $this->session($this->me, '2026-05-04', 100);
+        $this->em->flush();
+        $crawler = $this->client->request('GET', '/kondenc');
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-kondenc-card="recap"]'));
     }
 
     public function testOpeningThePageIsAVisitHoveringItsLinkIsNot(): void

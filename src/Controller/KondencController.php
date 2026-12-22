@@ -8,6 +8,7 @@ use App\Entity\User;
 use App\Service\Badge\PageVisits;
 use App\Service\Kondenc\KondencCards;
 use App\Service\Kondenc\KondencFactsLoader;
+use App\Service\Kondenc\KondencVisuals;
 use App\Service\Kondenc\KondencWindow;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -31,6 +32,7 @@ final class KondencController extends AbstractController
         KondencWindow $window,
         KondencFactsLoader $loader,
         KondencCards $cards,
+        KondencVisuals $visuals,
         PageVisits $visits,
     ): Response {
         /** @var User $user */
@@ -42,9 +44,12 @@ final class KondencController extends AbstractController
             $visits->record($user, self::VISIT);
         }
 
+        $list = $cards->for($loader->load($user, $edition));
+
         return $this->render('kondenc/show.html.twig', [
             'edition' => $edition,
-            'cards' => $cards->for($loader->load($user, $edition)),
+            'cards' => $list,
+            'visuals' => $visuals->for($user, $list),
         ]);
     }
 }

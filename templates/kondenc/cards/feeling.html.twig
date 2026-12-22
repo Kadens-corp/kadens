@@ -1,0 +1,18 @@
+{% import 'kondenc/_macros.html.twig' as kc %}
+{% set top = max(data.levels) %}
+<div>
+    <p class="kd-kc-kicker kd-kc-fade" style="--d: .1s">Ta forme moyenne</p>
+    <p class="kd-kc-baseline">{{ kc.big(kc.num(data.average, 1), 210, 0.3, 'kd-kc-big--unit') }} <span class="kd-kc-word kd-kc-muted kd-kc-fade" style="--d: .7s">/5</span></p>
+</div>
+<div class="kd-kc-foot kd-kc-foot--fill">
+    <div class="kd-kc-bars kd-kc-bars--wide" style="--cols: 5" aria-hidden="true">
+        {% for level, count in data.levels %}
+            <div class="kd-kc-bars__col{{ count == top ? ' is-on' }}">
+                <span class="kd-kc-label">{{ count }}</span>
+                <i class="kd-kc-grow" style="--p: {{ (count / top)|round(3) }}; --d: {{ 0.9 + loop.index0 * 0.1 }}s"></i>
+                <b>{{ level }}</b>
+            </div>
+        {% endfor %}
+    </div>
+    <p class="kd-kc-row kd-kc-fade" style="--d: 1.8s"><span class="kd-kc-label">Meilleure séance</span><b>{{ kc.day(data.best.date) }}</b></p>
+</div>

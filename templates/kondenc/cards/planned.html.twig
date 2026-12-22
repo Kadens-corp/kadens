@@ -1,0 +1,22 @@
+{% import 'kondenc/_macros.html.twig' as kc %}
+{% set kinds = {held: 'Tenu', exceeded: 'Dépassé', lightened: 'Allégé', skipped: 'Sauté'} %}
+<div>
+    {% if data.exceeded > 0 %}
+        <p class="kd-kc-kicker kd-kc-fade" style="--d: .1s">Au-dessus du plan</p>
+        <p class="kd-kc-baseline">{{ kc.big(kc.num(data.exceeded), 230, 0.3, 'kd-kc-accent kd-kc-big--unit') }} <span class="kd-kc-word kd-kc-fade" style="--d: .7s">fois</span></p>
+    {% else %}
+        <p class="kd-kc-kicker kd-kc-fade" style="--d: .1s">Le plan, tenu à</p>
+        {{ kc.big(data.percents.held ~ ' %', 200, 0.3) }}
+    {% endif %}
+</div>
+<div class="kd-kc-foot">
+    {# Cent cases, dans l'ordre de la légende. #}
+    <div class="kd-kc-plan" aria-hidden="true">
+        {% set order = 0 %}
+        {% for kind in kinds|keys %}{% for i in 1..100 %}{% if i <= data.percents[kind] %}<i class="is-{{ kind }} kd-kc-pop" style="--d: {{ 0.8 + order * 0.012 }}s"></i>{% set order = order + 1 %}{% endif %}{% endfor %}{% endfor %}
+    </div>
+    <p class="kd-kc-legend kd-kc-legend--grid kd-kc-fade" style="--d: 2.2s">
+        {% for kind, label in kinds %}<span class="kd-kc-label"><i class="is-{{ kind }}"></i>{{ label }} {{ data.percents[kind] }} %</span>{% endfor %}
+    </p>
+    {% if data.offProgram > 0 %}<p class="kd-kc-lead kd-kc-fade" style="--d: 2.4s">+ {{ data.offProgram }} exo{{ data.offProgram > 1 ? 's' }} hors programme</p>{% endif %}
+</div>

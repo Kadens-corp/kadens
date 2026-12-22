@@ -1,0 +1,31 @@
+{% import 'kondenc/_macros.html.twig' as kc %}
+{% set labels = {run: 'Course', bike: 'Vélo', swim: 'Nage'} %}
+<div>
+    <p class="kd-kc-kicker kd-kc-fade" style="--d: .1s">Tu as parcouru</p>
+    {% set km = kc.num((data.meters / 1000)|round) %}
+    <p class="kd-kc-baseline">{{ kc.big(km, 176, 0.3, 'kd-kc-big--unit') }} <span class="kd-kc-word kd-kc-fade" style="--d: .7s">km</span></p>
+    {% if data.route %}
+        {% set trip = data.route.from.name ~ '–' ~ data.route.to.name %}
+        <p class="kd-kc-lead kd-kc-fade" style="--d: 2.6s">{{ data.route.almost ? 'Presque ' ~ trip : (data.route.times > 1 ? data.route.times ~ ' × ' ~ trip : 'Soit ' ~ trip) }}</p>
+    {% endif %}
+</div>
+<div class="kd-kc-foot kd-kc-foot--fill">
+    {% if visuals.map %}
+        {{ include('kondenc/_france.html.twig', {map: visuals.map}, with_context = false) }}
+    {% else %}
+        <div class="kd-kc-sports" aria-hidden="true">
+            {% for sport in data.sports|filter(s => s.meters > 0) %}<i class="kd-kc-rule kd-act--{{ sport.activity.cssKey }}" style="flex-grow: {{ sport.meters }}; --d: {{ 1 + loop.index0 * 0.3 }}s"></i>{% endfor %}
+        </div>
+    {% endif %}
+    <p class="kd-kc-legend kd-kc-fade" style="--d: 1.4s">
+        {% for sport in data.sports|filter(s => s.meters > 0) %}
+            <span class="kd-kc-label kd-act--{{ sport.activity.cssKey }}"><i></i>{{ labels[sport.activity.cssKey] ?? sport.activity.label }} {{ kc.num((sport.meters / 1000)|round) }}</span>
+        {% endfor %}
+    </p>
+    {% if data.elevation >= 100 %}
+        <div class="kd-kc-row kd-kc-fade" style="--d: 2.9s">
+            <svg class="kd-kc-peaks" viewBox="0 0 128 76" aria-hidden="true"><path d="M0 76 38 0l38 76z"/><path d="m64 76 18-36 18 36z"/></svg>
+            <p><b>{{ kc.num(data.elevation) }} m D+</b>{% if data.summit %}<span class="kd-kc-label">≈ {{ kc.num(data.summit.count, 1) }} × {{ data.summit.name }}</span>{% endif %}</p>
+        </div>
+    {% endif %}
+</div>

@@ -252,7 +252,7 @@ final readonly class KondencProfiler
     }
 
     /** @return array{int, int} */
-    private function gymAndEndurance(KondencFacts $facts): array
+    public function gymAndEndurance(KondencFacts $facts): array
     {
         $gym = 0;
         $endurance = 0;

@@ -73,6 +73,19 @@ final class KondencCardsTest extends TestCase
         self::assertSame([100, 150], $exercise['plates']);
     }
 
+    /** Cent cases à dessiner : trois tiers arrondis en laisseraient une vide. */
+    public function testPlannedSharesAlwaysFillTheHundredSquares(): void
+    {
+        $percents = $this->cards(new KondencFacts(
+            $this->edition(),
+            sessions: $this->weekly(1),
+            plan: ['held' => 1, 'exceeded' => 1, 'lightened' => 1] + KondencFacts::NO_PLAN,
+        ))['planned']['percents'];
+
+        self::assertSame(100, array_sum($percents));
+        self::assertSame(0, $percents['skipped']);
+    }
+
     /** Un jour sans, au début ou à la fin, ne décide pas du progrès. */
     public function testProgressComparesTheTwoFirstAndTwoLastSessions(): void
     {

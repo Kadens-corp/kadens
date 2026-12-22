@@ -1,0 +1,27 @@
+{% import 'kondenc/_macros.html.twig' as kc %}
+{# Une pile par séance : des disques de 20 kg, ou des répétitions pour un exercice
+   au poids du corps. Un trait en vaut plusieurs quand la plus haute déborderait. #}
+{% set loaded = data.plates is not empty %}
+{% set stacks = loaded ? data.plates : data.repsBySession %}
+{% set per = 1 %}
+{% for step in [2, 5, 10, 20, 50, 100] %}{% if max(stacks) / per > 36 %}{% set per = step %}{% endif %}{% endfor %}
+{% set total = loaded ? data.plates|reduce((sum, n) => sum + n, 0) : data.reps %}
+<div>
+    <p class="kd-kc-kicker kd-kc-fade" style="--d: .1s">Ton exo n° 1</p>
+    {{ kc.name(data.name, ' ' in data.name ? 92 : 120) }}
+</div>
+<div class="kd-kc-foot">
+    <div class="kd-kc-stacks{{ stacks|length > 45 ? ' kd-kc-stacks--tight' }}" aria-hidden="true">
+        {% for count in stacks %}
+            {% set lines = max(1, (count / per)|round) %}
+            <i class="kd-kc-stack" style="--n: {{ lines }}; --d: {{ (0.8 + loop.index0 * min(0.035, 1.1 / stacks|length))|round(3) }}s"></i>
+        {% endfor %}
+    </div>
+    <p class="kd-kc-row kd-kc-row--bare kd-kc-label kd-kc-fade" style="--d: 2.2s"><span>1 trait = {{ per }} {{ loaded ? (per > 1 ? 'disques de 20 kg' : 'disque de 20 kg') : (per > 1 ? 'reps' : 'rep') }}</span><span>1 pile = 1 séance</span></p>
+    <p class="kd-kc-pair kd-kc-fade" style="--d: 2.4s"><b>{{ kc.num(total) }}</b> {{ loaded ? 'disques de 20 kg' : 'répétitions' }}</p>
+    <div class="kd-kc-cells kd-kc-cells--small" style="--cols: {{ data.tonnageKg ? 3 : 2 }}">
+        <p class="kd-kc-cell kd-kc-fade" style="--d: 2.6s"><b>{{ data.sessions }}</b><span class="kd-kc-label">séance{{ data.sessions > 1 ? 's' }}</span></p>
+        <p class="kd-kc-cell kd-kc-fade" style="--d: 2.75s"><b>{{ kc.num(data.sets) }}</b><span class="kd-kc-label">série{{ data.sets > 1 ? 's' }}</span></p>
+        {% if data.tonnageKg %}<p class="kd-kc-cell kd-kc-fade" style="--d: 2.9s"><b>{{ kc.mass(data.tonnageKg) }}</b><span class="kd-kc-label">au total</span></p>{% endif %}
+    </div>
+</div>

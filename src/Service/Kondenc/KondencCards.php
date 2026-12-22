@@ -69,7 +69,7 @@ final readonly class KondencCards
                 KondencCard::PLANNED => $this->planned($facts),
                 KondencCard::DARK_SIDE => $this->darkSide($facts),
                 KondencCard::BADGES => $this->badges($facts),
-                KondencCard::PROFILE => $this->profiler->for($facts),
+                KondencCard::PROFILE => $this->profile($facts),
                 KondencCard::RECAP => $this->recap($facts),
             };
 
@@ -195,6 +195,7 @@ final readonly class KondencCards
             'plates' => $tonnage > 0
                 ? array_map(static fn (array $row): int => (int) round($row['tonnageKg'] / self::PLATE_KG), $best['rows'])
                 : [],
+            'repsBySession' => array_column($best['rows'], 'reps'),
         ];
     }
 
@@ -291,7 +292,35 @@ final readonly class KondencCards
         $plan = $facts->plan;
         $total = $plan['held'] + $plan['exceeded'] + $plan['lightened'] + $plan['skipped'];
 
-        return 0 === $total ? null : $plan + ['total' => $total];
+        return 0 === $total ? null : $plan + ['total' => $total, 'percents' => self::percents([
+            'held' => $plan['held'],
+            'exceeded' => $plan['exceeded'],
+            'lightened' => $plan['lightened'],
+            'skipped' => $plan['skipped'],
+        ])];
+    }
+
+    /**
+     * Des parts entières qui font 100 : le dessin a cent cases, et des arrondis
+     * chacun de son côté en laisseraient une vide ou une de trop. Les cases qui
+     * restent vont aux plus grands restes.
+     *
+     * @param non-empty-array<string, int> $counts dont la somme n'est pas nulle
+     *
+     * @return array<string, int>
+     */
+    private static function percents(array $counts): array
+    {
+        $total = array_sum($counts);
+        $percents = array_map(static fn (int $count): int => intdiv(100 * $count, $total), $counts);
+        $rests = array_map(static fn (int $count): int => (100 * $count) % $total, $counts);
+        arsort($rests);
+
+        foreach (\array_slice(array_keys($rests), 0, 100 - array_sum($percents)) as $key) {
+            ++$percents[$key];
+        }
+
+        return $percents;
     }
 
     /** @return array<string, mixed>|null */
@@ -323,6 +352,28 @@ final readonly class KondencCards
         $launch = $facts->badgesLaunch;
 
         return null !== $launch && (int) $launch->format('Y') > $facts->edition->year ? ['launch' => $launch] : null;
+    }
+
+    /**
+     * Le profil, et où le poser sur la croix : muscu contre endurance, régulier
+     * contre par à-coups. Deux parts entre 0 et 1.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function profile(KondencFacts $facts): ?array
+    {
+        $profile = $this->profiler->for($facts);
+        if (null === $profile) {
+            return null;
+        }
+
+        [$strength, $endurance] = $this->profiler->gymAndEndurance($facts);
+        $weeks = $facts->weeks();
+
+        return $profile + ['position' => [
+            'endurance' => $endurance + $strength > 0 ? $endurance / ($endurance + $strength) : 0.5,
+            'regularity' => $weeks['active'] / max(1, $weeks['total']),
+        ]];
     }
 
     /** @return array<string, mixed> */

@@ -44,9 +44,12 @@
            Visible seulement une fois focalisé (.kd-skip). #}
         <a class="kd-skip" href="#main">Aller au contenu</a>
 
-        {% if app.user %}
-            {{ include('components/_header.html.twig') }}
-        {% endif %}
+        {# Une page plein écran (le KondenC) se passe du menu en vidant ce bloc. #}
+        {% block header %}
+            {% if app.user %}
+                {{ include('components/_header.html.twig') }}
+            {% endif %}
+        {% endblock %}
         <main id="main" class="{% block main_class %}kd-page{% endblock %}">
             {% block body %}{% endblock %}
         </main>

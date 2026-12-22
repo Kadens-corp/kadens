@@ -1,0 +1,94 @@
+{# Les briques communes aux cartes du KondenC (#142).
+
+   La taille d'un texte se déduit de sa longueur : `--len` et `--max` partent en
+   propriétés CSS, et la feuille fait la division (kondenc.css, « Tailles »). Un
+   « 87 » et un « 1 245 » tiennent donc sur une ligne sans rien mesurer en JS. #}
+
+{% macro num(value, decimals = 0) %}
+    {%- set text = value|number_format(decimals, ',', ' ') -%}
+    {{- decimals > 0 ? text|trim('0', 'right')|trim(',', 'right') : text -}}
+{% endmacro %}
+
+{# Un gros chiffre. `delay` en secondes. #}
+{% macro big(text, max, delay = 0.2, class = '') %}
+    <span class="kd-kc-big kd-kc-zoom {{ class }}" style="--max: {{ max }}; --len: {{ text|length }}; --d: {{ delay }}s">{{ text }}</span>
+{% endmacro %}
+
+{# Un nom, sur une à trois lignes : le mot le plus long commande la taille. #}
+{% macro name(text, max, delay = 0.25) %}
+    {% set longest = 1 %}
+    {% for word in text|split(' ') %}{% set longest = max(longest, word|length) %}{% endfor %}
+    <span class="kd-kc-clip"><span class="kd-kc-name kd-kc-rise" style="--max: {{ max }}; --len: {{ max(longest, (text|length / 3)|round(0, 'ceil')) }}; --d: {{ delay }}s">{{ text }}</span></span>
+{% endmacro %}
+
+{# « 9 oct. » #}
+{% macro day(date) %}
+    {{- date|date('j') }} {{ _self.month_short(date|date('n')) -}}
+{% endmacro %}
+
+{% macro month_short(number) %}
+    {{- ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][number - 1] -}}
+{% endmacro %}
+
+{# « 2 h 14 », « 47 min » #}
+{% macro duration(seconds) %}
+    {%- set minutes = (seconds / 60)|round -%}
+    {{- minutes >= 60 ? (minutes // 60) ~ ' h ' ~ '%02d'|format(minutes % 60) : minutes ~ ' min' -}}
+{% endmacro %}
+
+{# « 8,6 t », « 740 kg » #}
+{% macro mass(kg) %}
+    {{- kg >= 1000 ? _self.num(kg / 1000, kg >= 100000 ? 0 : 1) ~ ' t' : _self.num(kg) ~ ' kg' -}}
+{% endmacro %}
+
+{# Une barre par mois demandé (`keys`, « AAAA-MM ») ; `highlight` est l'un d'eux. #}
+{% macro months(values, keys, highlight, show_value, delay = 0.5) %}
+    {% set top = max(1, max(values)) %}
+    <div class="kd-kc-bars" style="--cols: {{ keys|length }}" aria-hidden="true">
+        {% for key in keys %}
+            {% set value = values[key] ?? 0 %}
+            <div class="kd-kc-bars__col{{ key == highlight ? ' is-on' }}">
+                {% if show_value and key == highlight %}<span class="kd-kc-label">{{ value }}</span>{% endif %}
+                <i class="kd-kc-grow" style="--p: {{ (value / top)|round(3) }}; --d: {{ delay + loop.index * 0.06 }}s"></i>
+                <span class="kd-kc-label">{{ 'JFMAMJJASOND'|slice(key|slice(5) - 1, 1) }}</span>
+            </div>
+        {% endfor %}
+    </div>
+{% endmacro %}
+
+{# L'année en cases, un mois par ligne. #}
+{% macro calendar(days, year, delay = 0.9, step = 8) %}
+    {% set order = 0 %}
+    <div class="kd-kc-cal" aria-hidden="true">
+        {% for m in 1..12 %}
+            {% set length = (year ~ '-' ~ m ~ '-01')|date('t') %}
+            <b>{{ 'JFMAMJJASOND'|slice(m - 1, 1) }}</b>
+            {% for d in 1..31 %}
+                {% if (year ~ '-' ~ '%02d'|format(m) ~ '-' ~ '%02d'|format(d)) in days %}
+                    <i class="is-on kd-kc-pop" style="--d: {{ delay + order * step / 1000 }}s"></i>
+                    {% set order = order + 1 %}
+                {% else %}
+                    <i{% if d > length %} class="is-void"{% endif %}></i>
+                {% endif %}
+            {% endfor %}
+        {% endfor %}
+    </div>
+{% endmacro %}
+
+{# Des tampons « PR », un par record. Serrés quand il y en a beaucoup. #}
+{% macro stamps(count, delay = 0.9, small = false) %}
+    {% set columns = count <= 14 ? 7 : (count <= 40 ? 10 : (count <= 75 ? 15 : 20)) %}
+    {% if small %}{% set columns = count <= 14 ? 7 : 20 %}{% endif %}
+    <div class="kd-kc-stamps" style="--cols: {{ columns }}" aria-hidden="true">
+        {% for i in 1..count %}
+            <i class="kd-kc-stamp" style="--r: {{ cycle([-6, 4, -3, 7, -8, 2, 5, -4, 6, -2, 8, -5, 3], i) }}deg; --d: {{ (delay + (i - 1) * min(0.1, 1.4 / count))|round(3) }}s">PR</i>
+        {% endfor %}
+    </div>
+{% endmacro %}
+
+{# Une case par voiture, éléphant ou avion. #}
+{% macro units(count, delay = 2.1) %}
+    <div class="kd-kc-units" style="--cols: {{ count <= 27 ? 9 : (count <= 60 ? 12 : 15) }}" aria-hidden="true">
+        {% for i in 1..count %}<i class="kd-kc-pop" style="--d: {{ (delay + (i - 1) * min(0.035, 1 / count))|round(3) }}s"></i>{% endfor %}
+    </div>
+{% endmacro %}

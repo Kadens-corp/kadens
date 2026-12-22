@@ -1,0 +1,10 @@
+{% import 'kondenc/_macros.html.twig' as kc %}
+<div>
+    {{ kc.big(kc.num(data.sessions), 260) }}
+    <p class="kd-kc-word kd-kc-fade" style="--d: .6s">séance{{ data.sessions > 1 ? 's' }}</p>
+    {% if data.unlogged > 0 %}<p class="kd-kc-label kd-kc-fade" style="--d: .8s">Dont {{ data.unlogged }} sans détail</p>{% endif %}
+</div>
+<div class="kd-kc-foot">
+    {{ kc.calendar(data.days, edition.year) }}
+    <p class="kd-kc-pair kd-kc-fade" style="--d: 1.9s"><b>{{ data.activeDays }}</b> jour{{ data.activeDays > 1 ? 's' }} actif{{ data.activeDays > 1 ? 's' }}</p>
+</div>

@@ -1,0 +1,13 @@
+{% import 'kondenc/_macros.html.twig' as kc %}
+{% set best = max(data.months) %}
+{% set best_key = data.months|filter(v => v == best)|keys|first %}
+<div>
+    <p class="kd-kc-kicker kd-kc-fade" style="--d: .1s">Ton meilleur mois</p>
+    {{ kc.name(constant('App\\Service\\CalendarWeek::MONTH_NAMES')[best_key|slice(5)|number_format], 92) }}
+    <p class="kd-kc-lead kd-kc-fade" style="--d: .6s">{{ best }} séance{{ best > 1 ? 's' }}</p>
+    <div class="kd-kc-cells" style="--cols: 2">
+        <p class="kd-kc-cell kd-kc-fade" style="--d: .9s"><b>{{ data.bestStreak }}</b><span class="kd-kc-label">semaine{{ data.bestStreak > 1 ? 's' }} d'affilée</span></p>
+        <p class="kd-kc-cell kd-kc-fade" style="--d: 1.05s"><b>{{ ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'][data.favouriteWeekday - 1] }}</b><span class="kd-kc-label">jour préféré</span></p>
+    </div>
+</div>
+<div class="kd-kc-foot kd-kc-foot--fill">{{ kc.months(data.months, (1..12)|map(m => edition.year ~ '-' ~ '%02d'|format(m)), best_key, true) }}</div>
