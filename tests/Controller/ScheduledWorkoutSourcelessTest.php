@@ -16,8 +16,7 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 /**
  * Une séance datée SANS séance source. C'est le cas que le passage de
  * `ScheduledWorkout.workout` en ON DELETE SET NULL rend possible, et c'est ce
- * qui garde debout une séance réellement faite quand on nettoie la bibliothèque
- * (cf. docs/feature-live-tracking.md §2.3 point 1).
+ * qui garde debout une séance réellement faite quand on nettoie la bibliothèque.
  *
  * Ces tests gardent la règle et, depuis KL-08, le seul point de mise en forme qui
  * en découle : la marque « sans programme » de la pastille. L'affichage du

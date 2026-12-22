@@ -12,7 +12,7 @@ use Doctrine\ORM\Mapping as ORM;
 /**
  * Un exercice RÉALISÉ pendant une séance datée. Pendant du PrescribedExercise,
  * qu'il ne remplace jamais : le prescrit ne bouge pas, le réalisé vit à côté
- * (cf. CLAUDE.md §3 et docs/feature-live-tracking.md §2).
+ * (cf. CLAUDE.md §3).
  *
  * Il n'y a pas d'entité conteneur : c'est ScheduledWorkout qui porte le réalisé,
  * elle avait déjà l'owner, la date, le statut et la note d'écart.

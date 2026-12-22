@@ -87,7 +87,7 @@ jobs:
     name: Tests
     runs-on: ubuntu-latest
     # Même version de SGBD qu'en dev et en prod (MariaDB 10.4) pour éviter tout
-    # écart de SQL généré (cf. ROADMAP §1.2).
+    # écart de SQL généré.
     services:
       mariadb:
         image: mariadb:10.4

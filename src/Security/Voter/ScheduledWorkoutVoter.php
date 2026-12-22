@@ -16,9 +16,8 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  * simple : voir/éditer/supprimer réservé au propriétaire, plus son coach accepté.
  *
  * **Deux natures d'écriture, et une seule est fermée au coach.** Depuis que la
- * séance datée porte le réalisé (`LoggedExercise` / `LoggedSet`, cf.
- * `docs/feature-live-tracking.md`), « écrire dessus » recouvre deux gestes qui
- * n'appartiennent pas à la même personne :
+ * séance datée porte le réalisé (`LoggedExercise` / `LoggedSet`),
+ * « écrire dessus » recouvre deux gestes qui n'appartiennent pas à la même personne :
  *
  * - EDIT = **programmer**. Déplacer une date, marquer prévu/fait/manqué, noter un
  *   écart léger, retirer la séance du calendrier. Le coach le fait légitimement,

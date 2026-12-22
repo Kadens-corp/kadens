@@ -136,9 +136,8 @@ final class BootstrapPayload
             // le téléphone la persiste au même moment que les `nameEn` qu'elle
             // gouverne, et un client qui pull sans jamais appeler `/api/me`
             // afficherait sinon la langue d'origine sans savoir qu'il le fait.
-            // Le libellé, lui, reste résolu **côté client** (§8 de
-            // `docs/feature-exercise-naming.md`) : le nom qui voyage est celui
-            // de la bibliothèque, pas celui d'une préférence figée au pull.
+            // Le libellé, lui, reste résolu **côté client** : le nom
+            // qui voyage est celui de la bibliothèque, pas celui d'une préférence figée au pull.
             'exerciseLanguage' => $user->getExerciseLanguage()->value,
             // La palette d'activités de ce lecteur, COMPLÈTE (le défaut surchargé
             // par ses choix de `/profile/settings`), filtrée comme sur le site :

@@ -5,12 +5,9 @@ suivants). Douze endpoints, un seul mécanisme d'authentification, un seul forma
 d'erreur.
 
 Ce document est la **référence d'implémentation du client**. Le *pourquoi* de
-chaque décision vit ailleurs et n'est pas recopié ici :
-
-- [`docs/feature-live-tracking.md`](./feature-live-tracking.md) — le cadrage du
-  chantier et les 51 tickets.
-- [`CLAUDE.md`](../CLAUDE.md) §3 et §6 — les règles verrouillées et ce que chaque
-  ticket livré pose.
+chaque décision vit ailleurs et n'est pas recopié ici : les règles verrouillées
+sont dans [`CLAUDE.md`](../CLAUDE.md) §3, qui renvoie au document de chaque
+fonctionnalité.
 
 Tous les exemples `curl` de ce fichier ont été **réellement exécutés** contre le
 serveur de développement (`https://127.0.0.1:8000`, compte
@@ -637,7 +634,7 @@ choses à savoir avant de s'en servir :
    le nom de l'exercice **vivant**, le second un snapshot. Un client bilingue
    les rerésout par `exerciseId` sur sa copie de la bibliothèque, et ne retombe
    sur le nom transporté que lorsqu'il n'a pas d'exercice à quoi le rattacher —
-   la règle du web, mot pour mot (`docs/feature-exercise-naming.md` §4).
+   la règle du web, mot pour mot (`ExerciseNaming`).
 3. **Elle descend ici et pas dans `/api/me`** parce que c'est avec la
    bibliothèque qu'elle sert : le téléphone la persiste au même moment que les
    `nameEn` qu'elle gouverne. Elle est en lecture seule — l'API n'a aucun moyen
