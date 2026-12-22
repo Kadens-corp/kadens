@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Entity\ScheduledWorkout;
+use App\Entity\User;
 use App\Repository\LoggedSetRepository;
 
 /**
@@ -33,6 +34,7 @@ use App\Repository\LoggedSetRepository;
  * **Une requête pour toute la page**, quel que soit le nombre de séances et
  * d'auteurs (`LoggedSetRepository::loadsBySessionForOwners()`).
  *
+ * @phpstan-type SessionPeak array{date: \DateTimeImmutable, id: int, load: array{weightKg: float, reps: int}|null, bodyweight: int|null}
  * @phpstan-type SessionRecord array{exerciseId: int, metric: 'load'|'reps', weightKg: float|null, reps: int, gain: string}
  */
 final readonly class SessionRecords
@@ -84,12 +86,73 @@ final readonly class SessionRecords
             return [];
         }
 
+        $peaks = $this->peaks(array_values($ownerIds), array_values($exerciseIds), $until);
+        $records = [];
+
+        foreach ($sessions as $session) {
+            $sessionId = $session->getId();
+            $ownerId = $session->getOwner()?->getId();
+            if (null === $sessionId || null === $ownerId) {
+                continue;
+            }
+
+            foreach ($session->getLoggedExercises() as $logged) {
+                $exerciseId = $logged->getExercise()?->getId();
+                if (null === $exerciseId || $logged->isSkipped() || isset($records[$sessionId][$exerciseId])) {
+                    continue;
+                }
+
+                $record = $this->recordOf($peaks[$ownerId.':'.$exerciseId] ?? [], $sessionId);
+                if (null !== $record) {
+                    $records[$sessionId][$exerciseId] = ['exerciseId' => $exerciseId] + $record;
+                }
+            }
+        }
+
+        return $records;
+    }
+
+    /**
+     * Tous les records battus par une personne sur une fenêtre, dans l'ordre où
+     * elle les a battus (#142). Même règle que `forSessions()`, sans hydrater :
+     * les séances viennent des lignes elles-mêmes.
+     *
+     * @param list<int> $exerciseIds les exercices faits dans la fenêtre
+     *
+     * @return list<array{scheduledId: int, date: \DateTimeImmutable, exerciseId: int}>
+     */
+    public function between(User $owner, array $exerciseIds, \DateTimeImmutable $start, \DateTimeImmutable $end): array
+    {
+        $first = $start->format('Y-m-d');
+        $records = [];
+
+        foreach ($this->peaks([(int) $owner->getId()], $exerciseIds, $end) as $key => $sessions) {
+            $exerciseId = (int) substr($key, strpos($key, ':') + 1);
+            foreach ($sessions as $id => $peak) {
+                if ($peak['date']->format('Y-m-d') >= $first && null !== $this->recordOf($sessions, $id)) {
+                    $records[] = ['scheduledId' => $id, 'date' => $peak['date'], 'exerciseId' => $exerciseId];
+                }
+            }
+        }
+
+        usort($records, static fn (array $a, array $b): int => [$a['date'], $a['scheduledId']] <=> [$b['date'], $b['scheduledId']]);
+
+        return $records;
+    }
+
+    /**
+     * @param list<int> $ownerIds
+     * @param list<int> $exerciseIds
+     *
+     * @return array<string, array<int, SessionPeak>> « auteur:exercice » → séance → pics
+     */
+    private function peaks(array $ownerIds, array $exerciseIds, \DateTimeImmutable $until): array
+    {
         // Par auteur et par exercice, chaque séance réduite à ses deux meilleures
         // séries : la plus lourde (avec ses répétitions) et la plus longue à vide.
-        /** @var array<string, array<int, array{date: \DateTimeImmutable, id: int, load: array{weightKg: float, reps: int}|null, bodyweight: int|null}>> $peaks */
         $peaks = [];
 
-        foreach ($this->sets->loadsBySessionForOwners(array_values($ownerIds), array_values($exerciseIds), $until) as $row) {
+        foreach ($this->sets->loadsBySessionForOwners($ownerIds, $exerciseIds, $until) as $row) {
             $key = $row['ownerId'].':'.$row['exerciseId'];
             $id = $row['scheduledWorkoutId'];
             $peak = $peaks[$key][$id] ?? ['date' => $row['date'], 'id' => $id, 'load' => null, 'bodyweight' => null];
@@ -107,39 +170,17 @@ final readonly class SessionRecords
             $peaks[$key][$id] = $peak;
         }
 
-        $records = [];
-
-        foreach ($sessions as $session) {
-            $sessionId = $session->getId();
-            $ownerId = $session->getOwner()?->getId();
-            if (null === $sessionId || null === $ownerId) {
-                continue;
-            }
-
-            foreach ($session->getLoggedExercises() as $logged) {
-                $exerciseId = $logged->getExercise()?->getId();
-                if (null === $exerciseId || $logged->isSkipped() || isset($records[$sessionId][$exerciseId])) {
-                    continue;
-                }
-
-                $record = $this->recordOf($peaks[$ownerId.':'.$exerciseId] ?? [], $session);
-                if (null !== $record) {
-                    $records[$sessionId][$exerciseId] = ['exerciseId' => $exerciseId] + $record;
-                }
-            }
-        }
-
-        return $records;
+        return $peaks;
     }
 
     /**
-     * @param array<int, array{date: \DateTimeImmutable, id: int, load: array{weightKg: float, reps: int}|null, bodyweight: int|null}> $peaks
+     * @param array<int, SessionPeak> $peaks
      *
      * @return array{metric: 'load'|'reps', weightKg: float|null, reps: int, gain: string}|null
      */
-    private function recordOf(array $peaks, ScheduledWorkout $session): ?array
+    private function recordOf(array $peaks, int $sessionId): ?array
     {
-        $today = $peaks[(int) $session->getId()] ?? null;
+        $today = $peaks[$sessionId] ?? null;
         if (null === $today) {
             return null;
         }

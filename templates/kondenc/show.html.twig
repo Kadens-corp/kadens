@@ -1,0 +1,22 @@
+{% extends 'base.html.twig' %}
+
+{# Le KondenC (#142). Rendu PROVISOIRE : la liste des cartes et leurs données
+   brutes, pour contrôler les chiffres. Aucun lien n'y mène encore. Les cartes de
+   la maquette (stories sur téléphone, étapes plein écran sur ordinateur) prennent
+   sa place sans toucher à `KondencCards`. #}
+
+{% block title %}KONDENC {{ edition.year }}{% if edition.beta %} (bêta){% endif %} — Kadens{% endblock %}
+
+{% block body %}
+    <div class="kd-pagehead">
+        <h1>KONDENC {{ edition.year }}{% if edition.beta %} · Bêta{% endif %}</h1>
+    </div>
+    {% for item in cards %}
+        <section data-kondenc-card="{{ item.card.value }}">
+            <h2>{{ item.card.value }}</h2>
+            <pre>{{ item.data|json_encode(constant('JSON_PRETTY_PRINT') b-or constant('JSON_UNESCAPED_UNICODE')) }}</pre>
+        </section>
+    {% else %}
+        <p>Aucune séance faite en {{ edition.year }}.</p>
+    {% endfor %}
+{% endblock %}

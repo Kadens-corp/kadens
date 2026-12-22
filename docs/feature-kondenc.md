@@ -1,0 +1,75 @@
+# KondenC (#142)
+
+Le récap de l'année, façon Wrapped. Une page, `/kondenc`, chacun la sienne.
+Maquette : canvas Claude Design « KondenC, maquette ». Cadrage : l'issue.
+
+**Bêta.** L'édition 2026 est annoncée comme telle partout où elle apparaît
+(page, bannières, changelog) : `KondencEdition::$beta`, à lire dans le gabarit
+plutôt qu'à réécrire.
+
+## Les pièces
+
+| Pièce | Rôle |
+|---|---|
+| `KondencWindow` | Quand c'est ouvert et quelle année. La seule écriture de la règle. |
+| `KondencFactsLoader` | Lit la base, une fois. |
+| `KondencFacts` | Ce qu'on sait d'une personne sur son année. |
+| `KondencCards` | Les cartes, dans l'ordre de `KondencCard`. Pur. |
+| `KondencProfiler` | Le profil de l'année. Pur. |
+| `KondencEquivalences` | Voitures, trajets, sommets (`data/kondenc/equivalences.json`). |
+
+## Invariants
+
+- **Fenêtre** : du 15 au 31 décembre l'année en cours, en janvier la précédente,
+  404 sinon. Heure de Paris. Pas d'archive, rien de figé.
+- **Aucune définition propre.** Séances, tonnage, zones, sorties viennent de
+  `TrainingStats::over()` ; les records de `SessionRecords` ; l'écart au programme
+  de `LogComparator` ; la durée de `LiveDuration`. Le KondenC ne peut pas
+  contredire `/profile/stats`.
+- **Une carte sans rien à dire n'existe pas.** Pas de « 0 kg » pour un coureur, ni
+  de carte endurance sous 10 km.
+- **Toute séance faite compte**, même sans log (au contraire des badges).
+- **Heures de muscu** : durée active (pauses plafonnées à 30 min), séances de salle
+  seulement, dix minutes au moins (une séance cochée d'un coup n'a pas de durée).
+  La montre ne compte que l'endurance : une séance de salle qu'elle aurait
+  enregistrée serait comptée deux fois.
+- **Plus gros progrès** : 1RM estimé, meilleur des deux premières séances contre
+  meilleur des deux dernières, quatre séances au moins.
+- **Mois creux** : jamais le mois commencé en route, ni celui en cours.
+- **Ressenti** : dix séances notées au moins, montre comprise.
+- **Badges** : sans rétroactivité, une édition finie avant leur lancement n'en a
+  aucun. La carte les annonce à la place. **Les badges gagnés dans l'année restent
+  à écrire** pour l'édition 2027.
+- **Visite** : la page appelle `PageVisits::record()`, sauf préchargement Turbo.
+
+## Le profil
+
+Le trait le plus marqué l'emporte. Chaque trait a un seuil (il commence à se voir)
+et un plafond (il est caricatural) ; son score est sa position entre les deux, de 0
+à 1. Aucun trait au-dessus de son seuil : Le Couteau suisse. Sous dix séances, pas
+de carte. La régularité se compte depuis la première séance de l'année.
+
+| Profil | Mesure | Seuil → plafond |
+|---|---|---|
+| Le Tank | séries chargées à 5 reps ou moins | 35 → 70 % |
+| Le Cornet de glace | haut du corps, contre le bas | 70 → 90 % |
+| Le T-Rex | bas du corps, contre le haut | 60 → 80 % |
+| L'Électron libre | exos hors programme | 25 → 60 % |
+| Le Concierge | séances de salle de 1 h 30 ou plus | 50 → 90 % |
+| Le Pressé | séances de salle d'une heure ou moins | 70 → 95 % |
+| L'Acharné | séries par séance | 25 → 40 |
+| Le Fidèle | séries sur les 5 premiers exos | 50 → 80 % |
+| Le Touche-à-tout | exos différents | 80 → 140 |
+| L'Athlète hybride | part de la moins pratiquée, muscu ou endurance | 35 → 50 % |
+| Le Diesel | séances d'endurance | 70 → 95 % |
+| L'Interrupteur | mois sous le quart du meilleur | 20 → 60 % |
+| Le Métronome | semaines actives | 90 → 100 % |
+
+Les seuils sont des réglages, posés sur peu de comptes : à revoir sur la prod.
+
+## Reste à faire
+
+- Les cartes de la maquette : le gabarit actuel liste les données brutes, et aucun
+  lien ne mène à la page.
+- La bannière web, celle du mobile (qui doit lire `KondencWindow` par l'API), les
+  annonces.

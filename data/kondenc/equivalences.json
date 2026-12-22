@@ -1,0 +1,38 @@
+{
+    "weights": [
+        { "kg": 200, "one": "moto", "many": "motos" },
+        { "kg": 1200, "one": "voiture", "many": "voitures" },
+        { "kg": 6000, "one": "éléphant", "many": "éléphants" },
+        { "kg": 42000, "one": "avion de ligne", "many": "avions de ligne" },
+        { "kg": 380000, "one": "TGV", "many": "TGV" },
+        { "kg": 10100000, "one": "tour Eiffel", "many": "tours Eiffel" }
+    ],
+    "summits": [
+        { "meters": 1901, "name": "Moucherotte" },
+        { "meters": 4806, "name": "Mont Blanc" },
+        { "meters": 8849, "name": "Everest" }
+    ],
+    "cities": {
+        "Grenoble": [45.1885, 5.7245],
+        "Chambéry": [45.5646, 5.9178],
+        "Lyon": [45.7640, 4.8357],
+        "Nice": [43.7102, 7.2620],
+        "Marseille": [43.2965, 5.3698],
+        "Paris": [48.8566, 2.3522],
+        "Lille": [50.6292, 3.0573],
+        "Dunkerque": [51.0344, 2.3768],
+        "Perpignan": [42.6887, 2.8948],
+        "Brest": [48.3904, -4.4861]
+    },
+    "routes": [
+        ["Grenoble", "Chambéry"],
+        ["Grenoble", "Lyon"],
+        ["Grenoble", "Nice"],
+        ["Lyon", "Marseille"],
+        ["Grenoble", "Paris"],
+        ["Paris", "Marseille"],
+        ["Lille", "Nice"],
+        ["Dunkerque", "Perpignan"],
+        ["Brest", "Nice"]
+    ]
+}
