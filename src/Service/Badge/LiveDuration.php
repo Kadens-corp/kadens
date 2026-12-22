@@ -8,7 +8,7 @@ use App\Entity\ScheduledWorkout;
 
 /**
  * La durée **active** d'une séance suivie en direct (#145), seule durée que
- * lisent les badges : séance qualifiante, Heures de vol, Increvable, 42.
+ * lisent les badges (séance qualifiante, Heures de vol, Increvable) et le KondenC.
  *
  * La durée brute (`endedAt - startedAt`) ne vaut rien seule : une séance
  * oubliée ouverte sur le téléphone et close cinq jours plus tard compterait
@@ -16,6 +16,10 @@ use App\Entity\ScheduledWorkout;
  * validée, chacun plafonné (`MAX_GAP`) : une pause longue ne compte que pour
  * sa part plausible, et laisser tourner une séance en fond ne rapporte rien.
  * Sans série datée, la durée brute est plafonnée à `MAX_WITHOUT_SETS`.
+ *
+ * Une série datée de la seconde même du début n'est pas datée : c'est ce qu'écrit
+ * l'import d'un historique, qui n'a que l'heure de la séance. La croire donnerait
+ * une séance de zéro minute.
  */
 final class LiveDuration
 {
@@ -35,7 +39,7 @@ final class LiveDuration
         foreach ($session->getLoggedExercises() as $exercise) {
             foreach ($exercise->getLoggedSets() as $set) {
                 $done = $set->getCompletedAt();
-                if (null !== $done && $done >= $started && $done <= $ended) {
+                if (null !== $done && $done > $started && $done <= $ended) {
                     $stamps[] = $done->getTimestamp();
                 }
             }

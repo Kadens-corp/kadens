@@ -44,6 +44,14 @@ final class LiveDurationTest extends TestCase
         self::assertNull(LiveDuration::of(new ScheduledWorkout()));
     }
 
+    /** L'import d'un historique date chaque série du début de la séance : ce n'est pas une mesure. */
+    public function testSetsStampedAtTheStartAreNotDated(): void
+    {
+        $start = new \DateTimeImmutable('2026-07-14 09:05:05');
+
+        self::assertSame(63 * 60, LiveDuration::of($this->session($start, $start->modify('+63 minutes'), [$start, $start, $start])));
+    }
+
     /** @param list<\DateTimeImmutable> $sets */
     private function session(\DateTimeImmutable $start, \DateTimeImmutable $end, array $sets): ScheduledWorkout
     {
