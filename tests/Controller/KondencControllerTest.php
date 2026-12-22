@@ -114,6 +114,27 @@ final class KondencControllerTest extends WebTestCase
         self::assertSame(1, $this->em->getRepository(PageVisit::class)->count(['page' => 'kondenc']));
     }
 
+    /** Les badges sont déjà lancés dans l'environnement de test : la vraie page tait la carte. */
+    public function testTheDevPreviewShowsTheBadgesCardAndWritesNothing(): void
+    {
+        $this->session($this->me, '2026-05-04', 100);
+        $this->em->flush();
+        $this->at('2026-12-20 12:00');
+
+        $this->client->request('GET', '/_dev/kondenc');
+        self::assertResponseRedirects('/login');
+        $this->client->loginUser($this->me);
+
+        $preview = $this->client->request('GET', '/_dev/kondenc?card=badges&date=2026-12-20');
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $preview->filter('[data-kondenc-card]'));
+        self::assertCount(1, $preview->filter('[data-kondenc-card="badges"]'));
+        self::assertSame(0, $this->em->getRepository(PageVisit::class)->count());
+
+        $page = $this->client->request('GET', '/kondenc');
+        self::assertCount(0, $page->filter('[data-kondenc-card="badges"]'));
+    }
+
     /** Lue, la bannière s'efface ; les chiffres définitifs de janvier la ramènent. */
     public function testTheInviteLastsUntilThePageIsOpenedInEachPhase(): void
     {

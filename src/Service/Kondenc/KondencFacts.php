@@ -58,6 +58,11 @@ final readonly class KondencFacts
     ) {
     }
 
+    public function withBadgesLaunch(\DateTimeImmutable $launch): self
+    {
+        return clone($this, ['badgesLaunch' => $launch]);
+    }
+
     /**
      * Séances faites par mois, du mois de la première séance au dernier mois de
      * la fenêtre, trous compris.

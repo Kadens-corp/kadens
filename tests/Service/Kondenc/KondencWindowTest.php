@@ -29,6 +29,23 @@ final class KondencWindowTest extends TestCase
         yield 'l\'édition suivante' => ['2027-12-20 12:00', 2027];
     }
 
+    #[DataProvider('modes')]
+    public function testTheSettingGoesBeforeTheCalendar(string $mode, ?int $inDecember, ?int $inSummer): void
+    {
+        self::assertSame($inDecember, (new KondencWindow(new \DateTimeImmutable('2026-12-20 12:00'), $mode))->current()?->year);
+        self::assertSame($inSummer, (new KondencWindow(new \DateTimeImmutable('2027-07-01 12:00'), $mode))->current()?->year);
+    }
+
+    /** @return iterable<string, array{string, int|null, int|null}> */
+    public static function modes(): iterable
+    {
+        yield 'fermé' => ['off', null, null];
+        yield 'ouvert' => ['on', 2026, 2027];
+        yield 'calendrier' => ['auto', 2026, null];
+        yield 'vide' => ['', 2026, null];
+        yield 'faute de frappe' => ['oui-oui', 2026, null];
+    }
+
     public function testTheWindowNeverLooksBeyondToday(): void
     {
         $december = (new KondencWindow(new \DateTimeImmutable('2026-12-20 12:00')))->current();

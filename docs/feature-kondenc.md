@@ -26,6 +26,10 @@ plutôt qu'à réécrire.
 
 - **Fenêtre** : du 15 au 31 décembre l'année en cours, en janvier la précédente,
   404 sinon. Heure de Paris. Pas d'archive, rien de figé.
+- **`APP_KONDENC`** passe devant : `auto` (la fenêtre), `on` (ouvert toute l'année,
+  sur l'année en cours), `off` (fermé). Page, bannières, menu et app suivent. En
+  prod, à poser dans `.env.local`. Avec `on` hors fenêtre, la bannière ne s'efface
+  pas après lecture : la phase qu'elle suit commence le 15 décembre.
 - **Aucune définition propre.** Séances, tonnage, zones, sorties viennent de
   `TrainingStats::over()` ; les records de `SessionRecords` ; l'écart au programme
   de `LogComparator` ; la durée de `LiveDuration`. Le KondenC ne peut pas
@@ -118,6 +122,18 @@ points à droite). Rien n'avance seul.
   est installée. Pas connecté : la page de connexion ramène au KondenC.
 - Pas de changelog sur le site : l'annonce écrite passe par un message programmé
   (`feature-custom-messages.md`).
+
+## Tester (dev)
+
+`/_dev/kondenc` montre son propre KondenC, avec la carte des badges quelle que
+soit la valeur de `APP_BADGES_LAUNCH`, et n'enregistre pas de visite. La route
+n'existe pas en prod.
+
+- `?card=badges` : une seule carte (les valeurs de `KondencCard`).
+- `?date=2027-01-10` : comme si on était ce jour-là.
+
+La bannière a disparu après une vraie visite ? Effacer la ligne `kondenc` de
+`page_visit` la ramène.
 
 ## Reste à faire
 
