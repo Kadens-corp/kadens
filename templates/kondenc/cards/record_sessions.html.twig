@@ -1,12 +1,15 @@
 {% import 'kondenc/_macros.html.twig' as kc %}
-{% for record in [
+{% set records = [
     data.longest ? {title: 'La plus longue', date: data.longest.date, text: kc.duration(data.longest.value), share: data.longest.average / data.longest.value},
     data.heaviest ? {title: 'La plus lourde', date: data.heaviest.date, text: kc.mass(data.heaviest.value), share: data.heaviest.average / data.heaviest.value},
 ]|filter(r => r) %}
+{# Les deux chiffres à la même taille : celle du plus long. #}
+{% set len = max(records|map(r => r.text|length)) %}
+{% for record in records %}
     {% set at = loop.index0 * 1.0 %}
     <div class="kd-kc-versus">
         <p class="kd-kc-row kd-kc-row--bare kd-kc-label kd-kc-fade" style="--d: {{ at + 0.1 }}s"><span class="kd-kc-plain">{{ record.title }}</span><span>{{ kc.day(record.date) }}</span></p>
-        <span class="kd-kc-clip"><span class="kd-kc-big kd-kc-rise" style="--max: 124; --len: {{ record.text|length }}; --d: {{ at + 0.2 }}s">{{ record.text }}</span></span>
+        <span class="kd-kc-clip"><span class="kd-kc-big kd-kc-rise" style="--max: 124; --len: {{ len }}; --d: {{ at + 0.2 }}s">{{ record.text }}</span></span>
         <div class="kd-kc-versus__bars kd-kc-label" aria-hidden="true">
             <i class="kd-kc-rule" style="--d: {{ at + 0.6 }}s"></i><span class="kd-kc-plain">Record</span>
             <i class="kd-kc-rule is-average" style="width: {{ (100 * record.share)|round }}%; --d: {{ at + 0.8 }}s"></i><span>Moy.</span>

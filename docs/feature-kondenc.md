@@ -89,11 +89,25 @@ Les seuils sont des réglages, posés sur peu de comptes : à revoir sur la prod
 - **`kondenc.css` est chargée par cette page seule**, pas par `app.css`.
 - **Exo au poids du corps** : les piles comptent des répétitions, pas des disques.
 - **Un tampon par record**, plus serrés quand il y en a beaucoup.
-- Sur ordinateur, la page montre pour l'instant la colonne du téléphone.
+
+### Sur ordinateur
+
+Les mêmes cartes, un écran chacune, qu'on fait défiler (molette, flèches, espace,
+points à droite). Rien n'avance seul.
+
+- **Un seul jeu de gabarits.** Une carte est faite de deux blocs, le texte puis le
+  dessin : l'un sur l'autre au téléphone, côte à côte ici. Une section de
+  `kondenc.css` les place et redéfinit `--k`.
+- **La condition est écrite deux fois**, dans `kondenc.css` et en tête du
+  contrôleur : à partir de 1024 px de large, en paysage. Une tablette debout garde
+  les stories. Changer l'une sans l'autre casse la page.
+- **Les animations attendent en pause** que l'écran soit là. Une carte entièrement
+  sortie est rembobinée (contenu retiré puis remis), donc rejouée au retour.
+- « Sortie » veut dire moins de 1 % visible, pas `isIntersecting` : la carte voisine
+  touche le bord de l'écran, et le navigateur la compte comme visible.
 
 ## Reste à faire
 
-- La version ordinateur : une étape = un écran.
 - La bannière web, celle du mobile (qui doit lire `KondencWindow` par l'API), les
   annonces. Aucun lien ne mène encore à la page.
 - Les textes drôles, écrits par Antonin.

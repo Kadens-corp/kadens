@@ -41,4 +41,7 @@
     {% if data.profile %}<p class="kd-kc-recap__profile kd-kc-stamp" style="--r: -1.5deg; --d: 1.7s">{{ data.profile }}</p>{% endif %}
     <footer class="kd-kc-label"><span>{{ app.request.host }}</span>{% if data.beta %}<span>Édition bêta</span>{% endif %}</footer>
 </div>
-<p class="kd-kc-capture kd-kc-fade" style="--d: 2.2s">{{ ux_icon('lucide:image') }} Capture-la</p>
+<div class="kd-kc-capture kd-kc-fade" style="--d: 2.2s">
+    <p class="kd-kc-capture__text">Ton année<br>en une<br>image.</p>
+    <p class="kd-kc-capture__hint">{{ ux_icon('lucide:image') }} Capture-la</p>
+</div>

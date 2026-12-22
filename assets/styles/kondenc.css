@@ -11,6 +11,10 @@
    texte prend sa taille maximale (`--max`) ou celle qui le fait tenir en largeur,
    d'après son nombre de signes (`--len`).
 
+   ## Ordinateur
+   Une seule section, « Un écran par carte », pose les deux blocs d'une carte côte
+   à côte et redéfinit `--k`. Tout le reste de la feuille vaut pour les deux.
+
    ## Tons
    Une carte ne cite que les variables `--kc-*` de son ton : la même carte se lit
    sur papier, sur gris ou sur encre, selon sa voisine.
@@ -47,7 +51,7 @@
 
 .kd-kondenc p { margin: 0; }
 
-/* Une colonne de téléphone, même sur un grand écran. */
+/* Une colonne de téléphone, même sur une tablette debout. */
 .kd-kc-stage {
     position: relative;
     width: min(100%, calc(100dvh * .62));
@@ -63,7 +67,8 @@
     font-family: var(--font-body);
 }
 
-.kd-kc-card[hidden] { display: none; }
+.kd-kc-card[hidden],
+.kd-kc-card__in[hidden] { display: none; }
 
 .kd-kc-card__in {
     --k: min(100cqw / 390, 100cqh / 760);
@@ -94,11 +99,12 @@
    ---------------------------------------------------------------------------- */
 .kd-kc-tap,
 .kd-kc-segments,
-.kd-kc-control--pause { display: none; }
+.kd-kondenc:not(.is-story) .kd-kc-control--pause,
+.kd-kc-dots,
+.kd-kc-counter { display: none; }
 
 .is-story .kd-kc-tap { display: block; }
 .is-story .kd-kc-segments { display: flex; }
-.is-story .kd-kc-control--pause { display: flex; }
 
 .kd-kc-segments {
     position: absolute;
@@ -183,7 +189,7 @@
 
 .kd-kc-big {
     display: block;
-    font-size: calc(min(var(--max), var(--room, 342) / (var(--len) * .46)) * var(--k));
+    font-size: calc(min(var(--max), var(--room, 342) / (var(--len) * .5)) * var(--k));
     line-height: .82;
     letter-spacing: -.02em;
     white-space: nowrap;
@@ -312,10 +318,10 @@
 .kd-kc-body .kd-bodymap { height: 100%; gap: calc(16 * var(--k)); }
 .kd-kc-body .kd-bodymap__plate { height: 100%; width: auto; max-width: 48%; }
 
-.kd-kc-stacks { height: 144px; display: flex; align-items: flex-end; gap: 3px; }
+.kd-kc-stacks { --px: 1px; height: calc(144 * var(--px)); display: flex; align-items: flex-end; gap: 3px; }
 .kd-kc-stacks--tight { gap: 1px; }
 /* Des pixels entiers, pas des `--k` : un trait de 2,7 px serait flou. */
-.kd-kc-stack { flex: 1; max-width: 24px; height: calc(var(--n) * 4px); background: repeating-linear-gradient(to top, var(--kc-fg) 0 3px, transparent 3px 4px); }
+.kd-kc-stack { flex: 1; max-width: 24px; height: calc(var(--n) * 4 * var(--px)); background: repeating-linear-gradient(to top, var(--kc-fg) 0 calc(3 * var(--px)), transparent calc(3 * var(--px)) calc(4 * var(--px))); }
 
 .kd-kc-progress { display: flex; align-items: flex-end; gap: calc(18 * var(--k)); margin-top: calc(10 * var(--k)); }
 .kd-kc-progress__bars { display: flex; gap: calc(10 * var(--k)); flex: none; }
@@ -345,7 +351,7 @@
 .kd-kc-struck .kd-kc-name { text-decoration: line-through; text-decoration-color: var(--kc-accent); text-decoration-thickness: .09em; }
 .kd-kc-card--dark-side .kd-kc-bars__col i { background: var(--kc-soft); }
 .kd-kc-card--dark-side .is-on i { box-sizing: border-box; background: none; border: 2px solid var(--kc-accent); }
-.kd-kc-hollow { font-size: calc(92 * var(--k)); line-height: .86; color: transparent; -webkit-text-stroke: 2px var(--kc-fg); white-space: nowrap; }
+.kd-kc-hollow { font-size: calc(min(92, 342 / (var(--len) * .5)) * var(--k)); line-height: .86; color: transparent; -webkit-text-stroke: 2px var(--kc-fg); white-space: nowrap; }
 .kd-kc-card--dark-side .kd-kc-foot { gap: calc(8 * var(--k)); }
 
 .kd-kc-badges { flex: 1; min-height: 0; display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: calc(14 * var(--k)); }
@@ -428,7 +434,8 @@
 .kd-kc-tile--gym { border: 2px solid var(--kc-fg); }
 .kd-kc-tile__exo { font: var(--kd-weight-extrabold) calc(21 * var(--k))/1 var(--font-display); text-transform: uppercase; }
 .kd-kc-recap__profile { flex: none; padding: calc(9 * var(--k)); border: 2px solid var(--kc-fg); font: var(--kd-weight-extrabold) calc(32 * var(--k))/1 var(--font-display); text-transform: uppercase; text-align: center; }
-.kd-kc-capture { display: flex; align-items: center; gap: 8px; font: var(--kd-weight-bold) calc(20 * var(--k))/1 var(--font-display); text-transform: uppercase; }
+.kd-kc-capture__text { display: none; }
+.kd-kc-capture__hint { display: flex; align-items: center; gap: 8px; font: var(--kd-weight-bold) calc(20 * var(--k))/1 var(--font-display); text-transform: uppercase; }
 
 /* ----------------------------------------------------------------------------
    Le mouvement. Tout part de l'état final : sans animation, la carte est juste.
@@ -469,6 +476,97 @@
 @keyframes kd-kc-drop { from { opacity: 0; transform: translateY(-24px) scale(1.04); } }
 @keyframes kd-kc-draw { from { stroke-dashoffset: 1; } }
 @keyframes kd-kc-stack { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
+
+/* ----------------------------------------------------------------------------
+   Un écran par carte : l'ordinateur. La même condition est dans le contrôleur.
+   ---------------------------------------------------------------------------- */
+@media (min-width: 1024px) and (min-aspect-ratio: 11/10) {
+    .kd-kc-stage {
+        width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        overflow-y: auto;
+        scroll-snap-type: y mandatory;
+        scrollbar-width: none;
+    }
+
+    .kd-kc-stage::-webkit-scrollbar { display: none; }
+    .kd-kc-card { scroll-snap-align: start; scroll-snap-stop: always; }
+
+    /* Deux moitiés de 342 unités, la largeur utile d'une carte de téléphone. */
+    .kd-kc-card__in {
+        --k: min(100cqw / 880, 100cqh / 560);
+        --room: 312;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-evenly;
+        gap: 4cqw;
+        padding: 0 6cqw;
+    }
+
+    .kd-kc-card__in > * { flex: none; width: calc(342 * var(--k)); margin: 0; }
+
+    .kd-kc-foot--fill { height: calc(var(--fill, 330) * var(--k)); justify-content: center; }
+    .kd-kc-card--endurance { --fill: 440; }
+    .kd-kc-card--feeling { --fill: 380; }
+    .kd-kc-card--dark-side { --fill: 420; }
+    .kd-kc-card--badges { --fill: 420; }
+    .kd-kc-card--hours .kd-kc-days { margin: 0; }
+    .kd-kc-body { height: calc(470 * var(--k)); }
+    .kd-kc-cross { width: calc(320 * var(--k)) !important; height: calc(320 * var(--k)); }
+    .kd-kc-stacks { --px: 2px; }
+
+    /* La une : KONDENC d'un seul tenant, l'année et le tampon dessous. */
+    .kd-kc-card--opening .kd-kc-card__in {
+        display: grid;
+        grid-template: auto minmax(0, 1fr) auto minmax(0, 1fr) / auto auto;
+        align-items: start;
+        gap: 3cqh 4cqw;
+        padding: 9cqh 6cqw 6cqh;
+    }
+
+    .kd-kc-card--opening .kd-kc-card__in > * { width: auto; }
+    .kd-kc-card--opening .kd-kc-card__in > :nth-child(-n + 3) { grid-column: 1 / -1; }
+    .kd-kc-title { display: flex; align-self: end; font-size: min(26cqw, 44cqh); }
+    .kd-kc-year { font-size: min(15cqw, 26cqh); -webkit-text-stroke-width: 3px; }
+    .kd-kc-card--opening .kd-kc-foot { justify-content: flex-end; align-items: flex-start; gap: 3cqw; text-align: right; }
+
+    /* Le récap garde son cadre 9:16, à presque toute la hauteur. */
+    .kd-kc-card--recap .kd-kc-card__in { justify-content: center; gap: 6cqw; }
+    .kd-kc-card__in > .kd-kc-recap { --k: calc(100cqh / 690); width: auto; height: calc(608 * var(--k)); }
+    .kd-kc-capture__text { display: block; margin-bottom: calc(18 * var(--k)) !important; font: var(--kd-weight-extrabold) calc(62 * var(--k))/.92 var(--font-display); text-transform: uppercase; }
+
+    .is-steps .kd-kc-card:not(.is-on) * { animation-play-state: paused; }
+
+    /* Les commandes restent, les cartes passent dessous. */
+    .kd-kc-control--close { position: fixed; top: 20px; right: 14px; }
+
+    .is-steps .kd-kc-dots {
+        position: fixed;
+        top: 50%;
+        right: 23px;
+        transform: translateY(-50%);
+        display: flex;
+        flex-direction: column;
+    }
+
+    .kd-kc-dots button { width: 26px; height: 22px; padding: 0; border: 0; background: none; color: var(--kc-fg); cursor: pointer; }
+    .kd-kc-dots button::before { content: ""; display: block; box-sizing: border-box; width: 9px; height: 9px; margin: auto; border: 2px solid currentColor; }
+    .kd-kc-dots button:hover::before,
+    .kd-kc-dots [aria-current]::before { background: currentColor; }
+    .kd-kc-dots button:focus-visible { outline: 2px solid var(--kc-fg); outline-offset: -1px; }
+
+    .is-steps .kd-kc-counter {
+        position: fixed;
+        left: 6vw;
+        bottom: 3vh;
+        display: block;
+        font: var(--kd-weight-semibold) 12px/1 var(--font-mono);
+        letter-spacing: .14em;
+        font-variant-numeric: tabular-nums;
+        color: var(--kc-fg);
+    }
+}
 
 /* `none` et pas une durée nulle : la fin de l'animation d'un segment fait changer
    de carte, il ne faut pas qu'elle arrive. */

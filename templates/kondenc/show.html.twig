@@ -1,10 +1,14 @@
 {% extends 'base.html.twig' %}
 
-{# Le KondenC (#142), en stories. Tout est dans la page : sans JS, les cartes se
-   lisent l'une sous l'autre ; le contrôleur `kondenc` n'en montre qu'une à la fois.
+{# Le KondenC (#142) : des stories sur téléphone, un écran par étape sur ordinateur.
+   Les mêmes cartes dans les deux cas, placées par kondenc.css. Tout est dans la
+   page : sans JS, elles se lisent l'une sous l'autre.
 
    **Le mouvement est en CSS et ne dépend que de `hidden`** : une carte qui
    réapparaît rejoue ses animations toute seule.
+
+   Le contenu d'une carte est fait de deux blocs, le texte puis le dessin : l'un
+   sur l'autre au téléphone, côte à côte sur ordinateur.
 
    Chaque carte a un ton préféré (papier, encre, gris). Deux cartes de suite n'ont
    jamais le même : une carte absente peut en rapprocher deux, la seconde passe
@@ -33,7 +37,7 @@
          data-action="keydown@window->kondenc#key visibilitychange@document->kondenc#visibility">
         <h1 class="kd-sr-only">KONDENC {{ edition.year }}{% if edition.beta %}, bêta{% endif %}</h1>
 
-        <div class="kd-kc-stage">
+        <div class="kd-kc-stage" data-kondenc-target="stage">
             {% set previous = null %}
             {% for item in cards %}
                 {% set tone = tones[item.card.value] ?? 'paper' %}
@@ -62,6 +66,10 @@
                 </div>
                 <button type="button" class="kd-kc-control kd-kc-control--pause" aria-label="Pause" aria-pressed="false"
                         data-kondenc-target="pause" data-action="kondenc#toggle">{{ ux_icon('lucide:pause') }}{{ ux_icon('lucide:play') }}</button>
+                <nav class="kd-kc-dots" aria-label="Étapes">
+                    {% for item in cards %}<button type="button" aria-label="{{ names[item.card.value] }}" data-kondenc-target="dot" data-action="kondenc#jump" data-kondenc-index-param="{{ loop.index0 }}"></button>{% endfor %}
+                </nav>
+                <p class="kd-kc-counter" aria-hidden="true" data-kondenc-target="counter"></p>
             {% endif %}
             <a class="kd-kc-control kd-kc-control--close" href="{{ path('app_home') }}" aria-label="Quitter le KondenC" data-kondenc-target="close">{{ ux_icon('lucide:x') }}</a>
             <p class="kd-sr-only" aria-live="polite" data-kondenc-target="status"></p>

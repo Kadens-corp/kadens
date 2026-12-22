@@ -17,7 +17,7 @@
             <i class="kd-kc-stack" style="--n: {{ lines }}; --d: {{ (0.8 + loop.index0 * min(0.035, 1.1 / stacks|length))|round(3) }}s"></i>
         {% endfor %}
     </div>
-    <p class="kd-kc-row kd-kc-row--bare kd-kc-label kd-kc-fade" style="--d: 2.2s"><span>1 trait = {{ per }} {{ loaded ? (per > 1 ? 'disques de 20 kg' : 'disque de 20 kg') : (per > 1 ? 'reps' : 'rep') }}</span><span>1 pile = 1 séance</span></p>
+    <p class="kd-kc-row kd-kc-row--bare kd-kc-label kd-kc-fade" style="--d: 2.2s"><span>1 trait = {{ per }} {{ loaded ? (per > 1 ? 'disques' : 'disque') : (per > 1 ? 'reps' : 'rep') }}</span><span>1 pile = 1 séance</span></p>
     <p class="kd-kc-pair kd-kc-fade" style="--d: 2.4s"><b>{{ kc.num(total) }}</b> {{ loaded ? 'disques de 20 kg' : 'répétitions' }}</p>
     <div class="kd-kc-cells kd-kc-cells--small" style="--cols: {{ data.tonnageKg ? 3 : 2 }}">
         <p class="kd-kc-cell kd-kc-fade" style="--d: 2.6s"><b>{{ data.sessions }}</b><span class="kd-kc-label">séance{{ data.sessions > 1 ? 's' }}</span></p>
