@@ -52,7 +52,8 @@ final readonly class KondencFactsLoader
         private SessionNature $natures,
         private SessionRecords $records,
         private LogComparator $comparator,
-        private BadgeClock $badges,
+        private BadgeClock $clock,
+        private KondencBadges $badges,
     ) {
     }
 
@@ -116,7 +117,8 @@ final readonly class KondencFactsLoader
             records: $this->records->between($user, $exerciseIds, $start, $period->end),
             plan: $plan,
             skipped: $skipped,
-            badgesLaunch: $this->badges->launch(),
+            badgesLaunch: $this->clock->launch(),
+            badges: $this->badges->during($user, $edition->year),
         );
     }
 

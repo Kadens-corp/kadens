@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Service\Kondenc;
 
+use App\Entity\Badge;
 use App\Enum\ActivityType;
+use App\Enum\BadgeFamily;
+use App\Enum\BadgeRule;
 use App\Enum\KondencCard;
 use App\Enum\KondencProfile;
 use App\Enum\Sex;
@@ -133,6 +136,35 @@ final class KondencCardsTest extends TestCase
         self::assertArrayHasKey('badges', $this->cards($facts('2027-01-01')));
         self::assertArrayNotHasKey('badges', $this->cards($facts('2026-06-01')));
         self::assertArrayNotHasKey('badges', $this->cards($facts(null)));
+    }
+
+    /** Neuf exploits récents ne cachent ni le titre, ni la médaille, ni l'événement. */
+    public function testWonBadgesReplaceTheAnnouncementAndShowEveryFamily(): void
+    {
+        $badge = static fn (string $key, BadgeFamily $family, int $level, string $day): array => [
+            'badge' => new Badge($key, $family, BadgeRule::MEASURE, $key, ''),
+            'level' => $level,
+            'wonAt' => new \DateTimeImmutable($day),
+        ];
+        $feats = array_map(static fn (int $i): array => $badge('exploit-'.$i, BadgeFamily::FEAT, 1, '2026-12-'.($i + 10)), range(1, 10));
+        $cards = $this->cards(new KondencFacts(
+            $this->edition(),
+            sessions: $this->weekly(1),
+            badgesLaunch: new \DateTimeImmutable('2026-01-01'),
+            badges: [
+                ...$feats,
+                $badge('bronze', BadgeFamily::TIER, 1, '2026-12-20'),
+                $badge('or', BadgeFamily::TIER, 3, '2026-02-01'),
+                $badge('titre', BadgeFamily::TITLE, 1, '2026-01-05'),
+                $badge('noel', BadgeFamily::EVENT, 1, '2026-12-25'),
+            ],
+        ));
+
+        self::assertSame(14, $cards['badges']['count']);
+        self::assertSame(
+            ['titre', 'exploit-10', 'or', 'noel', 'exploit-9', 'bronze', 'exploit-8', 'exploit-7', 'exploit-6'],
+            array_map(static fn (array $fact): string => $fact['badge']->getBadgeKey(), $cards['badges']['shown']),
+        );
     }
 
     public function testNoProfileOnAHandfulOfSessions(): void

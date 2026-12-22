@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Kondenc;
 
+use App\Enum\BadgeFamily;
 use App\Enum\KondencCard;
 use App\Service\BodyLoad;
 
@@ -34,6 +35,9 @@ final readonly class KondencCards
     private const int MIN_FULL_MONTHS = 3;
 
     private const int PLATE_KG = 20;
+
+    /** Au-delà, les dessins ne se lisent plus sur un téléphone. */
+    private const int MAX_BADGES = 9;
 
     /** En dessous, la carte dirait « 3 km » à quelqu'un qui ne court pas. */
     private const int MIN_ENDURANCE_METERS = 10000;
@@ -342,8 +346,10 @@ final readonly class KondencCards
 
     /**
      * Les badges n'ont pas de rétroactivité : une édition finie avant leur
-     * lancement n'en a aucun, la carte les annonce à la place. Les badges gagnés
-     * dans l'année viendront avec la première édition qui en a.
+     * lancement n'en a aucun, la carte les annonce à la place.
+     *
+     * Les dessins montrés prennent un badge de chaque famille à tour de rôle, le
+     * titre d'abord : sinon neuf exploits récents cacheraient une médaille d'or.
      *
      * @return array<string, mixed>|null
      */
@@ -351,7 +357,27 @@ final readonly class KondencCards
     {
         $launch = $facts->badgesLaunch;
 
-        return null !== $launch && (int) $launch->format('Y') > $facts->edition->year ? ['launch' => $launch] : null;
+        if (null !== $launch && (int) $launch->format('Y') > $facts->edition->year) {
+            return ['launch' => $launch];
+        }
+        if ([] === $facts->badges) {
+            return null;
+        }
+
+        $won = $facts->badges;
+        usort($won, static fn (array $a, array $b): int => [$b['level'], $b['wonAt']] <=> [$a['level'], $a['wonAt']]);
+
+        $families = [BadgeFamily::TITLE, BadgeFamily::FEAT, BadgeFamily::TIER, BadgeFamily::EVENT];
+        $ranked = [];
+        foreach ($families as $turn => $family) {
+            $ofFamily = array_values(array_filter($won, static fn (array $fact): bool => $family === $fact['badge']->getFamily()));
+            foreach ($ofFamily as $rank => $fact) {
+                $ranked[$rank * \count($families) + $turn] = $fact;
+            }
+        }
+        ksort($ranked);
+
+        return ['count' => \count($won), 'shown' => \array_slice(array_values($ranked), 0, self::MAX_BADGES)];
     }
 
     /**

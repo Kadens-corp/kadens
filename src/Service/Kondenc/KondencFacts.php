@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Kondenc;
 
+use App\Entity\Badge;
 use App\Enum\ActivityType;
 use App\Enum\Sex;
 
@@ -15,6 +16,7 @@ use App\Enum\Sex;
  * @phpstan-type SessionFact array{id: int, date: \DateTimeImmutable, title: string, feeling: int|null}
  * @phpstan-type ExerciseSession array{scheduledId: int, date: \DateTimeImmutable, exerciseId: int|null, workingSets: int, reps: int, tonnageKg: float, loadedSets: int, heavySets: int, e1rm: float}
  * @phpstan-type SportVolume array{activity: ActivityType, meters: int}
+ * @phpstan-type BadgeFact array{badge: Badge, level: int, wonAt: \DateTimeImmutable}
  * @phpstan-type PlanTally array{sessions: int, held: int, exceeded: int, lightened: int, skipped: int, offProgram: int}
  */
 final readonly class KondencFacts
@@ -33,6 +35,7 @@ final readonly class KondencFacts
      * @param list<array{scheduledId: int, date: \DateTimeImmutable, exerciseId: int}>   $records
      * @param PlanTally                                                                  $plan             exercices des séances qui avaient un programme
      * @param array<string, int>                                                         $skipped          nombre de fois sauté, par nom d'exercice
+     * @param list<BadgeFact>                                                            $badges           gagnés dans l'année, et titres tenus à la fin
      */
     public function __construct(
         public KondencEdition $edition,
@@ -55,6 +58,7 @@ final readonly class KondencFacts
         public array $plan = self::NO_PLAN,
         public array $skipped = [],
         public ?\DateTimeImmutable $badgesLaunch = null,
+        public array $badges = [],
     ) {
     }
 

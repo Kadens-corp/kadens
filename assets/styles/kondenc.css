@@ -354,9 +354,10 @@
 .kd-kc-hollow { font-size: calc(min(92, 342 / (var(--len) * .5)) * var(--k)); line-height: .86; color: transparent; -webkit-text-stroke: 2px var(--kc-fg); white-space: nowrap; }
 .kd-kc-card--dark-side .kd-kc-foot { gap: calc(8 * var(--k)); }
 
-.kd-kc-badges { flex: 1; min-height: 0; display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: calc(14 * var(--k)); }
+.kd-kc-badges { flex: 1; min-height: 0; display: grid; grid-template: repeat(var(--rows, 3), minmax(0, 1fr)) / repeat(var(--cols, 3), minmax(0, 1fr)); gap: calc(14 * var(--k)); }
 .kd-kc-badges span { min-height: 0; }
-.kd-kc-badges svg { width: 100%; height: 100%; filter: brightness(0); }
+.kd-kc-badges svg { width: 100%; height: 100%; }
+.kd-kc-badges--soon svg { filter: brightness(0); }
 .kd-kc-banner { display: flex; justify-content: space-between; align-items: center; gap: calc(10 * var(--k)); padding: calc(12 * var(--k)) calc(14 * var(--k)); background: var(--kc-fg); color: var(--kc-bg); }
 .kd-kc-banner b { font-size: calc(38 * var(--k)); line-height: 1; }
 .kd-kc-card .kd-kc-banner .kd-kc-label { color: inherit; }

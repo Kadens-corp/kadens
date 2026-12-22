@@ -5,16 +5,24 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\Entity\ApiToken;
+use App\Entity\Badge;
+use App\Entity\BadgeAward;
 use App\Entity\Exercise;
+use App\Entity\League;
+use App\Entity\LeagueMembership;
 use App\Entity\LoggedExercise;
 use App\Entity\LoggedSet;
 use App\Entity\PageVisit;
 use App\Entity\ScheduledWorkout;
+use App\Entity\TitleReign;
 use App\Entity\User;
 use App\Enum\ActivityType;
+use App\Enum\BadgeFamily;
+use App\Enum\BadgeRule;
 use App\Enum\ScheduledStatus;
 use App\Enum\SetType;
 use App\Enum\TargetArea;
+use App\Service\Kondenc\KondencBadges;
 use App\Service\Kondenc\KondencEdition;
 use App\Service\Kondenc\KondencFactsLoader;
 use App\Service\Kondenc\KondencInvite;
@@ -114,8 +122,8 @@ final class KondencControllerTest extends WebTestCase
         self::assertSame(1, $this->em->getRepository(PageVisit::class)->count(['page' => 'kondenc']));
     }
 
-    /** Les badges sont déjà lancés dans l'environnement de test : la vraie page tait la carte. */
-    public function testTheDevPreviewShowsTheBadgesCardAndWritesNothing(): void
+    /** Les badges sont déjà lancés dans l'environnement de test : sans gain, la vraie page tait la carte. */
+    public function testTheDevPreviewCanAnnounceTheBadgesAndWritesNothing(): void
     {
         $this->session($this->me, '2026-05-04', 100);
         $this->em->flush();
@@ -125,7 +133,7 @@ final class KondencControllerTest extends WebTestCase
         self::assertResponseRedirects('/login');
         $this->client->loginUser($this->me);
 
-        $preview = $this->client->request('GET', '/_dev/kondenc?card=badges&date=2026-12-20');
+        $preview = $this->client->request('GET', '/_dev/kondenc?card=badges&badges=soon&date=2026-12-20');
         self::assertResponseIsSuccessful();
         self::assertCount(1, $preview->filter('[data-kondenc-card]'));
         self::assertCount(1, $preview->filter('[data-kondenc-card="badges"]'));
@@ -133,6 +141,50 @@ final class KondencControllerTest extends WebTestCase
 
         $page = $this->client->request('GET', '/kondenc');
         self::assertCount(0, $page->filter('[data-kondenc-card="badges"]'));
+    }
+
+    /** L'année à l'heure de Paris, le plus haut niveau de cette année-là, et le titre tenu au 31 décembre. */
+    public function testTheBadgesOfTheYear(): void
+    {
+        $other = $this->user('autre@example.com');
+        $league = new League('Kadens Bêta', 'kadens-beta');
+        $this->em->persist($league);
+        foreach ([$this->me, $other, $this->user('tiers@example.com')] as $member) {
+            $this->em->persist(new LeagueMembership($league, $member));
+        }
+        $badges = [];
+        foreach (['palier' => BadgeFamily::TIER, 'veille' => BadgeFamily::FEAT, 'minuit' => BadgeFamily::FEAT, 'revoque' => BadgeFamily::FEAT, 'voisin' => BadgeFamily::FEAT, 'tenu' => BadgeFamily::TITLE, 'perdu' => BadgeFamily::TITLE] as $key => $family) {
+            $this->em->persist($badges[$key] = new Badge($key, $family, BadgeRule::MEASURE, $key, ''));
+        }
+        $award = fn (User $user, string $key, int $level, string $utc): BadgeAward => new BadgeAward($user, $badges[$key], $level, new \DateTimeImmutable($utc.' UTC'), []);
+        $reign = fn (string $key, string $since, string $until): TitleReign => (new TitleReign($league, $badges[$key], $this->me, 1.0, new \DateTimeImmutable($since), []))->setUntil(new \DateTimeImmutable($until));
+        foreach ([
+            $award($this->me, 'palier', 1, '2026-02-01 10:00'),
+            $award($this->me, 'palier', 2, '2026-06-01 10:00'),
+            $award($this->me, 'palier', 3, '2027-01-05 10:00'),
+            $award($this->me, 'veille', 1, '2025-12-31 22:30'),
+            $award($this->me, 'minuit', 1, '2025-12-31 23:30'),
+            $award($this->me, 'revoque', 1, '2026-03-01 10:00')->setRevokedAt(new \DateTimeImmutable('2026-03-02')),
+            $award($other, 'voisin', 1, '2026-03-01 10:00'),
+            $reign('tenu', '2026-05-01', '2027-01-08'),
+            $reign('perdu', '2026-05-01', '2026-11-01'),
+        ] as $row) {
+            $this->em->persist($row);
+        }
+        $this->em->flush();
+        // La ligue compte ses membres : il faut la relire en base.
+        $id = $this->me->getId();
+        $this->em->clear();
+
+        $won = [];
+        $me = $this->em->find(User::class, $id);
+        self::assertNotNull($me);
+        foreach (static::getContainer()->get(KondencBadges::class)->during($me, 2026) as $fact) {
+            $won[$fact['badge']->getBadgeKey()] = $fact['level'];
+        }
+        ksort($won);
+
+        self::assertSame(['minuit' => 1, 'palier' => 2, 'tenu' => 1], $won);
     }
 
     /** Lue, la bannière s'efface ; les chiffres définitifs de janvier la ramènent. */

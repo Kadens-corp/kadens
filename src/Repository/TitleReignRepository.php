@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\TitleReign;
+use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -14,6 +15,26 @@ class TitleReignRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, TitleReign::class);
+    }
+
+    /**
+     * Les titres que cette personne tenait juste avant cet instant.
+     *
+     * @return list<TitleReign>
+     */
+    public function heldAt(User $holder, \DateTimeImmutable $instant): array
+    {
+        /** @var list<TitleReign> */
+        return $this->createQueryBuilder('r')
+            ->addSelect('b')
+            ->join('r.badge', 'b')
+            ->andWhere('r.holder = :holder')
+            ->andWhere('r.since < :instant')
+            ->andWhere('r.until IS NULL OR r.until >= :instant')
+            ->setParameter('holder', $holder)
+            ->setParameter('instant', $instant->setTimezone(new \DateTimeZone('UTC')))
+            ->getQuery()
+            ->getResult();
     }
 
     /**

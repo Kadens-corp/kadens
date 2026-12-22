@@ -1,13 +1,28 @@
 {% import 'kondenc/_macros.html.twig' as kc %}
-{# L'annonce : l'édition finit avant le lancement des badges. #}
-<div>
-    <p class="kd-kc-kicker kd-kc-fade" style="--d: .1s">Bientôt</p>
-    {{ kc.name('Les badges', 92) }}
-</div>
-<div class="kd-kc-foot kd-kc-foot--fill">
-    {# Des silhouettes : les formes se devinent, les dessins se gagnent. #}
-    <div class="kd-kc-badges" aria-hidden="true">
-        {% for svg in visuals.badges %}<span class="kd-kc-pop" style="--d: {{ 0.8 + loop.index0 * 0.09 }}s">{{ svg|raw }}</span>{% endfor %}
+{% if data.launch is defined %}
+    {# L'annonce : l'édition finit avant le lancement des badges. #}
+    <div>
+        <p class="kd-kc-kicker kd-kc-fade" style="--d: .1s">Bientôt</p>
+        {{ kc.name('Les badges', 92) }}
     </div>
-    <p class="kd-kc-banner kd-kc-fade" style="--d: 1.9s"><span class="kd-kc-label">À partir du</span><b>{{ data.launch|date('j') == '1' ? '1er' : data.launch|date('j') }} {{ constant('App\\Service\\CalendarWeek::MONTH_NAMES')[data.launch|date('n')]|lower }}</b></p>
-</div>
+    <div class="kd-kc-foot kd-kc-foot--fill">
+        {# Des silhouettes : les formes se devinent, les dessins se gagnent. #}
+        <div class="kd-kc-badges kd-kc-badges--soon" aria-hidden="true">
+            {% for svg in visuals.badges %}<span class="kd-kc-pop" style="--d: {{ 0.8 + loop.index0 * 0.09 }}s">{{ svg|raw }}</span>{% endfor %}
+        </div>
+        <p class="kd-kc-banner kd-kc-fade" style="--d: 1.9s"><span class="kd-kc-label">À partir du</span><b>{{ data.launch|date('j') == '1' ? '1er' : data.launch|date('j') }} {{ constant('App\\Service\\CalendarWeek::MONTH_NAMES')[data.launch|date('n')]|lower }}</b></p>
+    </div>
+{% else %}
+    {% set shown = visuals.badges|length %}
+    {% set cols = shown <= 1 ? 1 : (shown <= 4 ? 2 : 3) %}
+    <div>
+        {{ kc.big(kc.num(data.count), 200) }}
+        <p class="kd-kc-word kd-kc-fade" style="--d: .6s">badge{{ data.count > 1 ? 's' }}</p>
+    </div>
+    <div class="kd-kc-foot kd-kc-foot--fill">
+        <div class="kd-kc-badges" style="--cols: {{ cols }}; --rows: {{ (shown / cols)|round(0, 'ceil') }}">
+            {% for svg in visuals.badges %}<span class="kd-kc-pop" style="--d: {{ 0.8 + loop.index0 * 0.14 }}s">{{ svg|raw }}</span>{% endfor %}
+        </div>
+        {% if data.count > shown %}<p class="kd-kc-banner kd-kc-fade" style="--d: 2.2s"><span class="kd-kc-label">Et aussi</span><b>+ {{ data.count - shown }}</b></p>{% endif %}
+    </div>
+{% endif %}

@@ -14,6 +14,7 @@ plutôt qu'à réécrire.
 | `KondencWindow` | Quand c'est ouvert et quelle année. La seule écriture de la règle. |
 | `KondencInvite` | À qui l'annoncer. Lu par la bannière de l'accueil et par le bootstrap du téléphone. |
 | `KondencFactsLoader` | Lit la base, une fois. |
+| `KondencBadges` | Les badges de l'année et les titres tenus à la fin. |
 | `KondencFacts` | Ce qu'on sait d'une personne sur son année. |
 | `KondencCards` | Les cartes, dans l'ordre de `KondencCard`. Pur. |
 | `KondencProfiler` | Le profil de l'année. Pur. |
@@ -46,8 +47,11 @@ plutôt qu'à réécrire.
 - **Mois creux** : jamais le mois commencé en route, ni celui en cours.
 - **Ressenti** : dix séances notées au moins, montre comprise.
 - **Badges** : sans rétroactivité, une édition finie avant leur lancement n'en a
-  aucun. La carte les annonce à la place. **Les badges gagnés dans l'année restent
-  à écrire** pour l'édition 2027.
+  aucun : la carte les annonce à la place. Ensuite elle montre ceux de l'année
+  (`KondencBadges`) : gagnés entre le 1er janvier et le 31 décembre, heure de Paris,
+  au plus haut niveau de l'année, plus les titres tenus au 31 décembre. Neuf dessins
+  au plus, une famille à tour de rôle. Un secret trouvé s'y montre : la page n'est
+  lue que par son propriétaire.
 - **Visite** : la page appelle `PageVisits::record()`, sauf préchargement Turbo.
 
 ## Le profil
@@ -125,11 +129,11 @@ points à droite). Rien n'avance seul.
 
 ## Tester (dev)
 
-`/_dev/kondenc` montre son propre KondenC, avec la carte des badges quelle que
-soit la valeur de `APP_BADGES_LAUNCH`, et n'enregistre pas de visite. La route
-n'existe pas en prod.
+`/_dev/kondenc` montre son propre KondenC, toute l'année, et n'enregistre pas de
+visite. La route n'existe pas en prod.
 
 - `?card=badges` : une seule carte (les valeurs de `KondencCard`).
+- `?badges=soon` : la carte qui annonce les badges, même s'ils sont déjà lancés.
 - `?date=2027-01-10` : comme si on était ce jour-là.
 
 La bannière a disparu après une vraie visite ? Effacer la ligne `kondenc` de

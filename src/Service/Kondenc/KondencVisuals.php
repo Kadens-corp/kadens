@@ -13,10 +13,11 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Les dessins qui ne se déduisent pas des chiffres d'une carte : les planches du
- * corps, la carte de France, les silhouettes de badges. Chacun n'est lu que si sa
+ * corps, la carte de France, les badges. Chacun n'est lu que si sa
  * carte est là, les planches et les badges pèsent leur poids.
  *
  * @phpstan-import-type Card from KondencCards
+ * @phpstan-import-type BadgeFact from KondencFacts
  * @phpstan-import-type Drawing from KondencMap
  * @phpstan-import-type BodyPlate from BodyPlates
  */
@@ -35,6 +36,7 @@ final readonly class KondencVisuals
     public function __construct(
         private KondencMap $map,
         private BodyPlates $plates,
+        private BadgeArtwork $artwork,
         #[Autowire('%kernel.project_dir%/data/badges/art')]
         private string $badgeArt,
     ) {
@@ -60,12 +62,31 @@ final readonly class KondencVisuals
                 $this->plates->plate($user->getBodySilhouette(), BodySide::BACK),
             ] : [],
             'map' => null !== ($endurance['route'] ?? null) ? $this->map->draw($endurance['route'], $endurance['sports']) : null,
-            'badges' => isset($data[KondencCard::BADGES->value]) ? $this->badges() : [],
+            'badges' => match (true) {
+                isset($data[KondencCard::BADGES->value]['launch']) => $this->teased(),
+                isset($data[KondencCard::BADGES->value]) => $this->won($data[KondencCard::BADGES->value]['shown']),
+                default => [],
+            },
         ];
     }
 
+    /**
+     * Les vrais dessins, secrets compris : ils sont à qui les a trouvés.
+     *
+     * @param list<BadgeFact> $facts
+     *
+     * @return list<string>
+     */
+    private function won(array $facts): array
+    {
+        return array_values(array_filter(array_map(
+            fn (array $fact): ?string => $this->artwork->svg($fact['badge'], $fact['level'], $fact['badge']->getName(), $fact['wonAt']),
+            $facts,
+        )));
+    }
+
     /** @return list<string> */
-    private function badges(): array
+    private function teased(): array
     {
         $drawings = [];
         foreach (self::TEASED_BADGES as $i => $key) {
