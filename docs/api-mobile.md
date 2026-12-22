@@ -526,6 +526,7 @@ qu'il a descendu.
 | `history` | Dernière performance et records (`best` en charge, `bestReps` au poids du corps) par exercice, forme du §6.6 sans `sessions`. **Toujours une liste**, jamais un objet indexé par identifiant. |
 | `setups` | Les réglages de machine **du porteur du jeton**, sur la bibliothèque visible (§6.11). Toujours entiers, comme `history`. |
 | `messages` | Les messages programmés **non vus** du porteur du jeton, en cours ou commençant sous 14 jours. Toujours entiers. Voir plus bas et §6.12. |
+| `kondenc` | `{year, ongoing, beta, until, url}` ou `null` : le récap annuel à annoncer (#142). Voir plus bas. |
 | `deleted` | `{exercises: [id], schedule: [uuid]}` — ce que la base locale doit oublier. |
 
 **La fenêtre n'est pas tout le calendrier.** Le réalisé se logue en muscu, jamais
@@ -575,6 +576,8 @@ $ curl -sk "https://127.0.0.1:8000/api/bootstrap" -H "Authorization: Bearer $TOK
   "schedule": [],
   "history": [],
   "setups": [],
+  "messages": [],
+  "kondenc": null,
   "deleted": { "exercises": [], "schedule": [] }
 }
 ```
@@ -667,6 +670,14 @@ liste part entière et **remplace** celle du client, sauf les messages dont le
 « vu » attend encore d'être poussé. Un client qui ne connaît pas la clé
 l'ignore ; un client qui la connaît doit tolérer son absence en ne touchant à
 rien. Le libellé interne du back-office ne sort jamais.
+
+**`kondenc`** : l'annonce du récap annuel, qui se lit sur le site. `null` quand
+il est fermé, déjà ouvert par cette personne, ou sans séance à raconter : le
+client efface alors sa bannière. `until` est le dernier jour, **inclus**, à
+vérifier à la date locale : un téléphone resté hors réseau ne doit pas annoncer
+une page fermée. `ongoing` dit que l'année n'est pas finie. `url` est absolue, à
+ouvrir telle quelle. Un client qui la connaît tolère son absence en ne touchant à
+rien.
 
 **Budget** : la réponse est tenue sous **1 Mo** et son coût en requêtes SQL ne
 dépend pas du volume de données. Mesuré ci-dessus : 74,6 ko pour 241 exercices.

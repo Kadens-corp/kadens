@@ -66,6 +66,15 @@
     { label: 'Aide',        icon: 'lucide:circle-help', path: 'app_help',             routes: ['app_help'] },
 ]) %}
 
+{# Le KondenC (#142), le temps de sa fenêtre : la bannière de l'accueil s'efface
+   une fois lue, il faut pouvoir y revenir. #}
+{% set kondenc = kondenc_edition() %}
+{% if kondenc %}
+    {% set menuItems = [
+        { label: 'KondenC ' ~ kondenc.year ~ (kondenc.beta ? ' (bêta)'), icon: 'lucide:trophy', path: 'app_kondenc', routes: ['app_kondenc'] },
+    ]|merge(menuItems) %}
+{% endif %}
+
 {# Le back-office n'existe que pour ROLE_SUPER_ADMIN : ni ROLE_ADMIN ni personne
    d'autre ne doit savoir qu'il y a des messages en attente. #}
 {% if is_granted('ROLE_SUPER_ADMIN') %}

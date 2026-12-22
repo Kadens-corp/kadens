@@ -8,6 +8,7 @@ use App\Entity\User;
 use App\Service\Badge\PageVisits;
 use App\Service\Kondenc\KondencCards;
 use App\Service\Kondenc\KondencFactsLoader;
+use App\Service\Kondenc\KondencInvite;
 use App\Service\Kondenc\KondencVisuals;
 use App\Service\Kondenc\KondencWindow;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -23,9 +24,6 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class KondencController extends AbstractController
 {
-    /** La clé de la page dans les visites (`PageVisits`). */
-    private const string VISIT = 'kondenc';
-
     #[Route('/kondenc', name: 'app_kondenc', methods: ['GET'])]
     public function show(
         Request $request,
@@ -41,7 +39,7 @@ final class KondencController extends AbstractController
 
         // Turbo précharge au survol : survoler le lien n'est pas ouvrir la page.
         if ('prefetch' !== $request->headers->get('X-Sec-Purpose')) {
-            $visits->record($user, self::VISIT);
+            $visits->record($user, KondencInvite::PAGE);
         }
 
         $list = $cards->for($loader->load($user, $edition));

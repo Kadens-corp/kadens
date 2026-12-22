@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Entity\ApiToken;
 use App\Entity\Exercise;
 use App\Entity\LoggedExercise;
 use App\Entity\LoggedSet;
@@ -14,7 +15,9 @@ use App\Enum\ActivityType;
 use App\Enum\ScheduledStatus;
 use App\Enum\SetType;
 use App\Enum\TargetArea;
+use App\Service\Kondenc\KondencEdition;
 use App\Service\Kondenc\KondencFactsLoader;
+use App\Service\Kondenc\KondencInvite;
 use App\Service\Kondenc\KondencWindow;
 use App\Service\StatsPeriod;
 use App\Service\TrainingStats;
@@ -111,6 +114,55 @@ final class KondencControllerTest extends WebTestCase
         self::assertSame(1, $this->em->getRepository(PageVisit::class)->count(['page' => 'kondenc']));
     }
 
+    /** Lue, la bannière s'efface ; les chiffres définitifs de janvier la ramènent. */
+    public function testTheInviteLastsUntilThePageIsOpenedInEachPhase(): void
+    {
+        self::assertNull($this->invite('2026-12-20 12:00'), 'Rien à raconter sans séance faite.');
+
+        $this->session($this->me, '2026-05-04', 100);
+        $this->em->flush();
+        self::assertNull($this->invite('2026-12-14 12:00'));
+        self::assertSame(2026, $this->invite('2026-12-20 12:00')?->year);
+
+        $this->em->persist(new PageVisit($this->me, KondencInvite::PAGE, new \DateTimeImmutable('2026-12-20'), new \DateTimeImmutable('2026-12-20 12:00')));
+        $this->em->flush();
+        self::assertNull($this->invite('2026-12-31 12:00'));
+        self::assertSame(2026, $this->invite('2027-01-02 12:00')?->year);
+    }
+
+    public function testTheHomePageLeadsToItWhileItIsOpen(): void
+    {
+        $this->session($this->me, '2026-05-04', 100);
+        $this->em->flush();
+        $this->at('2026-12-20 12:00');
+        $this->client->loginUser($this->me);
+
+        $home = $this->client->request('GET', '/');
+        self::assertCount(2, $home->filter('a[href="/kondenc"]'), 'La bannière et le menu.');
+
+        $this->client->request('GET', '/kondenc');
+        $home = $this->client->request('GET', '/');
+        self::assertCount(1, $home->filter('a[href="/kondenc"]'), 'Lu : il reste le menu.');
+    }
+
+    public function testThePhoneGetsTheSameInvite(): void
+    {
+        $secret = ApiToken::generateSecret();
+        $this->em->persist(new ApiToken($this->me, 'Pixel de test', $secret));
+        $this->session($this->me, '2026-05-04', 100);
+        $this->em->flush();
+        $this->at('2026-12-20 12:00');
+
+        self::assertSame(
+            ['year' => 2026, 'ongoing' => true, 'beta' => true, 'until' => '2027-01-31', 'url' => 'http://localhost/kondenc'],
+            $this->bootstrap($secret)['kondenc'],
+        );
+
+        $this->em->persist(new PageVisit($this->me, KondencInvite::PAGE, new \DateTimeImmutable('2026-12-20'), new \DateTimeImmutable('2026-12-20 12:00')));
+        $this->em->flush();
+        self::assertNull($this->bootstrap($secret)['kondenc']);
+    }
+
     /** Les bornes de l'année, le record contre l'année d'avant, et l'accord avec les statistiques. */
     public function testTheYearIsReadFromTheSameSourcesAsTheStatistics(): void
     {
@@ -133,6 +185,24 @@ final class KondencControllerTest extends WebTestCase
         self::assertSame(['Squat' => 1], $facts->skipped);
         self::assertSame(['quadriceps' => 2], $facts->setsByArea);
         self::assertSame(0, $facts->plan['sessions'], 'Une séance sans programme n\'a rien tenu ni dépassé.');
+    }
+
+    private function invite(string $moment): ?KondencEdition
+    {
+        return (new KondencInvite(
+            new KondencWindow(new \DateTimeImmutable($moment)),
+            $this->em->getRepository(ScheduledWorkout::class),
+            $this->em->getRepository(PageVisit::class),
+        ))->for($this->me);
+    }
+
+    /** @return array<string, mixed> */
+    private function bootstrap(string $secret): array
+    {
+        $this->client->request('GET', '/api/bootstrap', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$secret]);
+        self::assertResponseIsSuccessful();
+
+        return json_decode((string) $this->client->getResponse()->getContent(), true);
     }
 
     private function at(string $moment): void

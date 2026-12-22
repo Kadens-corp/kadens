@@ -44,4 +44,18 @@ final readonly class KondencWindow
 
         return null;
     }
+
+    /** Le dernier jour où cette édition se lit, bornes incluses. */
+    public static function closesOn(KondencEdition $edition): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable(\sprintf('%d-01-31', $edition->year + 1));
+    }
+
+    /** Le premier jour de ses chiffres du moment : provisoires, puis définitifs. */
+    public static function phaseStart(KondencEdition $edition): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable($edition->ongoing
+            ? \sprintf('%d-12-%02d', $edition->year, self::OPENS_ON_DECEMBER)
+            : \sprintf('%d-01-01', $edition->year + 1));
+    }
 }

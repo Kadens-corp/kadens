@@ -14224,6 +14224,59 @@ a.kd-coachitem__date:hover {
     word-break: break-word;
 }
 
+/* L'annonce du KondenC (#142) : l'aplat encre de sa une, tampon bêta compris. */
+.kd-kondencbanner {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--kd-space-3) var(--kd-space-7);
+    padding: var(--kd-space-6) var(--kd-space-8);
+    background: var(--color-surface-ink);
+    color: var(--color-on-ink);
+    text-decoration: none;
+}
+
+.kd-kondencbanner:hover {
+    background: var(--color-surface-ink-hover);
+    color: var(--color-on-ink);
+}
+
+.kd-kondencbanner__title {
+    font-family: var(--font-display);
+    font-weight: var(--kd-weight-extrabold);
+    font-size: clamp(32px, 6vw, 48px);
+    line-height: 1;
+    letter-spacing: var(--kd-tracking-display);
+}
+
+.kd-kondencbanner__title span {
+    color: transparent;
+    -webkit-text-stroke: 1px var(--color-on-ink);
+}
+
+.kd-kondencbanner__text {
+    flex: 1 1 7rem;
+    font-size: 15px;
+    font-weight: var(--kd-weight-medium);
+}
+
+.kd-kondencbanner__beta {
+    padding: var(--kd-space-2) var(--kd-space-4);
+    border: 2px solid currentColor;
+    font-family: var(--font-display);
+    font-weight: var(--kd-weight-extrabold);
+    font-size: 16px;
+    line-height: 1;
+    text-transform: uppercase;
+    transform: rotate(-6deg);
+}
+
+.kd-kondencbanner svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+}
+
 /* Demande de coaching reçue : un bandeau, pas une section. Elle appelle une
    réponse, c'est la seule chose de la page qui attend l'athlète. */
 .kd-home__coach {

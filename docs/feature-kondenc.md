@@ -12,6 +12,7 @@ plutôt qu'à réécrire.
 | Pièce | Rôle |
 |---|---|
 | `KondencWindow` | Quand c'est ouvert et quelle année. La seule écriture de la règle. |
+| `KondencInvite` | À qui l'annoncer. Lu par la bannière de l'accueil et par le bootstrap du téléphone. |
 | `KondencFactsLoader` | Lit la base, une fois. |
 | `KondencFacts` | Ce qu'on sait d'une personne sur son année. |
 | `KondencCards` | Les cartes, dans l'ordre de `KondencCard`. Pur. |
@@ -106,8 +107,18 @@ points à droite). Rien n'avance seul.
 - « Sortie » veut dire moins de 1 % visible, pas `isIntersecting` : la carte voisine
   touche le bord de l'écran, et le navigateur la compte comme visible.
 
+## Comment on y arrive
+
+- **Bannière**, sur l'accueil du site et sur l'écran Aujourd'hui du téléphone. Une
+  seule règle, `KondencInvite` : fenêtre ouverte, une séance faite au moins, page
+  pas encore ouverte. Elle revient en janvier, quand les chiffres sont définitifs.
+- **Menu du compte**, tant que la fenêtre est ouverte, lue ou pas.
+- Le téléphone reçoit l'annonce dans `GET /api/bootstrap` (`kondenc`, voir
+  `api-mobile.md`) et ouvre l'adresse dans le navigateur, ou dans la PWA si elle
+  est installée. Pas connecté : la page de connexion ramène au KondenC.
+- Pas de changelog sur le site : l'annonce écrite passe par un message programmé
+  (`feature-custom-messages.md`).
+
 ## Reste à faire
 
-- La bannière web, celle du mobile (qui doit lire `KondencWindow` par l'API), les
-  annonces. Aucun lien ne mène encore à la page.
 - Les textes drôles, écrits par Antonin.
