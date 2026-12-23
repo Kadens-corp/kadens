@@ -1,0 +1,157 @@
+{% extends 'base.html.twig' %}
+
+{# La politique de confidentialité (PrivacyController). Anonyme, comme /app.
+
+   Tout ce qui est écrit ici se vérifie dans le code : les champs de `User`, les
+   durées d'`ApiToken` et de `PairingCode`, le périmètre du coach et du flux d'amis.
+   Le résumé anglais en bas sert à la relecture de Garmin et suit le français. #}
+
+{% block title %}Confidentialité — Kadens{% endblock %}
+{% block meta_description %}Les données que Kadens enregistre sur le site, dans l'app Android et sur la montre Garmin, qui les voit et comment les faire supprimer.{% endblock %}
+
+{% macro contact(email) %}<a href="mailto:{{ email }}">{{ email }}</a>{% endmacro %}
+
+{% block body %}
+    {% if not app.user %}
+        <a href="{{ path('app_login') }}" class="kd-brand kd-install__brand">
+            <span class="kd-brand__mark">K</span> Kadens
+        </a>
+    {% endif %}
+
+    <div class="kd-pagehead">
+        <div>
+            <p class="kd-eyebrow kd-eyebrow--accent">Mise à jour le 23 décembre 2026</p>
+            <h1 class="kd-title">Confidentialité</h1>
+            <p class="kd-lead">Kadens enregistre ce qu'il faut pour préparer et suivre ton entraînement. Pas de publicité, pas de mesure d'audience, et tes données ne sont ni vendues ni louées.</p>
+        </div>
+    </div>
+
+    <div class="kd-editform">
+        <section class="kd-card kd-formsection">
+            <header class="kd-formsection__head">
+                <span class="kd-formsection__icon">{{ ux_icon('lucide:user') }}</span>
+                <div>
+                    <h2 class="kd-formsection__title">Ce que Kadens enregistre</h2>
+                    <p class="kd-formsection__hint">Le site et l'app Android partagent le même compte, donc les mêmes données.</p>
+                </div>
+            </header>
+
+            <dl class="kd-deflist kd-install__feats">
+                <dt>Ton compte</dt>
+                <dd>Ton email, ton pseudo si tu en choisis un, et ton mot de passe sous une forme chiffrée que personne ne peut relire.</dd>
+
+                <dt>Ton profil sportif</dt>
+                <dd>Seulement ce que tu remplis : date de naissance, sexe, taille, poids, records, fréquences cardiaques, objectif, présentation. Tout est facultatif.</dd>
+
+                <dt>Ton entraînement</dt>
+                <dd>Tes exercices, séances, plans et objectifs, avec les photos que tu y ajoutes. Les séries faites, leurs charges, ton ressenti et tes notes.</dd>
+
+                <dt>Tes sorties</dt>
+                <dd>Si tu relies Intervals.icu : date, durée, distance, dénivelé, allure, puissance et fréquence cardiaque de tes activités.</dd>
+
+                <dt>Ce qui fait marcher le site</dt>
+                <dd>Le nom de tes téléphones connectés et leur dernière utilisation. Pour quelques badges, le fait d'avoir ouvert certaines pages un jour donné.</dd>
+            </dl>
+
+            <p class="kd-install__note">Certaines de ces données parlent de ta santé, comme le poids ou la fréquence cardiaque. Kadens ne les a que si tu les saisis ou si tu relies un service. Tu peux les effacer de ton profil et délier le service quand tu veux.</p>
+        </section>
+
+        <section class="kd-card kd-formsection">
+            <header class="kd-formsection__head">
+                <span class="kd-formsection__icon">{{ ux_icon('lucide:heart-pulse') }}</span>
+                <div>
+                    <h2 class="kd-formsection__title">L'app pour montre Garmin</h2>
+                    <p class="kd-formsection__hint">Elle est la télécommande de l'app Android, et ne contacte aucun serveur elle-même.</p>
+                </div>
+            </header>
+
+            <dl class="kd-deflist kd-install__feats">
+                <dt>Vers ton téléphone</dt>
+                <dd>La série que tu valides et les répétitions que tu corriges. Elles passent par l'application Garmin Connect, puis rejoignent ta séance dans Kadens.</dd>
+
+                <dt>Ta fréquence cardiaque</dt>
+                <dd>Elle s'affiche sur la montre, avec les zones de ton profil Garmin. L'app montre ne l'envoie pas à Kadens.</dd>
+
+                <dt>L'activité</dt>
+                <dd>Ta séance est enregistrée comme activité sur la montre, avec la fréquence cardiaque. Elle rejoint ton compte Garmin, selon les règles de Garmin et tes propres réglages. Tu peux la supprimer à la fin de la séance.</dd>
+            </dl>
+
+            <p class="kd-install__note">L'app montre ne lit pas ta position. Si tu as relié Intervals.icu et qu'il reçoit tes activités Garmin, celle-ci peut revenir dans Kadens par ce chemin.</p>
+        </section>
+
+        <section class="kd-card kd-formsection">
+            <header class="kd-formsection__head">
+                <span class="kd-formsection__icon">{{ ux_icon('lucide:eye') }}</span>
+                <div>
+                    <h2 class="kd-formsection__title">Qui les voit</h2>
+                    <p class="kd-formsection__hint">Toi, et les personnes à qui tu ouvres quelque chose.</p>
+                </div>
+            </header>
+
+            <dl class="kd-deflist kd-install__feats">
+                <dt>Ton coach</dt>
+                <dd>Si tu acceptes un coach, il voit ton entraînement, ton profil sportif et tes objectifs, mais pas ton bloc-notes privé. Tu peux mettre fin à la relation à tout moment.</dd>
+
+                <dt>Tes amis</dt>
+                <dd>Ils voient tes séances de salle faites. Ce partage est actif par défaut et se coupe, pour tout ou séance par séance.</dd>
+
+                <dt>Tes liens publics</dt>
+                <dd>Une séance, un plan, un objectif ou un calendrier que tu partages par lien s'ouvre sans compte, pour toute personne qui a ce lien.</dd>
+
+                <dt>L'administrateur</dt>
+                <dd>Il a accès à la base de données pour faire fonctionner le site et corriger les pannes.</dd>
+            </dl>
+        </section>
+
+        <section class="kd-card kd-formsection">
+            <header class="kd-formsection__head">
+                <span class="kd-formsection__icon">{{ ux_icon('lucide:lock') }}</span>
+                <div>
+                    <h2 class="kd-formsection__title">Où elles sont, et combien de temps</h2>
+                    <p class="kd-formsection__hint">Un seul hébergeur, et un seul service extérieur, que tu choisis de relier.</p>
+                </div>
+            </header>
+
+            <dl class="kd-deflist kd-install__feats">
+                <dt>Hébergement</dt>
+                <dd>Le site et sa base de données sont chez Infomaniak, un hébergeur suisse, qui peut tenir des journaux techniques de connexion. L'app Android garde aussi une copie de tes séances sur ton téléphone, pour marcher sans réseau.</dd>
+
+                <dt>Intervals.icu</dt>
+                <dd>Contacté seulement si tu le relies. Kadens lit tes activités et n'y écrit rien. Ta clé d'accès est chiffrée.</dd>
+
+                <dt>Durée</dt>
+                <dd>Tes données restent tant que ton compte existe. Un téléphone est déconnecté après 90 jours sans utilisation.</dd>
+
+                <dt>Cookies</dt>
+                <dd>Uniquement ceux qui servent au site : ta session, « Se souvenir de moi » et la vue choisie au calendrier. Aucun cookie publicitaire ni de suivi.</dd>
+            </dl>
+        </section>
+
+        <section class="kd-card kd-formsection">
+            <header class="kd-formsection__head">
+                <span class="kd-formsection__icon">{{ ux_icon('lucide:mail') }}</span>
+                <div>
+                    <h2 class="kd-formsection__title">Tes droits</h2>
+                    <p class="kd-formsection__hint">Kadens est un projet personnel. Antonin Pamart en est le responsable, et c'est lui qui te répond.</p>
+                </div>
+            </header>
+
+            <p class="kd-install__text">Tu peux demander une copie de tes données, leur correction, ou la suppression de ton compte et de tout ce qu'il contient. Tu peux aussi retirer ton accord ou t'opposer à un usage. Écris à {{ _self.contact(contactEmail) }} : tu auras une réponse sous un mois.</p>
+            <p class="kd-install__text">Kadens utilise tes données pour te rendre le service que tu as demandé, et tes données de santé avec ton accord. Si la réponse ne te convient pas, tu peux saisir la <a href="https://www.cnil.fr/fr/plaintes" rel="noopener">CNIL</a>.</p>
+        </section>
+
+        <section class="kd-card kd-formsection" lang="en">
+            <header class="kd-formsection__head">
+                <span class="kd-formsection__icon">{{ ux_icon('lucide:globe') }}</span>
+                <div>
+                    <h2 class="kd-formsection__title">Summary in English</h2>
+                    <p class="kd-formsection__hint">The French text above is the full policy.</p>
+                </div>
+            </header>
+
+            <p class="kd-install__text">Kadens stores your account, the sports profile you choose to fill in, and your training data. It has no ads and no analytics, and never sells your data. The website is hosted by Infomaniak, in Switzerland.</p>
+            <p class="kd-install__text">The Garmin watch app sends the sets you check and the reps you correct to the Kadens Android app, through Garmin Connect. They are then saved in your Kadens account. Heart rate is shown on the watch and saved in your own Garmin activity: the watch app does not send it to Kadens. It does not read your location and contacts no server.</p>
+            <p class="kd-install__text">To get a copy of your data or have your account deleted, write to {{ _self.contact(contactEmail) }}.</p>
+        </section>
+    </div>
+{% endblock %}
