@@ -20,6 +20,8 @@
             <p class="kd-eyebrow">{{ dayNames[today|date('N')] }} {{ today|date('j') }} {{ monthName }} · semaine {{ today|date('W')|number_format }}</p>
         </div>
 
+        {% if kondenc %}{{ include('home/_kondenc_banner.html.twig', {edition: kondenc}, with_context = false) }}{% endif %}
+
         {# ============================== COACHING ============================ #}
         {% for relation in coachingReceived %}
             {% set other = relation.otherParty(u) %}

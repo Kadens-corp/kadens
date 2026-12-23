@@ -5,12 +5,9 @@ suivants). Douze endpoints, un seul mécanisme d'authentification, un seul forma
 d'erreur.
 
 Ce document est la **référence d'implémentation du client**. Le *pourquoi* de
-chaque décision vit ailleurs et n'est pas recopié ici :
-
-- [`docs/feature-live-tracking.md`](./feature-live-tracking.md) — le cadrage du
-  chantier et les 51 tickets.
-- [`CLAUDE.md`](../CLAUDE.md) §3 et §6 — les règles verrouillées et ce que chaque
-  ticket livré pose.
+chaque décision vit ailleurs et n'est pas recopié ici : les règles verrouillées
+sont dans [`CLAUDE.md`](../CLAUDE.md) §3, qui renvoie au document de chaque
+fonctionnalité.
 
 Tous les exemples `curl` de ce fichier ont été **réellement exécutés** contre le
 serveur de développement (`https://127.0.0.1:8000`, compte
@@ -121,6 +118,7 @@ provoque.
 | 6.9 | `DELETE` | `/api/schedule/{uuid}` | oui | KL-16 |
 | 6.10 | `GET` | `/api/app-version` | **non** | KL-43 |
 | 6.12 | `PUT` | `/api/messages/{id}/seen` | oui | messages programmés |
+| 6.13 | `GET` | `/api/badges` | oui | #145 |
 
 Deux routes **web** complètent le protocole d'appairage — elles vivent hors de
 `^/api`, sur la session du navigateur, et le mobile ne les appelle jamais :
@@ -528,6 +526,7 @@ qu'il a descendu.
 | `history` | Dernière performance et records (`best` en charge, `bestReps` au poids du corps) par exercice, forme du §6.6 sans `sessions`. **Toujours une liste**, jamais un objet indexé par identifiant. |
 | `setups` | Les réglages de machine **du porteur du jeton**, sur la bibliothèque visible (§6.11). Toujours entiers, comme `history`. |
 | `messages` | Les messages programmés **non vus** du porteur du jeton, en cours ou commençant sous 14 jours. Toujours entiers. Voir plus bas et §6.12. |
+| `kondenc` | `{year, ongoing, beta, until, url}` ou `null` : le récap annuel à annoncer (#142). Voir plus bas. |
 | `deleted` | `{exercises: [id], schedule: [uuid]}` — ce que la base locale doit oublier. |
 
 **La fenêtre n'est pas tout le calendrier.** Le réalisé se logue en muscu, jamais
@@ -577,6 +576,8 @@ $ curl -sk "https://127.0.0.1:8000/api/bootstrap" -H "Authorization: Bearer $TOK
   "schedule": [],
   "history": [],
   "setups": [],
+  "messages": [],
+  "kondenc": null,
   "deleted": { "exercises": [], "schedule": [] }
 }
 ```
@@ -636,7 +637,7 @@ choses à savoir avant de s'en servir :
    le nom de l'exercice **vivant**, le second un snapshot. Un client bilingue
    les rerésout par `exerciseId` sur sa copie de la bibliothèque, et ne retombe
    sur le nom transporté que lorsqu'il n'a pas d'exercice à quoi le rattacher —
-   la règle du web, mot pour mot (`docs/feature-exercise-naming.md` §4).
+   la règle du web, mot pour mot (`ExerciseNaming`).
 3. **Elle descend ici et pas dans `/api/me`** parce que c'est avec la
    bibliothèque qu'elle sert : le téléphone la persiste au même moment que les
    `nameEn` qu'elle gouverne. Elle est en lecture seule — l'API n'a aucun moyen
@@ -669,6 +670,14 @@ liste part entière et **remplace** celle du client, sauf les messages dont le
 « vu » attend encore d'être poussé. Un client qui ne connaît pas la clé
 l'ignore ; un client qui la connaît doit tolérer son absence en ne touchant à
 rien. Le libellé interne du back-office ne sort jamais.
+
+**`kondenc`** : l'annonce du récap annuel, qui se lit sur le site. `null` quand
+il est fermé, déjà ouvert par cette personne, ou sans séance à raconter : le
+client efface alors sa bannière. `until` est le dernier jour, **inclus**, à
+vérifier à la date locale : un téléphone resté hors réseau ne doit pas annoncer
+une page fermée. `ongoing` dit que l'année n'est pas finie. `url` est absolue, à
+ouvrir telle quelle. Un client qui la connaît tolère son absence en ne touchant à
+rien.
 
 **Budget** : la réponse est tenue sous **1 Mo** et son coût en requêtes SQL ne
 dépend pas du volume de données. Mesuré ci-dessus : 74,6 ko pour 241 exercices.
@@ -854,7 +863,23 @@ contredire) et tout champ dérivé (`tonnage`, `volume` : le serveur les
 recalcule).
 
 **Réponse `201` / `200`** : l'état persisté, relu par le même producteur que le
-`GET`.
+`GET`, plus un champ propre au `PUT` :
+
+| Champ | Type | Sens |
+|---|---|---|
+| `badges` | tableau | Les badges et titres que **ce** `PUT` vient de faire gagner (#145), vide le plus souvent. Le serveur décide, l'app joue l'animation. Remis ici = célébré : le web ne le rejouera pas. |
+| `badges[].key` | string | Clé stable du badge. |
+| `badges[].family` | enum | `title`, `tier`, `event`, `feat` (choisit la variante d'animation). |
+| `badges[].name`, `description` | string | Libellés. |
+| `badges[].level` | int | Niveau atteint (1 pour un badge sans niveau, les années pour l'anniversaire). Un palier qui saute deux niveaux n'arrive qu'au plus haut. |
+| `badges[].levelLabel` | string\|null | « Or · 100 séances », « 2 ans », la valeur d'un titre (« 140 kg »). |
+| `badges[].league` | string | Titres seulement : la ligue. |
+| `badges[].secret` | bool | Un secret **qu'on vient de trouver** (variante « le cachet se fend »). Un secret pas encore trouvé n'apparaît jamais. |
+| `badges[].awardedAt` | ISO 8601 | Le moment du gain, lu sur la preuve. |
+| `badges[].svg` | string\|null | Le dessin, en ligne. |
+| `badges[].before` | objet\|null | Ce que l'écran montre avant le badge : `kind` (`upgrade`, la médaille du niveau d'avant ; `seal`, le cachet d'un secret) et `svg`. |
+| `badges[].beaten` | string\|null | Titres seulement : la valeur battue (« 135 kg »), à rayer. |
+| `badges[].next` | objet\|null | Paliers : `level`, `label` (« Légende · 250 séances ») et `progress` (0 à 1) pour la jauge. |
 
 ```console
 $ curl -sk -X PUT https://127.0.0.1:8000/api/schedule/019fc483-3f9d-76af-8d5f-f789cddf78d8 \
@@ -1059,6 +1084,31 @@ Pas de corps. **Réponse `204`**, vide.
 d'autre** : l'identifiant est séquentiel, un `403` dirait qu'il existe.
 
 ---
+
+### 6.13 `GET /api/badges`
+
+La vitrine des badges du porteur du jeton (#145), la même que l'onglet
+« Badges » du profil web : titres de ses ligues, badges gagnés, badges publics à
+gagner, nombre de secrets restants. Les dessins sont **en ligne** (`svg`).
+
+Hors du bootstrap parce qu'elle pèse (les dessins) et ne bouge qu'au gain d'un
+badge : la réponse porte un **`ETag`**. Le client le garde et le renvoie en
+`If-None-Match` ; tant que rien n'a changé, la réponse est un **`304`** sans
+corps, et il garde sa copie locale.
+
+| Champ | Type | Sens |
+|---|---|---|
+| `enabled` | bool | `false` tant que les badges ne sont pas lancés : rien d'autre dans la réponse, rien à afficher. |
+| `titlesHeld`, `secretsLeft` | int | Titres détenus ; secrets pas encore trouvés (un nombre, jamais un nom). |
+| `seal` | string\|null | Le cachet de cire générique d'un secret, à répéter `secretsLeft` fois. |
+| `leagues[]` | objet | `name`, `active` (trois membres au moins), `titles[]` (`key`, `name`, `description`, `state` : `mine` / `beat` / `vacant`, `holder`, `value`, `since`, `svg`), `former[]` (`name`, `value`, `since`, `until`). |
+| `earned[]` | carte | Les badges gagnés, à leur plus haut niveau. |
+| `locked[]` | objet | `family` (libellé) et `badges[]` (cartes) : les badges publics pas encore gagnés. |
+
+Une **carte** : `key`, `family`, `name`, `description`, `earned`, `level` (0 pour
+un badge à gagner), `label` (« Or · 14.11.26 », « 25 séances », « À gagner »),
+`date`, `levels[]` (`label`, `date` ou `null`), `progress` (`current`, `next`,
+`ratio` de 0 à 1, ou `null`), `svg`.
 
 ## 7. Limites connues
 

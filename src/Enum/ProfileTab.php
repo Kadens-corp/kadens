@@ -23,6 +23,7 @@ enum ProfileTab: string
     case OVERVIEW = 'overview';
     case SHEET = 'sheet';
     case STATS = 'stats';
+    case BADGES = 'badges';
 
     public function getLabel(): string
     {
@@ -30,6 +31,7 @@ enum ProfileTab: string
             self::OVERVIEW => 'Aperçu',
             self::SHEET => 'Fiche complète',
             self::STATS => 'Stats',
+            self::BADGES => 'Badges',
         };
     }
 

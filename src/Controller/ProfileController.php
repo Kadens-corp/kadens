@@ -18,6 +18,7 @@ use App\Repository\ApiTokenRepository;
 use App\Repository\ImportedActivityRepository;
 use App\Repository\IntervalsConnectionRepository;
 use App\Repository\PairingCodeRepository;
+use App\Service\Badge\BadgeShelf;
 use App\Service\HeartRateZones;
 use App\Service\PairingQr;
 use App\Service\ProfileStats;
@@ -67,15 +68,24 @@ final class ProfileController extends AbstractController
         Request $request,
         ProfileStats $profileStats,
         HeartRateZones $heartRateZones,
+        BadgeShelf $badges,
     ): Response {
         /** @var User $user */
         $user = $this->getUser();
 
+        // #145 — badges éteints (pas de lancement) : pas d'onglet.
+        $tabs = $badges->isEnabled()
+            ? ProfileTab::cases()
+            : array_filter(ProfileTab::cases(), static fn (ProfileTab $t): bool => ProfileTab::BADGES !== $t);
+        $tab = ProfileTab::resolve($request->query->getString('tab'));
+        $tab = \in_array($tab, $tabs, true) ? $tab : ProfileTab::OVERVIEW;
+
         return $this->render('profile/index.html.twig', [
             'stats' => $profileStats->for($user),
             'hrZones' => $heartRateZones->forUser($user),
-            'tab' => ProfileTab::resolve($request->query->getString('tab')),
-            'tabs' => ProfileTab::cases(),
+            'tab' => $tab,
+            'tabs' => $tabs,
+            'badges' => ProfileTab::BADGES === $tab ? $badges->for($user) : null,
         ]);
     }
 

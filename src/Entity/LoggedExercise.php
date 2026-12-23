@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Enum\BlockRole;
 use App\Repository\LoggedExerciseRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -11,7 +12,7 @@ use Doctrine\ORM\Mapping as ORM;
 /**
  * Un exercice RÉALISÉ pendant une séance datée. Pendant du PrescribedExercise,
  * qu'il ne remplace jamais : le prescrit ne bouge pas, le réalisé vit à côté
- * (cf. CLAUDE.md §3 et docs/feature-live-tracking.md §2).
+ * (cf. CLAUDE.md §3).
  *
  * Il n'y a pas d'entité conteneur : c'est ScheduledWorkout qui porte le réalisé,
  * elle avait déjà l'owner, la date, le statut et la note d'écart.
@@ -52,6 +53,17 @@ class LoggedExercise
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     private ?PrescribedExercise $sourcePrescribedExercise = null;
+
+    /**
+     * La partie de la séance où l'exercice a été fait (#145), figée au moment
+     * où il est rattaché à sa ligne du programme. Le lien précédent passe à
+     * NULL quand on retouche la séance prévue après coup : sans cette copie,
+     * un exercice d'échauffement redeviendrait « hors programme », donc de
+     * l'entraînement, et pourrait déclencher un badge. null = hors de tout
+     * bloc (ajouté pendant la séance), qui compte comme de l'entraînement.
+     */
+    #[ORM\Column(length: 16, nullable: true, enumType: BlockRole::class)]
+    private ?BlockRole $blockRole = null;
 
     #[ORM\Column]
     private ?int $position = null;
@@ -128,7 +140,34 @@ class LoggedExercise
     {
         $this->sourcePrescribedExercise = $sourcePrescribedExercise;
 
+        // Le rôle se fige à la pose du lien et ne suit pas sa disparition :
+        // un SET NULL ultérieur ne passe pas par ici, il ne l'efface donc pas.
+        if (null !== $sourcePrescribedExercise) {
+            $this->blockRole = $sourcePrescribedExercise->getBlock()?->getRole();
+        }
+
         return $this;
+    }
+
+    public function getBlockRole(): ?BlockRole
+    {
+        return $this->blockRole;
+    }
+
+    public function setBlockRole(?BlockRole $blockRole): static
+    {
+        $this->blockRole = $blockRole;
+
+        return $this;
+    }
+
+    /**
+     * Partie « Entraînement » de la séance, la seule qui compte pour les
+     * badges (#145) : bloc principal, ou exercice ajouté hors de tout bloc.
+     */
+    public function isTraining(): bool
+    {
+        return null === $this->blockRole || BlockRole::MAIN === $this->blockRole;
     }
 
     public function getPosition(): ?int

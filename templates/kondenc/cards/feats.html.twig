@@ -1,0 +1,22 @@
+{% import 'kondenc/_macros.html.twig' as kc %}
+<div>
+    {{ kc.big(kc.num(data.records), 260) }}
+    <p class="kd-kc-word kd-kc-fade" style="--d: .6s">record{{ data.records > 1 ? 's' }}</p>
+</div>
+<div class="kd-kc-foot">
+    {{ kc.stamps(min(200, data.records)) }}
+    {% if data.progress %}
+        {% set before = 100 * data.progress.fromKg / data.progress.toKg %}
+        <div class="kd-kc-progress">
+            <div class="kd-kc-progress__bars" aria-hidden="true">
+                <div><span><i class="kd-kc-grow is-before" style="--h: {{ before|round(1) }}%; --d: 2.4s"></i></span><b class="kd-kc-label">Avant</b></div>
+                <div><span><i class="kd-kc-grow is-gain" style="--h: {{ (100 - before)|round(1) }}%; --d: 3.1s"></i><i class="kd-kc-grow" style="--h: {{ before|round(1) }}%; --d: 2.6s"></i></span><b class="kd-kc-label">Après</b></div>
+            </div>
+            <div class="kd-kc-progress__text kd-kc-fade" style="--d: 3.3s">
+                <p class="kd-kc-accent"><b>+{{ kc.num(data.progress.percent) }} %</b></p>
+                <p class="kd-kc-progress__name">{{ data.progress.name }}</p>
+                <p class="kd-kc-label">Max estimé {{ kc.num(data.progress.fromKg) }} → {{ kc.num(data.progress.toKg) }} kg</p>
+            </div>
+        </div>
+    {% endif %}
+</div>

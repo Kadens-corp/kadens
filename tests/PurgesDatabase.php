@@ -3,6 +3,8 @@
 namespace App\Tests;
 
 use App\Entity\ApiToken;
+use App\Entity\Badge;
+use App\Entity\BadgeAward;
 use App\Entity\Coaching;
 use App\Entity\CustomMessage;
 use App\Entity\DeletedEntity;
@@ -11,9 +13,13 @@ use App\Entity\Friendship;
 use App\Entity\Goal;
 use App\Entity\ImportedActivity;
 use App\Entity\IntervalsConnection;
+use App\Entity\League;
+use App\Entity\LeagueMembership;
+use App\Entity\PageVisit;
 use App\Entity\PairingCode;
 use App\Entity\PlanTemplate;
 use App\Entity\ScheduledWorkout;
+use App\Entity\TitleReign;
 use App\Entity\User;
 use App\Entity\Workout;
 use Doctrine\ORM\EntityManagerInterface;
@@ -45,6 +51,14 @@ trait PurgesDatabase
     private function purgeDatabase(EntityManagerInterface $em): void
     {
         $classes = [
+            // Par l'ORM, pas par le CASCADE de la base : une attribution encore
+            // gérée qui pointe un compte supprimé ferait échouer le flush.
+            BadgeAward::class,
+            PageVisit::class,
+            TitleReign::class,
+            LeagueMembership::class,
+            Badge::class,
+            League::class,
             CustomMessage::class,
             ImportedActivity::class,
             IntervalsConnection::class,

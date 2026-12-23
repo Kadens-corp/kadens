@@ -1,0 +1,16 @@
+{% import 'kondenc/_macros.html.twig' as kc %}
+<div class="kd-kc-foot">
+    <p class="kd-kc-kicker kd-kc-fade" style="--d: .1s">Ton profil</p>
+    {{ kc.name(data.label, 92) }}
+    <p class="kd-kc-proof kd-kc-fade" style="--d: .6s">{{ data.proof }}</p>
+</div>
+<div class="kd-kc-cross" aria-hidden="true">
+    <i class="kd-kc-cross__y kd-kc-grow" style="--d: .6s"></i>
+    <i class="kd-kc-cross__x kd-kc-rule" style="--d: .6s"></i>
+    <span class="kd-kc-label is-top">Régulier</span>
+    <span class="kd-kc-label is-bottom">Par à-coups</span>
+    <span class="kd-kc-label is-left">Muscu</span>
+    <span class="kd-kc-label is-right">Endurance</span>
+    {# Entre 10 et 90 % : le point ne recouvre jamais un libellé. #}
+    <i class="kd-kc-cross__dot kd-kc-pop" style="--x: {{ (10 + 80 * data.position.endurance)|round(1) }}%; --y: {{ (90 - 80 * data.position.regularity)|round(1) }}%; --d: 1.3s"></i>
+</div>

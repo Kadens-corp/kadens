@@ -1,0 +1,576 @@
+/* ============================================================================
+   Kadens — le KondenC (#142)
+
+   Une feuille à part, chargée par cette seule page : rien ici ne sert ailleurs,
+   et le reste du site n'a pas à la télécharger.
+
+   ## Tailles
+   Une carte est dessinée sur 390 de large. `--k` vaut un de ces pixels sur
+   l'écran réel, borné par la largeur ET la hauteur : la barre d'adresse d'un
+   téléphone mange 180 px, tout rapetisse d'un bloc au lieu de déborder. Un gros
+   texte prend sa taille maximale (`--max`) ou celle qui le fait tenir en largeur,
+   d'après son nombre de signes (`--len`).
+
+   ## Ordinateur
+   Une seule section, « Un écran par carte », pose les deux blocs d'une carte côte
+   à côte et redéfinit `--k`. Tout le reste de la feuille vaut pour les deux.
+
+   ## Tons
+   Une carte ne cite que les variables `--kc-*` de son ton : la même carte se lit
+   sur papier, sur gris ou sur encre, selon sa voisine.
+   ========================================================================== */
+
+[data-tone] {
+    --kc-bg: var(--color-bg);
+    --kc-fg: var(--color-text);
+    --kc-muted: var(--color-text-secondary);
+    --kc-line: var(--color-border-strong);
+    --kc-soft: var(--color-cat-3);
+    --kc-accent: var(--color-primary);
+}
+
+[data-tone="fill"] { --kc-bg: var(--color-fill); }
+
+[data-tone="ink"] {
+    --kc-bg: var(--color-surface-ink);
+    --kc-fg: var(--color-on-ink);
+    --kc-muted: var(--color-on-ink-muted);
+    --kc-line: var(--color-border-on-ink);
+    --kc-soft: var(--color-on-ink-faint);
+    --kc-accent: var(--color-primary-on-ink);
+}
+
+/* ----------------------------------------------------------------------------
+   La scène
+   ---------------------------------------------------------------------------- */
+.kd-kondenc {
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--kc-bg);
+}
+
+.kd-kondenc p { margin: 0; }
+
+/* Une colonne de téléphone, même sur une tablette debout. */
+.kd-kc-stage {
+    position: relative;
+    width: min(100%, calc(100dvh * .62));
+    margin: 0 auto;
+}
+
+.kd-kc-card {
+    height: 100vh;
+    height: 100dvh;
+    container-type: size;
+    background: var(--kc-bg);
+    color: var(--kc-fg);
+    font-family: var(--font-body);
+}
+
+.kd-kc-card[hidden],
+.kd-kc-card__in[hidden] { display: none; }
+
+.kd-kc-card__in {
+    --k: min(100cqw / 390, 100cqh / 760);
+    box-sizing: border-box;
+    height: 100%;
+    padding: calc(max(64px, 58 * var(--k)) + env(safe-area-inset-top, 0px)) calc(24 * var(--k)) calc(26 * var(--k) + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: calc(22 * var(--k));
+    overflow: hidden;
+}
+
+/* Le bas de carte : le visuel. `--fill` prend toute la hauteur qui reste. */
+.kd-kc-foot {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: calc(14 * var(--k));
+    min-height: 0;
+}
+
+.kd-kc-foot--fill { flex: 1; }
+
+.kd-kc-split { flex-direction: row; justify-content: space-between; align-items: flex-end; }
+
+/* ----------------------------------------------------------------------------
+   Les commandes
+   ---------------------------------------------------------------------------- */
+.kd-kc-tap,
+.kd-kc-segments,
+.kd-kondenc:not(.is-story) .kd-kc-control--pause,
+.kd-kc-dots,
+.kd-kc-counter { display: none; }
+
+.is-story .kd-kc-tap { display: block; }
+.is-story .kd-kc-segments { display: flex; }
+
+.kd-kc-segments {
+    position: absolute;
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    left: 24px;
+    right: 24px;
+    gap: 3px;
+}
+
+.kd-kc-segments span { flex: 1; height: 3px; background: var(--kc-line); }
+.kd-kc-segments i { display: block; height: 100%; background: var(--kc-fg); transform-origin: left; transform: scaleX(0); }
+.kd-kc-segments .is-done i { transform: none; }
+.kd-kc-segments .is-current i { transform: none; animation: kd-kc-fill 8s linear backwards; }
+
+.is-paused .kd-kc-segments i,
+.is-held .kd-kc-segments i,
+.is-away .kd-kc-segments i { animation-play-state: paused; }
+
+.kd-kc-tap {
+    position: absolute;
+    inset-block: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+.kd-kc-tap--previous { left: 0; width: 30%; }
+.kd-kc-tap--next { right: 0; width: 70%; }
+.kd-kc-tap:focus-visible { outline: 2px solid var(--kc-fg); outline-offset: -4px; }
+
+.kd-kc-control {
+    position: absolute;
+    top: calc(18px + env(safe-area-inset-top, 0px));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--kc-fg);
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.kd-kc-control:hover { color: var(--kc-fg); }
+.kd-kc-control:focus-visible { outline-color: var(--kc-fg); outline-offset: -4px; }
+.kd-kc-control svg { width: 20px; height: 20px; }
+.kd-kc-control--close { right: 12px; }
+.kd-kc-control--pause { right: 56px; }
+.kd-kc-control--pause svg:last-child,
+.is-paused .kd-kc-control--pause svg:first-child { display: none; }
+.is-paused .kd-kc-control--pause svg:last-child { display: block; }
+
+/* ----------------------------------------------------------------------------
+   Les textes
+   ---------------------------------------------------------------------------- */
+.kd-kc-big,
+.kd-kc-name,
+.kd-kc-word,
+.kd-kc-sub,
+.kd-kc-lead,
+.kd-kc-kicker,
+.kd-kc-title,
+.kd-kc-year,
+.kd-kc-hollow,
+.kd-kc-seal,
+.kd-kc-pair,
+.kd-kc-card b {
+    font-family: var(--font-display);
+    font-weight: var(--kd-weight-extrabold);
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+}
+
+.kd-kc-big {
+    display: block;
+    font-size: calc(min(var(--max), var(--room, 342) / (var(--len) * .5)) * var(--k));
+    line-height: .82;
+    letter-spacing: -.02em;
+    white-space: nowrap;
+    transform-origin: left bottom;
+}
+
+/* Un chiffre suivi de son unité : la place de l'unité est réservée. */
+.kd-kc-big--unit { --room: 262; }
+
+.kd-kc-name {
+    font-size: calc(min(var(--max), 342 / (var(--len) * .5)) * var(--k));
+    line-height: .9;
+}
+
+.kd-kc-word { font-size: calc(58 * var(--k)); line-height: 1; margin-top: calc(6 * var(--k)) !important; }
+.kd-kc-sub { font-size: calc(36 * var(--k)); line-height: 1; margin-top: calc(6 * var(--k)) !important; }
+.kd-kc-lead { font-size: calc(30 * var(--k)); line-height: 1; font-weight: var(--kd-weight-bold); margin-top: calc(6 * var(--k)) !important; }
+.kd-kc-lead--big { font-size: calc(44 * var(--k)); font-weight: var(--kd-weight-extrabold); }
+.kd-kc-kicker { font-size: calc(26 * var(--k)); line-height: 1.2; font-weight: var(--kd-weight-bold); color: var(--kc-muted); }
+.kd-kc-muted { color: var(--kc-muted); }
+.kd-kc-accent { color: var(--kc-accent); }
+.kd-kc-proof { font-size: calc(17 * var(--k)); line-height: 1.35; color: var(--kc-muted); }
+
+.kd-kc-card .kd-kc-label {
+    font-family: var(--font-mono);
+    font-size: max(10px, calc(10.5 * var(--k)));
+    font-weight: var(--kd-weight-semibold);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    line-height: 1.4;
+    color: var(--kc-muted);
+}
+
+.kd-kc-card .kd-kc-plain { color: var(--kc-fg); }
+
+.kd-kc-baseline { display: flex; align-items: baseline; gap: calc(10 * var(--k)); }
+.kd-kc-baseline .kd-kc-word,
+.kd-kc-baseline .kd-kc-lead { margin: 0 !important; }
+
+.kd-kc-pair { font-size: calc(25 * var(--k)); line-height: 1; font-weight: var(--kd-weight-bold); color: var(--kc-muted); }
+.kd-kc-pair b { font-size: calc(62 * var(--k)); line-height: .9; color: var(--kc-fg); }
+
+.kd-kc-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: calc(12 * var(--k));
+    padding-top: calc(10 * var(--k));
+    border-top: 1px solid var(--kc-line);
+}
+
+.kd-kc-row b { font-size: calc(38 * var(--k)); line-height: 1; }
+.kd-kc-row p { display: flex; flex-direction: column; align-items: flex-end; }
+.kd-kc-row--bare { padding: 0; border: 0; }
+
+.kd-kc-cells { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: calc(14 * var(--k)); margin-top: calc(20 * var(--k)); }
+.kd-kc-cell { display: flex; flex-direction: column; border-top: 2px solid var(--kc-fg); padding-top: calc(8 * var(--k)); }
+.kd-kc-cell b { font-size: calc(70 * var(--k)); line-height: .9; white-space: nowrap; }
+.kd-kc-cells--small { margin-top: 0; }
+.kd-kc-cells--small b { font-size: calc(40 * var(--k)); }
+
+.kd-kc-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(6 * var(--k)) calc(16 * var(--k)); }
+.kd-kc-legend--grid { display: grid; grid-template-columns: repeat(2, max-content); justify-content: start; }
+.kd-kc-card .kd-kc-legend .kd-kc-label { display: flex; align-items: center; gap: 6px; color: var(--kc-fg); }
+.kd-kc-legend i { box-sizing: border-box; width: 10px; height: 10px; background: var(--act, var(--kc-fg)); }
+
+/* ----------------------------------------------------------------------------
+   Les visuels partagés
+   ---------------------------------------------------------------------------- */
+.kd-kc-rule { display: block; height: 1px; background: var(--kc-fg); }
+.kd-kc-rule--thick { height: calc(6 * var(--k)); }
+
+.kd-kc-cal { display: grid; grid-template-columns: calc(12 * var(--k)) repeat(31, minmax(0, 1fr)); gap: calc(2 * var(--k)); align-items: center; }
+.kd-kc-cal i { aspect-ratio: 1; box-sizing: border-box; border: 1px solid var(--kc-line); }
+.kd-kc-cal .is-on { background: var(--kc-fg); border-color: var(--kc-fg); }
+.kd-kc-cal .is-void { border-color: transparent; }
+.kd-kc-cal b { font: var(--kd-weight-semibold) calc(8 * var(--k))/1 var(--font-mono); color: var(--kc-muted); }
+
+.kd-kc-bars { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: calc(6 * var(--k)); --labels: 46; }
+.kd-kc-bars__col { display: flex; flex-direction: column; justify-content: flex-end; gap: calc(5 * var(--k)); min-height: 0; text-align: center; }
+/* Une part de la hauteur, étiquettes déduites POUR TOUTES : une barre qui cède sa
+   place à son chiffre finirait plus basse que sa voisine. */
+.kd-kc-bars__col i { flex: none; height: calc((100% - var(--labels) * max(1px, var(--k))) * var(--p)); min-height: 2px; background: var(--kc-line); }
+.kd-kc-bars__col.is-on i { background: var(--kc-fg); }
+.kd-kc-bars--wide { gap: calc(12 * var(--k)); --labels: 56; }
+.kd-kc-bars--wide b { font-size: calc(24 * var(--k)); line-height: 1; }
+
+.kd-kc-units { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: calc(7 * var(--k)); margin: calc(8 * var(--k)) 0; }
+.kd-kc-units i { aspect-ratio: 1; background: var(--kc-fg); }
+
+.kd-kc-stamps { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: calc(70 / var(--cols) * var(--k)); container-type: inline-size; }
+.kd-kc-stamps i {
+    aspect-ratio: 1;
+    box-sizing: border-box;
+    border: max(1px, calc(14 / var(--cols) * var(--k))) solid currentColor;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font: normal var(--kd-weight-extrabold) calc(38cqw / var(--cols))/1 var(--font-display);
+}
+
+/* ----------------------------------------------------------------------------
+   Carte par carte
+   ---------------------------------------------------------------------------- */
+.kd-kc-title { font-size: calc(150 * var(--k)); line-height: .84; letter-spacing: -.02em; }
+.kd-kc-year { font-size: calc(160 * var(--k)); line-height: .85; letter-spacing: -.02em; color: transparent; -webkit-text-stroke: 2px var(--kc-fg); white-space: nowrap; }
+.kd-kc-seal { width: calc(84 * var(--k)); height: calc(84 * var(--k)); flex: none; box-sizing: border-box; border: 2px solid var(--kc-fg); display: flex; align-items: center; justify-content: center; font-size: calc(28 * var(--k)); }
+
+.kd-kc-days { flex: 1; min-height: 0; max-height: calc(230 * var(--k)); margin-top: auto; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: calc(8 * var(--k)); }
+.kd-kc-days__box { box-sizing: border-box; border: 2px solid var(--kc-fg); display: flex; align-items: flex-end; min-height: 0; }
+.kd-kc-days__box i { width: 100%; height: var(--h); background: var(--kc-fg); }
+
+.kd-kc-map { flex: 1; min-height: 0; width: 100%; overflow: visible; }
+.kd-kc-map__land { fill: none; stroke: var(--kc-soft); stroke-width: 1.5; stroke-linejoin: round; }
+.kd-kc-map__leg { stroke: var(--act); stroke-width: 4; }
+.kd-kc-map__from { fill: var(--kc-fg); }
+.kd-kc-map__to { fill: var(--kc-bg); stroke: var(--kc-fg); stroke-width: 2; }
+.kd-kc-map__name { font: var(--kd-weight-semibold) 12px var(--font-mono); letter-spacing: 1px; text-transform: uppercase; text-anchor: middle; fill: var(--kc-fg); }
+.kd-kc-sports { display: flex; gap: 3px; margin-top: auto; }
+.kd-kc-sports i { height: calc(64 * var(--k)); background: var(--act); }
+.kd-kc-peaks { width: calc(74 * var(--k)); flex: none; align-self: center; }
+.kd-kc-peaks path { fill: var(--kc-fg); }
+.kd-kc-peaks path + path { fill: none; stroke: var(--kc-fg); stroke-width: 3; }
+
+.kd-kc-body { flex: 1; min-height: 0; }
+.kd-kc-body .kd-bodymap { height: 100%; gap: calc(16 * var(--k)); }
+.kd-kc-body .kd-bodymap__plate { height: 100%; width: auto; max-width: 48%; }
+
+.kd-kc-stacks { --px: 1px; height: calc(144 * var(--px)); display: flex; align-items: flex-end; gap: 3px; }
+.kd-kc-stacks--tight { gap: 1px; }
+/* Des pixels entiers, pas des `--k` : un trait de 2,7 px serait flou. */
+.kd-kc-stack { flex: 1; max-width: 24px; height: calc(var(--n) * 4 * var(--px)); background: repeating-linear-gradient(to top, var(--kc-fg) 0 calc(3 * var(--px)), transparent calc(3 * var(--px)) calc(4 * var(--px))); }
+
+.kd-kc-progress { display: flex; align-items: flex-end; gap: calc(18 * var(--k)); margin-top: calc(10 * var(--k)); }
+.kd-kc-progress__bars { display: flex; gap: calc(10 * var(--k)); flex: none; }
+.kd-kc-progress__bars > div { width: calc(50 * var(--k)); display: flex; flex-direction: column; gap: 6px; text-align: center; }
+.kd-kc-progress__bars span { height: calc(150 * var(--k)); display: flex; flex-direction: column; justify-content: flex-end; }
+.kd-kc-progress__bars i { height: var(--h); background: var(--kc-fg); }
+.kd-kc-progress__bars .is-before { background: var(--kc-soft); }
+.kd-kc-progress__bars .is-gain { background: var(--kc-accent); }
+.kd-kc-progress__text { min-width: 0; }
+.kd-kc-progress__text b { font-size: calc(68 * var(--k)); line-height: .9; white-space: nowrap; }
+.kd-kc-progress__name { font: var(--kd-weight-bold) calc(23 * var(--k))/1.05 var(--font-display); text-transform: uppercase; margin-bottom: calc(6 * var(--k)) !important; }
+
+.kd-kc-card--record-sessions .kd-kc-card__in { justify-content: center; gap: calc(60 * var(--k)); }
+.kd-kc-versus { display: flex; flex-direction: column; gap: calc(10 * var(--k)); }
+.kd-kc-versus__bars { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: calc(6 * var(--k)) calc(10 * var(--k)); align-items: center; }
+.kd-kc-versus__bars i { height: calc(22 * var(--k)); }
+.kd-kc-versus__bars .is-average { background: var(--kc-line); }
+
+.kd-kc-plan { width: calc(290 * var(--k)); display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: calc(4 * var(--k)); }
+.kd-kc-plan i { aspect-ratio: 1; box-sizing: border-box; }
+.kd-kc-card .is-held { background: var(--kc-fg); }
+.kd-kc-card .is-exceeded { background: var(--kc-accent); }
+.kd-kc-card .is-lightened { background: var(--kc-soft); }
+.kd-kc-card .is-skipped { background: none; border: 2px solid var(--kc-fg); }
+
+/* Le nom barré suit ses lignes : un trait par ligne, tiré en même temps. */
+.kd-kc-struck .kd-kc-name { text-decoration: line-through; text-decoration-color: var(--kc-accent); text-decoration-thickness: .09em; }
+.kd-kc-card--dark-side .kd-kc-bars__col i { background: var(--kc-soft); }
+.kd-kc-card--dark-side .is-on i { box-sizing: border-box; background: none; border: 2px solid var(--kc-accent); }
+.kd-kc-hollow { font-size: calc(min(92, 342 / (var(--len) * .5)) * var(--k)); line-height: .86; color: transparent; -webkit-text-stroke: 2px var(--kc-fg); white-space: nowrap; }
+.kd-kc-card--dark-side .kd-kc-foot { gap: calc(8 * var(--k)); }
+
+.kd-kc-badges { flex: 1; min-height: 0; display: grid; grid-template: repeat(var(--rows, 3), minmax(0, 1fr)) / repeat(var(--cols, 3), minmax(0, 1fr)); gap: calc(14 * var(--k)); }
+.kd-kc-badges span { min-height: 0; }
+.kd-kc-badges svg { width: 100%; height: 100%; }
+.kd-kc-badges--soon svg { filter: brightness(0); }
+.kd-kc-banner { display: flex; justify-content: space-between; align-items: center; gap: calc(10 * var(--k)); padding: calc(12 * var(--k)) calc(14 * var(--k)); background: var(--kc-fg); color: var(--kc-bg); }
+.kd-kc-banner b { font-size: calc(38 * var(--k)); line-height: 1; }
+.kd-kc-card .kd-kc-banner .kd-kc-label { color: inherit; }
+
+.kd-kc-cross { position: relative; flex: none; width: calc(290 * var(--k)); height: calc(290 * var(--k)); margin: calc(20 * var(--k)) auto auto; }
+.kd-kc-cross > * { position: absolute; }
+.kd-kc-cross__x { left: 0; right: 0; top: 50%; background: var(--kc-soft); }
+.kd-kc-cross__y { left: 50%; top: 8%; bottom: 8%; width: 1px; background: var(--kc-soft); }
+.kd-kc-cross .is-top { top: 0; inset-inline: 0; text-align: center; }
+.kd-kc-cross .is-bottom { bottom: 0; inset-inline: 0; text-align: center; }
+.kd-kc-cross .is-left { left: 0; top: calc(50% + 8px); }
+.kd-kc-cross .is-right { right: 0; top: calc(50% + 8px); }
+.kd-kc-cross__dot { left: var(--x); top: var(--y); width: calc(26 * var(--k)); height: calc(26 * var(--k)); margin: calc(-13 * var(--k)); background: var(--kc-accent); }
+
+/* ----------------------------------------------------------------------------
+   Le récap : un cadre 9:16, tout en `--k`
+   ---------------------------------------------------------------------------- */
+.kd-kc-card--recap .kd-kc-card__in { gap: calc(12 * var(--k)); align-items: center; }
+
+.kd-kc-recap {
+    --kc-bg: var(--color-surface-ink);
+    --kc-fg: var(--color-on-ink);
+    --kc-muted: var(--color-on-ink-muted);
+    --kc-line: var(--color-border-strong);
+    flex: 1;
+    min-height: 0;
+    aspect-ratio: 9 / 16;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: calc(14 * var(--k));
+    display: flex;
+    flex-direction: column;
+    gap: calc(8 * var(--k));
+    background: var(--kc-bg);
+    color: var(--kc-fg);
+}
+
+.kd-kc-recap header { display: flex; justify-content: space-between; align-items: flex-end; }
+.kd-kc-recap__title { display: block; font-size: calc(56 * var(--k)); line-height: .86; }
+.kd-kc-recap header p { text-align: right; }
+.kd-kc-recap header p b { display: block; font-size: calc(26 * var(--k)); line-height: .95; }
+.kd-kc-recap header p span { font-size: calc(13 * var(--k)); font-weight: var(--kd-weight-semibold); color: var(--kc-muted); }
+.kd-kc-recap .kd-kc-rule { height: calc(4 * var(--k)); flex: none; }
+.kd-kc-recap footer { display: flex; justify-content: space-between; }
+.kd-kc-recap footer.kd-kc-label { font-size: calc(9 * var(--k)); }
+
+.kd-kc-tiles { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: calc(6 * var(--k)); }
+.kd-kc-tile { --room: 124; box-sizing: border-box; padding: calc(10 * var(--k)); display: flex; flex-direction: column; justify-content: space-between; min-width: 0; min-height: 0; overflow: hidden; }
+.kd-kc-tile--wide { grid-column: span 2; }
+.kd-kc-tile > p > span:last-child { display: block; font: var(--kd-weight-bold) calc(18 * var(--k))/1.1 var(--font-display); text-transform: uppercase; }
+
+.kd-kc-tile--sessions,
+.kd-kc-tile--tonnage,
+.kd-kc-tile--endurance {
+    --kc-bg: var(--color-bg);
+    --kc-fg: var(--color-text);
+    --kc-soft: var(--color-cat-3);
+    background: var(--kc-bg);
+    color: var(--kc-fg);
+}
+
+.kd-kc-tile--sessions { flex-direction: row; align-items: flex-end; gap: calc(10 * var(--k)); }
+.kd-kc-tile--sessions .kd-kc-cal { width: calc(165 * var(--k)); flex: none; grid-template-columns: repeat(31, minmax(0, 1fr)); gap: 1px; }
+.kd-kc-tile--sessions .kd-kc-cal b { display: none; }
+.kd-kc-tile--sessions .kd-kc-cal i { border: 0; background: var(--kc-line); }
+.kd-kc-tile--sessions .kd-kc-cal .is-on { background: var(--kc-fg); }
+.kd-kc-tile--sessions .kd-kc-cal .is-void { background: none; }
+.kd-kc-tile--records { background: var(--color-primary); color: var(--color-on-primary); }
+.kd-kc-tile .kd-kc-units { gap: calc(3 * var(--k)); margin: 0; }
+.kd-kc-tile .kd-kc-stamps { gap: calc(22 / var(--cols) * var(--k)); }
+.kd-kc-tile--endurance { --room: 62; flex-direction: row; align-items: center; justify-content: flex-start; gap: calc(6 * var(--k)); background: var(--color-fill); }
+.kd-kc-map--small { flex: none; width: calc(66 * var(--k)); height: auto; }
+.kd-kc-map--small .kd-kc-map__land { stroke: var(--kc-fg); stroke-width: 7; }
+.kd-kc-map--small .kd-kc-map__leg { stroke-width: 14; }
+.kd-kc-tile--gym { border: 2px solid var(--kc-fg); }
+.kd-kc-tile__exo { font: var(--kd-weight-extrabold) calc(21 * var(--k))/1 var(--font-display); text-transform: uppercase; }
+.kd-kc-recap__profile { flex: none; padding: calc(9 * var(--k)); border: 2px solid var(--kc-fg); font: var(--kd-weight-extrabold) calc(32 * var(--k))/1 var(--font-display); text-transform: uppercase; text-align: center; }
+.kd-kc-capture__text { display: none; }
+.kd-kc-capture__hint { display: flex; align-items: center; gap: 8px; font: var(--kd-weight-bold) calc(20 * var(--k))/1 var(--font-display); text-transform: uppercase; }
+
+/* ----------------------------------------------------------------------------
+   Le mouvement. Tout part de l'état final : sans animation, la carte est juste.
+   `--d` retarde. Chaque retour d'une carte (`hidden` retiré) rejoue l'ensemble.
+   ---------------------------------------------------------------------------- */
+.kd-kc-clip { display: block; overflow: hidden; }
+.kd-kc-title .kd-kc-rise { display: inline-block; }
+.kd-kc-clip > .kd-kc-name,
+.kd-kc-clip > .kd-kc-big { display: block; padding: .04em 0 .12em; } /* accents et virgules dépassent la ligne */
+.kd-kc-stamp { transform: rotate(var(--r, 0deg)); }
+.kd-kc-grow { transform-origin: bottom; }
+.kd-kc-rule { transform-origin: left; }
+.kd-kc-draw { stroke-dasharray: 1 1; }
+
+.kd-kc-rise { animation: kd-kc-rise .75s cubic-bezier(.2, .8, .2, 1) var(--d, 0s) backwards; }
+.kd-kc-fade { animation: kd-kc-fade .6s ease-out var(--d, 0s) backwards; }
+.kd-kc-rule { animation: kd-kc-scale-x .8s cubic-bezier(.6, 0, .2, 1) var(--d, 0s) backwards; }
+.kd-kc-grow { animation: kd-kc-scale-y .7s cubic-bezier(.2, .8, .2, 1) var(--d, 0s) backwards; }
+.kd-kc-pop { animation: kd-kc-pop .35s cubic-bezier(.3, 1.5, .5, 1) var(--d, 0s) backwards; }
+.kd-kc-zoom { animation: kd-kc-zoom .6s cubic-bezier(.2, .8, .2, 1) var(--d, 0s) backwards; }
+.kd-kc-year { animation: kd-kc-year 1.1s cubic-bezier(.2, .8, .2, 1) 1.1s backwards; }
+.kd-kc-map-in { animation: kd-kc-map 1s cubic-bezier(.2, .8, .2, 1) var(--d, 0s) backwards; }
+.kd-kc-stamp { animation: kd-kc-stamp .45s cubic-bezier(.3, 1.6, .5, 1) var(--d, 0s) backwards; }
+.kd-kc-drop { animation: kd-kc-drop .7s cubic-bezier(.2, .8, .2, 1) var(--d, 0s) backwards; }
+.kd-kc-draw { animation: kd-kc-draw var(--t, 1s) cubic-bezier(.6, 0, .3, 1) var(--d, 0s) backwards; }
+.kd-kc-stack { transform-origin: bottom; animation: kd-kc-stack .7s steps(var(--n), end) var(--d, 0s) backwards; }
+
+@keyframes kd-kc-fill { from { transform: scaleX(0); } }
+@keyframes kd-kc-rise { from { transform: translateY(105%); } }
+@keyframes kd-kc-fade { from { opacity: 0; transform: translateY(14px); } }
+@keyframes kd-kc-scale-x { from { transform: scaleX(0); } }
+@keyframes kd-kc-scale-y { from { transform: scaleY(0); } }
+@keyframes kd-kc-pop { from { opacity: 0; transform: scale(.2); } }
+@keyframes kd-kc-zoom { from { opacity: 0; transform: scale(1.6); } }
+@keyframes kd-kc-year { from { opacity: 0; letter-spacing: .3em; } }
+@keyframes kd-kc-map { from { opacity: 0; transform: scale(.9); } }
+@keyframes kd-kc-stamp { from { opacity: 0; transform: rotate(-14deg) scale(1.8); } }
+@keyframes kd-kc-drop { from { opacity: 0; transform: translateY(-24px) scale(1.04); } }
+@keyframes kd-kc-draw { from { stroke-dashoffset: 1; } }
+@keyframes kd-kc-stack { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
+
+/* ----------------------------------------------------------------------------
+   Un écran par carte : l'ordinateur. La même condition est dans le contrôleur.
+   ---------------------------------------------------------------------------- */
+@media (min-width: 1024px) and (min-aspect-ratio: 11/10) {
+    .kd-kc-stage {
+        width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        overflow-y: auto;
+        scroll-snap-type: y mandatory;
+        scrollbar-width: none;
+    }
+
+    .kd-kc-stage::-webkit-scrollbar { display: none; }
+    .kd-kc-card { scroll-snap-align: start; scroll-snap-stop: always; }
+
+    /* Deux moitiés de 342 unités, la largeur utile d'une carte de téléphone. */
+    .kd-kc-card__in {
+        --k: min(100cqw / 880, 100cqh / 560);
+        --room: 312;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-evenly;
+        gap: 4cqw;
+        padding: 0 6cqw;
+    }
+
+    .kd-kc-card__in > * { flex: none; width: calc(342 * var(--k)); margin: 0; }
+
+    .kd-kc-foot--fill { height: calc(var(--fill, 330) * var(--k)); justify-content: center; }
+    .kd-kc-card--endurance { --fill: 440; }
+    .kd-kc-card--feeling { --fill: 380; }
+    .kd-kc-card--dark-side { --fill: 420; }
+    .kd-kc-card--badges { --fill: 420; }
+    .kd-kc-card--hours .kd-kc-days { margin: 0; }
+    .kd-kc-body { height: calc(470 * var(--k)); }
+    .kd-kc-cross { width: calc(320 * var(--k)) !important; height: calc(320 * var(--k)); }
+    .kd-kc-stacks { --px: 2px; }
+
+    /* La une : KONDENC d'un seul tenant, l'année et le tampon dessous. */
+    .kd-kc-card--opening .kd-kc-card__in {
+        display: grid;
+        grid-template: auto minmax(0, 1fr) auto minmax(0, 1fr) / auto auto;
+        align-items: start;
+        gap: 3cqh 4cqw;
+        padding: 9cqh 6cqw 6cqh;
+    }
+
+    .kd-kc-card--opening .kd-kc-card__in > * { width: auto; }
+    .kd-kc-card--opening .kd-kc-card__in > :nth-child(-n + 3) { grid-column: 1 / -1; }
+    .kd-kc-title { display: flex; align-self: end; font-size: min(26cqw, 44cqh); }
+    .kd-kc-year { font-size: min(15cqw, 26cqh); -webkit-text-stroke-width: 3px; }
+    .kd-kc-card--opening .kd-kc-foot { justify-content: flex-end; align-items: flex-start; gap: 3cqw; text-align: right; }
+
+    /* Le récap garde son cadre 9:16, à presque toute la hauteur. */
+    .kd-kc-card--recap .kd-kc-card__in { justify-content: center; gap: 6cqw; }
+    .kd-kc-card__in > .kd-kc-recap { --k: calc(100cqh / 690); width: auto; height: calc(608 * var(--k)); }
+    .kd-kc-capture__text { display: block; margin-bottom: calc(18 * var(--k)) !important; font: var(--kd-weight-extrabold) calc(62 * var(--k))/.92 var(--font-display); text-transform: uppercase; }
+
+    .is-steps .kd-kc-card:not(.is-on) * { animation-play-state: paused; }
+
+    /* Les commandes restent, les cartes passent dessous. */
+    .kd-kc-control--close { position: fixed; top: 20px; right: 14px; }
+
+    .is-steps .kd-kc-dots {
+        position: fixed;
+        top: 50%;
+        right: 23px;
+        transform: translateY(-50%);
+        display: flex;
+        flex-direction: column;
+    }
+
+    .kd-kc-dots button { width: 26px; height: 22px; padding: 0; border: 0; background: none; color: var(--kc-fg); cursor: pointer; }
+    .kd-kc-dots button::before { content: ""; display: block; box-sizing: border-box; width: 9px; height: 9px; margin: auto; border: 2px solid currentColor; }
+    .kd-kc-dots button:hover::before,
+    .kd-kc-dots [aria-current]::before { background: currentColor; }
+    .kd-kc-dots button:focus-visible { outline: 2px solid var(--kc-fg); outline-offset: -1px; }
+
+    .is-steps .kd-kc-counter {
+        position: fixed;
+        left: 6vw;
+        bottom: 3vh;
+        display: block;
+        font: var(--kd-weight-semibold) 12px/1 var(--font-mono);
+        letter-spacing: .14em;
+        font-variant-numeric: tabular-nums;
+        color: var(--kc-fg);
+    }
+}
+
+/* `none` et pas une durée nulle : la fin de l'animation d'un segment fait changer
+   de carte, il ne faut pas qu'elle arrive. */
+@media (prefers-reduced-motion: reduce) {
+    .kd-kondenc * { animation: none !important; }
+}

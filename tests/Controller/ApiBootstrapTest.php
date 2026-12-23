@@ -631,7 +631,9 @@ final class ApiBootstrapTest extends WebTestCase
         $collector = $profile->getCollector('db');
         self::assertInstanceOf(DoctrineDataCollector::class, $collector);
         $queries = $collector->getQueryCount();
-        self::assertLessThan(20, $queries, sprintf('%d requêtes : un N+1 s\'est glissé dans le bootstrap.', $queries));
+        // 19 en temps normal, 21 pendant la fenêtre du KondenC (#142), qui lit la
+        // visite et le compte de l'année. Un N+1 en ajouterait une par séance.
+        self::assertLessThan(22, $queries, sprintf('%d requêtes : un N+1 s\'est glissé dans le bootstrap.', $queries));
     }
 
     // --- Utilitaires ----------------------------------------------------------

@@ -1,0 +1,169 @@
+{#
+    L'onglet « Badges » du profil (#145), lu sur `BadgeShelf`.
+
+    Attend :
+      - `shelf` : la vitrine (titres par ligue, badges gagnés, à gagner, secrets restants)
+
+    Quatre parties, dans l'ordre : les titres de chaque ligue (le tien, ceux à
+    battre avec leur détenteur, les anciens), les badges gagnés à leur plus haut
+    niveau, les badges publics à gagner (grisés, par famille), puis un cachet de
+    cire par secret à trouver. Un secret n'apparaît ici que débloqué : avant,
+    rien de lui n'est dans le HTML, seul son cachet générique se compte.
+
+    Chaque badge s'ouvre en grand (contrôleur `badge-detail`) : une seule
+    modale, remplie au clic avec le dessin de la carte et sa fiche, rangée dans
+    un `<template>` pour ne pas poser deux fois chaque dessin dans la page.
+#}
+{% import _self as badges %}
+
+{% macro card(item) %}
+    {% set id = 'badge-detail-' ~ item.badge.badgeKey %}
+    <li>
+        <button type="button" class="kd-badges__item{{ item.earned ? '' : ' is-locked' }}"
+                data-action="badge-detail#open" data-badge-detail-id-param="{{ id }}"
+                aria-haspopup="dialog">
+            <span class="kd-badges__art">{{ item.svg|raw }}</span>
+            <span class="kd-badges__name kd-fit-line" data-controller="fit-line"><span data-fit-line-target="text">{{ item.badge.name }}</span></span>
+            <span class="kd-badges__meta">{{ item.label }}</span>
+            {% if not item.earned and item.progress %}
+                <span class="kd-badges__minibar" aria-hidden="true"><span style="width: {{ (item.progress.ratio * 100)|round }}%"></span></span>
+            {% endif %}
+        </button>
+        <template id="{{ id }}">
+            <p class="kd-badge-detail__eyebrow">{{ item.badge.family.label }}{{ item.earned ? '' : ' · À gagner' }}</p>
+            <h2 class="kd-badge-detail__name kd-fit-line" data-controller="fit-line"><span data-fit-line-target="text">{{ item.badge.name }}</span></h2>
+            <p class="kd-badge-detail__desc">{{ item.badge.description }}</p>
+            {% if item.date and item.levels is empty %}
+                <p class="kd-badge-detail__date">Gagné le {{ item.date|date('d/m/Y') }}</p>
+            {% endif %}
+            {% if item.levels is not empty %}
+                <ol class="kd-badge-detail__levels">
+                    {% for level in item.levels %}
+                        <li class="{{ level.date ? 'is-won' : '' }}">
+                            <span>{{ level.label }}</span>
+                            <span>{{ level.date ? level.date|date('d/m/Y') : '—' }}</span>
+                        </li>
+                    {% endfor %}
+                </ol>
+            {% endif %}
+            {% if item.progress %}
+                <div class="kd-badge-detail__gauge">
+                    <div class="kd-badge-detail__gaugelabels">
+                        <span>{{ item.progress.current }}</span>
+                        <span>{{ item.progress.next }}</span>
+                    </div>
+                    <div class="kd-badge-detail__track"><div class="kd-badge-detail__bar" style="width: {{ (item.progress.ratio * 100)|round }}%"></div></div>
+                </div>
+            {% endif %}
+        </template>
+    </li>
+{% endmacro %}
+
+{% set earned = shelf.earned %}
+<section class="kd-badges" aria-labelledby="kd-badges-title" data-controller="badge-detail">
+    <header class="kd-badges__head">
+        <h2 id="kd-badges-title" class="kd-badges__title">Badges</h2>
+        <p class="kd-badges__count">
+            {{ earned|length }} gagné{{ earned|length > 1 ? 's' }}
+            · {{ shelf.titlesHeld }} titre{{ shelf.titlesHeld > 1 ? 's' }}
+        </p>
+        {% if app.environment == 'dev' %}
+            <a class="kd-btn kd-btn--secondary" href="{{ path('app_dev_badges') }}">Tester tous les badges</a>
+        {% endif %}
+    </header>
+
+    {% for league in shelf.leagues %}
+        <h3 class="kd-badges__eyebrow">Titres · {{ league.league.name }}</h3>
+        {% if not league.active %}
+            <p class="kd-badges__note">Les titres se disputent à partir de trois membres dans la ligue.</p>
+        {% else %}
+            <ul class="kd-badges__titles">
+                {% for title in league.titles %}
+                    {% set id = 'badge-detail-' ~ league.league.slug ~ '-' ~ title.badge.badgeKey %}
+                    <li>
+                        <button type="button" class="kd-badges__title-row{{ title.state != 'mine' ? ' is-locked' }}"
+                                data-action="badge-detail#open" data-badge-detail-id-param="{{ id }}"
+                                aria-haspopup="dialog">
+                            <span class="kd-badges__art kd-badges__art--row">{{ title.svg|raw }}</span>
+                            <span class="kd-badges__title-text">
+                                <span class="kd-badges__name kd-fit-line" data-controller="fit-line"><span data-fit-line-target="text">{{ title.badge.name }}</span></span>
+                                <span class="kd-badges__meta">
+                                    {% if title.state == 'mine' %}
+                                        Le tien · {{ title.value }}
+                                    {% elseif title.state == 'beat' %}
+                                        À battre · {{ title.value }} · {{ title.holder.displayName }}
+                                    {% else %}
+                                        Libre · {{ title.badge.description }}
+                                    {% endif %}
+                                </span>
+                            </span>
+                        </button>
+                        <template id="{{ id }}">
+                            <p class="kd-badge-detail__eyebrow">Titre · {{ league.league.name }}</p>
+                            <h2 class="kd-badge-detail__name kd-fit-line" data-controller="fit-line"><span data-fit-line-target="text">{{ title.badge.name }}</span></h2>
+                            <p class="kd-badge-detail__desc">{{ title.badge.description }}</p>
+                            <p class="kd-badge-detail__date">
+                                {% if title.state == 'mine' %}
+                                    À toi depuis le {{ title.since|date('d/m/Y') }}, avec {{ title.value }}.
+                                {% elseif title.state == 'beat' %}
+                                    Détenu par {{ title.holder.displayName }} depuis le {{ title.since|date('d/m/Y') }}, avec {{ title.value }}. Fais mieux pour le prendre.
+                                {% else %}
+                                    Personne ne le détient encore : le premier qui s'y met le prend.
+                                {% endif %}
+                            </p>
+                        </template>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        {% if league.former is not empty %}
+            <ul class="kd-badges__former">
+                {% for former in league.former %}
+                    <li>Ancien {{ former.badge.name }}, du {{ former.since|date('d/m') }} au {{ former.until|date('d/m') }} · {{ former.value }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    {% endfor %}
+
+    <h3 class="kd-badges__eyebrow">Gagnés</h3>
+    {% if earned is empty %}
+        <p class="kd-badges__note">Aucun badge pour l'instant. Ta prochaine séance compte.</p>
+    {% endif %}
+    <ul class="kd-badges__grid">
+        {% for item in earned %}
+            {{ badges.card(item) }}
+        {% endfor %}
+        {% if shelf.secretsLeft > 0 %}
+            {% for seal in shelf.seals %}
+                <li class="kd-badges__secret">
+                    <span class="kd-badges__art">{{ seal|raw }}</span>
+                    <span class="kd-badges__name">???</span>
+                    <span class="kd-badges__meta">À découvrir</span>
+                </li>
+            {% endfor %}
+        {% endif %}
+    </ul>
+
+    {% for family, items in shelf.locked %}
+        <h3 class="kd-badges__eyebrow">À gagner · {{ family }}</h3>
+        <ul class="kd-badges__grid">
+            {% for item in items %}
+                {{ badges.card(item) }}
+            {% endfor %}
+        </ul>
+    {% endfor %}
+
+    <dialog class="kd-modal kd-badge-detail" data-badge-detail-target="dialog"
+            data-action="click->badge-detail#backdrop" aria-label="Détail du badge">
+        <div class="kd-modal__card">
+            <div class="kd-modal__head">
+                <button type="button" class="kd-modal__close" data-action="badge-detail#close" aria-label="Fermer">
+                    {{ ux_icon('lucide:x') }}
+                </button>
+            </div>
+            <div class="kd-badge-detail__art" data-badge-detail-target="art"></div>
+            <div class="kd-badge-detail__body" data-badge-detail-target="body"></div>
+        </div>
+    </dialog>
+</section>

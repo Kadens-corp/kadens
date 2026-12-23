@@ -1,0 +1,13 @@
+{
+    "_comment": "Faux badge secret des tests : les vrais secrets ne vont jamais dans le dépôt.",
+    "badges": [
+        {
+            "key": "test-secret",
+            "family": "event",
+            "rule": "moment",
+            "name": "Badge secret de test",
+            "description": "Séance le 21 juin",
+            "params": {"date": "06-21"}
+        }
+    ]
+}

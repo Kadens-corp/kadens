@@ -252,12 +252,7 @@ class LoggedSetRepository extends ServiceEntityRepository
                 's.id AS scheduledWorkoutId',
                 's.scheduledDate AS date',
                 'MAX(CASE WHEN ls.weightKg > 0 THEN ls.weightKg ELSE 0 END) AS topWeight',
-                sprintf(
-                    'MAX(CASE WHEN ls.weightKg > 0 AND ls.reps = 1 THEN ls.weightKg'
-                    .' WHEN ls.weightKg > 0 AND ls.reps > 1 AND ls.reps <= %d THEN ls.weightKg * (30 + ls.reps) / 30'
-                    .' ELSE 0 END) AS e1rm',
-                    self::E1RM_MAX_REPS,
-                ),
+                self::bestE1rm('ls').' AS e1rm',
                 sprintf('MAX(CASE WHEN %s THEN COALESCE(ls.reps, 0) ELSE 0 END) AS unloadedReps', self::unloaded('ls')),
                 'MAX(COALESCE(ls.durationSeconds, 0)) AS duration',
             )
@@ -485,6 +480,62 @@ class LoggedSetRepository extends ServiceEntityRepository
             'exerciseId' => null !== $row['exerciseId'] ? (int) $row['exerciseId'] : null,
             'workingSets' => (int) $row['workingSets'],
         ], $qb->getQuery()->getArrayResult()));
+    }
+
+    /**
+     * Chaque exercice à chacune de ses séances, sur une fenêtre : la matière du
+     * KondenC (#142), qui en tire l'exercice le plus fait, sa pile de disques par
+     * séance, le plus gros progrès et les traits de profil.
+     *
+     * Une ligne par (séance, exercice), aucune entité hydratée. `heavySets` compte
+     * les séries chargées à `$heavyReps` répétitions ou moins, `loadedSets` toutes
+     * les séries chargées ; `e1rm` a la définition des courbes de progression.
+     *
+     * Un exercice supprimé (FK en SET NULL) garde sa ligne, sous un `exerciseId`
+     * null : son volume compte, il ne peut juste plus être nommé.
+     *
+     * Périmètre : celui de `workingSetWindow()`.
+     *
+     * @return list<array{scheduledId: int, date: \DateTimeImmutable, exerciseId: int|null, workingSets: int, reps: int, tonnageKg: float, loadedSets: int, heavySets: int, e1rm: float}> de la plus ancienne à la plus récente
+     */
+    public function exerciseSessionsForOwner(User $owner, ?\DateTimeImmutable $start, ?\DateTimeImmutable $end, int $heavyReps): array
+    {
+        $rows = $this->workingSetWindow($owner, $start, $end)
+            ->select(
+                's.id AS scheduledId',
+                's.scheduledDate AS date',
+                'IDENTITY(le.exercise) AS exerciseId',
+                'COUNT(ls.id) AS workingSets',
+                'SUM(COALESCE(ls.reps, 0)) AS reps',
+                'SUM(CASE WHEN ls.reps IS NOT NULL AND ls.weightKg IS NOT NULL THEN ls.reps * ls.weightKg ELSE 0 END) AS tonnage',
+                'SUM(CASE WHEN ls.weightKg > 0 AND ls.reps > 0 THEN 1 ELSE 0 END) AS loadedSets',
+                'SUM(CASE WHEN ls.weightKg > 0 AND ls.reps > 0 AND ls.reps <= :heavyReps THEN 1 ELSE 0 END) AS heavySets',
+                self::bestE1rm('ls').' AS e1rm',
+            )
+            ->setParameter('heavyReps', $heavyReps)
+            ->groupBy('s.id')
+            ->addGroupBy('s.scheduledDate')
+            ->addGroupBy('exerciseId')
+            ->orderBy('s.scheduledDate', 'ASC')
+            ->addOrderBy('s.id', 'ASC')
+            ->getQuery()
+            ->getArrayResult();
+
+        return array_values(array_map(static function (array $row): array {
+            $date = $row['date'];
+
+            return [
+                'scheduledId' => (int) $row['scheduledId'],
+                'date' => $date instanceof \DateTimeImmutable ? $date : new \DateTimeImmutable((string) $date),
+                'exerciseId' => null !== $row['exerciseId'] ? (int) $row['exerciseId'] : null,
+                'workingSets' => (int) $row['workingSets'],
+                'reps' => (int) $row['reps'],
+                'tonnageKg' => (float) $row['tonnage'],
+                'loadedSets' => (int) $row['loadedSets'],
+                'heavySets' => (int) $row['heavySets'],
+                'e1rm' => (float) $row['e1rm'],
+            ];
+        }, $rows));
     }
 
     /**
@@ -717,6 +768,22 @@ class LoggedSetRepository extends ServiceEntityRepository
     private static function unloaded(string $alias): string
     {
         return sprintf('(%1$s.weightKg IS NULL OR %1$s.weightKg = 0)', $alias);
+    }
+
+    /**
+     * Le meilleur 1RM estimé d'un groupe de séries (Epley), 0 quand aucune ne
+     * s'y prête. Écrit une fois : une courbe et un progrès annoncé ne doivent pas
+     * estimer différemment.
+     */
+    private static function bestE1rm(string $alias): string
+    {
+        return sprintf(
+            'MAX(CASE WHEN %1$s.weightKg > 0 AND %1$s.reps = 1 THEN %1$s.weightKg'
+            .' WHEN %1$s.weightKg > 0 AND %1$s.reps > 1 AND %1$s.reps <= %2$d THEN %1$s.weightKg * (30 + %1$s.reps) / 30'
+            .' ELSE 0 END)',
+            $alias,
+            self::E1RM_MAX_REPS,
+        );
     }
 
     /**

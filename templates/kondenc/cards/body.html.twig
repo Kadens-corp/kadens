@@ -1,0 +1,8 @@
+{% import 'kondenc/_macros.html.twig' as kc %}
+<div class="kd-kc-body kd-kc-map-in" style="--d: .2s">
+    {{ include('components/_body_map.html.twig', {plates: visuals.plates, levels: data.levels, height: 440}, with_context = false) }}
+</div>
+<div class="kd-kc-foot">
+    {{ kc.name(data.most.area.label, 60, 0.9) }}
+    <p class="kd-kc-baseline">{{ kc.big(data.most.percent|round ~ ' %', 120, 1.4, 'kd-kc-accent') }} <span class="kd-kc-lead kd-kc-muted kd-kc-fade" style="--d: 1.8s">de tes<br>séries</span></p>
+</div>

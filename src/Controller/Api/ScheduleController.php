@@ -11,6 +11,9 @@ use App\Http\ApiProblem;
 use App\Http\ScheduledWorkoutInput;
 use App\Repository\ScheduledWorkoutRepository;
 use App\Security\Voter\ScheduledWorkoutVoter;
+use App\Service\Badge\BadgePayload;
+use App\Service\Badge\BadgeRefresh;
+use App\Service\Badge\BadgeTriggers;
 use App\Service\LogIngestor;
 use App\Service\ScheduledWorkoutPayload;
 use Doctrine\ORM\EntityManagerInterface;
@@ -92,12 +95,19 @@ final class ScheduleController extends AbstractController
      * existe : on ne teste un voter que sur un sujet. Une séance **inconnue** est
      * donc créée pour le porteur du jeton, sans autre question ; une séance
      * connue exige `LOG`.
+     *
+     * La réponse porte en plus `badges` (#145) : les badges et titres que ce
+     * `PUT` vient de faire gagner, vide le plus souvent. C'est la seule réponse
+     * qui l'a : le `GET` dit l'état d'une séance, pas un événement.
      */
     #[Route('/api/schedule/{uuid}', name: 'api_schedule_put', methods: ['PUT'], requirements: ['uuid' => Requirement::UUID])]
     public function put(
         Uuid $uuid,
         #[MapRequestPayload] ScheduledWorkoutInput $input,
         LogIngestor $ingestor,
+        BadgeRefresh $badges,
+        BadgeTriggers $triggers,
+        BadgePayload $badgePayload,
     ): JsonResponse {
         /** @var User $user */
         $user = $this->getUser();
@@ -110,8 +120,13 @@ final class ScheduleController extends AbstractController
 
         $scheduled = $ingestor->upsert($user, $uuid, $input, $existing);
 
+        // #145 — le serveur décide des badges, ici et maintenant : la réponse
+        // porte ce que la séance vient de faire gagner, l'app joue l'animation.
+        $report = $badges->refresh([$user]);
+        $triggers->forget($user);
+
         return ApiJson::response(
-            $this->payload->build($scheduled),
+            $this->payload->build($scheduled) + ['badges' => $badgePayload->unlocked($user, $report['newAwards'], $report['newReigns'])],
             null === $existing ? Response::HTTP_CREATED : Response::HTTP_OK,
         );
     }

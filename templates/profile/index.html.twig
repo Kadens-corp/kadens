@@ -22,6 +22,8 @@
 
         {% if tab.value == 'overview' %}
             {{ include('profile/_overview.html.twig', {stats: stats, hrZones: hrZones, athlete: u, own: true}) }}
+        {% elseif tab.value == 'badges' %}
+            {{ include('profile/_badges.html.twig', {shelf: badges, athlete: u}) }}
         {% elseif tab.value == 'sheet' %}
             {{ include('profile/_sheet.html.twig', {stats: stats, own: true}) }}
         {% else %}

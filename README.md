@@ -1,8 +1,8 @@
 # Kadens
 
-Webapp de **planification** d'entraînements sportifs (muscu, course/trail, vélo, natation, mobilité). Pas de tracking cardio — Strava couvre déjà ce besoin ; le réalisé de la muscu, lui, se logue série par série (cf. `ROADMAP.md` §1.5). L'objectif est l'amont : bâtir une bibliothèque d'exercices, composer des séances, construire des plans multi-semaines réutilisables, les poser sur un calendrier, et comparer prévu vs réalisé.
+Webapp de **planification** d'entraînements sportifs (muscu, course/trail, vélo, natation, mobilité). Pas de tracking cardio — Strava couvre déjà ce besoin ; le réalisé de la muscu, lui, se logue série par série. L'objectif est l'amont : bâtir une bibliothèque d'exercices, composer des séances, construire des plans multi-semaines réutilisables, les poser sur un calendrier, et comparer prévu vs réalisé.
 
-Le détail complet des décisions d'architecture, du modèle de données et des phases de développement vit dans [`ROADMAP.md`](./ROADMAP.md) — c'est la référence à jour, ce README ne fait qu'orienter.
+Les décisions d'architecture et les règles du projet vivent dans [`CLAUDE.md`](./CLAUDE.md), le détail par fonctionnalité dans [`docs/`](./docs) — ce README ne fait qu'orienter.
 
 ## Stack
 
@@ -15,7 +15,7 @@ Le détail complet des décisions d'architecture, du modèle de données et des 
 
 ## État du projet
 
-Le socle Symfony est en place (Docker, MariaDB, CI/CD). Le développement fonctionnel suit les phases décrites dans [`ROADMAP.md`](./ROADMAP.md), en commençant par la bibliothèque d'exercices.
+Toutes les phases prévues sont livrées, y compris le suivi de séance en direct (app Android, dépôt `kadens-mobile`).
 
 ## Prérequis
 

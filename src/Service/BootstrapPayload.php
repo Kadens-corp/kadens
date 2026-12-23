@@ -12,6 +12,9 @@ use App\Repository\DeletedEntityRepository;
 use App\Repository\ExerciseRepository;
 use App\Repository\ExerciseSetupRepository;
 use App\Repository\ScheduledWorkoutRepository;
+use App\Service\Kondenc\KondencInvite;
+use App\Service\Kondenc\KondencWindow;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * L'hydratation complète de la base locale du téléphone, en **une** réponse
@@ -71,8 +74,9 @@ use App\Repository\ScheduledWorkoutRepository;
  * @phpstan-import-type ApiExerciseSetup from ExerciseSetupPayload
  *
  * @phpstan-type ApiCustomMessage array{id: int, body: string, mediaUrl: string|null, startsOn: string, endsOn: string}
+ * @phpstan-type ApiKondenc array{year: int, ongoing: bool, beta: bool, until: string, url: string}
  * @phpstan-type ApiExercise array{id: int|null, name: string|null, nameEn: string|null, description: string|null, activity: string|null, targetAreas: list<string>, mediaUrl: string|null, images: list<string>, global: bool, updatedAt: string|null}
- * @phpstan-type ApiBootstrap array{serverTime: string, since: string|null, exerciseLanguage: string, activityColors: array<string, string>, window: array{from: string, to: string}, exercises: list<ApiExercise>, schedule: list<ApiScheduledWorkout>, history: list<ApiHistoryEntry>, setups: list<ApiExerciseSetup>, messages: list<ApiCustomMessage>, deleted: array{exercises: list<int>, schedule: list<string>}}
+ * @phpstan-type ApiBootstrap array{serverTime: string, since: string|null, exerciseLanguage: string, activityColors: array<string, string>, window: array{from: string, to: string}, exercises: list<ApiExercise>, schedule: list<ApiScheduledWorkout>, history: list<ApiHistoryEntry>, setups: list<ApiExerciseSetup>, messages: list<ApiCustomMessage>, kondenc: ApiKondenc|null, deleted: array{exercises: list<int>, schedule: list<string>}}
  */
 final class BootstrapPayload
 {
@@ -92,6 +96,8 @@ final class BootstrapPayload
         private readonly CustomMessageInbox $inbox,
         private readonly ExerciseImageUrls $imageUrls,
         private readonly ActivityPalette $palette,
+        private readonly KondencInvite $kondenc,
+        private readonly UrlGeneratorInterface $urls,
     ) {
     }
 
@@ -136,9 +142,8 @@ final class BootstrapPayload
             // le téléphone la persiste au même moment que les `nameEn` qu'elle
             // gouverne, et un client qui pull sans jamais appeler `/api/me`
             // afficherait sinon la langue d'origine sans savoir qu'il le fait.
-            // Le libellé, lui, reste résolu **côté client** (§8 de
-            // `docs/feature-exercise-naming.md`) : le nom qui voyage est celui
-            // de la bibliothèque, pas celui d'une préférence figée au pull.
+            // Le libellé, lui, reste résolu **côté client** : le nom
+            // qui voyage est celui de la bibliothèque, pas celui d'une préférence figée au pull.
             'exerciseLanguage' => $user->getExerciseLanguage()->value,
             // La palette d'activités de ce lecteur, COMPLÈTE (le défaut surchargé
             // par ses choix de `/profile/settings`), filtrée comme sur le site :
@@ -158,7 +163,26 @@ final class BootstrapPayload
             // retiré disparaît de la liste, et le client remplace la sienne.
             // `title` ne part pas, c'est un libellé du back-office.
             'messages' => array_map($this->messagePayload(...), $this->inbox->upcomingFor($user, $today)),
+            // L'annonce du KondenC (#142), ou `null` : même règle que la bannière
+            // du site. Le téléphone n'a que ça, la page se lit sur le web.
+            'kondenc' => $this->kondencPayload($user),
             'deleted' => $this->deletedPayloads($user, $owners, $since),
+        ];
+    }
+
+    /**
+     * @return ApiKondenc|null
+     */
+    private function kondencPayload(User $user): ?array
+    {
+        $edition = $this->kondenc->for($user);
+
+        return null === $edition ? null : [
+            'year' => $edition->year,
+            'ongoing' => $edition->ongoing,
+            'beta' => $edition->beta,
+            'until' => KondencWindow::closesOn($edition)->format('Y-m-d'),
+            'url' => $this->urls->generate('app_kondenc', [], UrlGeneratorInterface::ABSOLUTE_URL),
         ];
     }
 

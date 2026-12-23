@@ -126,6 +126,7 @@ final class TrainingStats
         // par l'historique — la fenêtre « depuis le début » ne coûte pas plus
         // qu'un mois.
         $lifted = $this->liftedExercises($gymByExercise);
+        $setsByArea = $this->setsByArea($gymByExercise, $lifted);
 
         return [
             'period' => $period,
@@ -137,7 +138,10 @@ final class TrainingStats
                 'cycling' => $this->endurance($prescribed['endurance']['cycling']),
                 'swimming' => $this->endurance($prescribed['endurance']['swimming']),
             ],
-            'regions' => $this->regionShares($gymByExercise, $lifted),
+            'regions' => $this->regions->shares($setsByArea),
+            // La même ventilation avant repli : les 17 zones, pour la silhouette
+            // et le KondenC (#142).
+            'setsByArea' => $setsByArea,
             'records' => $this->records($user, $period, $gymByExercise, $lifted),
             'progression' => $this->progression($gymByDate, $period),
             'plans' => $this->planAdherence($user, $period),
@@ -601,19 +605,15 @@ final class TrainingStats
      * @param list<array{exerciseId: int|null, name: string, workingSets: int, tonnageKg: float, topWeightKg: float|null, sessions: int}> $byExercise
      * @param array<int, Exercise>                                                                                                        $lifted
      *
-     * @return list<RegionShare>
+     * @return array<string, int> séries attribuées, indexées par valeur de TargetArea
      */
-    private function regionShares(array $byExercise, array $lifted): array
+    private function setsByArea(array $byExercise, array $lifted): array
     {
         $setsByExercise = [];
         foreach ($byExercise as $row) {
             if (null !== $row['exerciseId']) {
                 $setsByExercise[$row['exerciseId']] = ($setsByExercise[$row['exerciseId']] ?? 0) + $row['workingSets'];
             }
-        }
-
-        if ([] === $setsByExercise) {
-            return [];
         }
 
         $setsByArea = [];
@@ -623,7 +623,7 @@ final class TrainingStats
             }
         }
 
-        return $this->regions->shares($setsByArea);
+        return $setsByArea;
     }
 
     /**

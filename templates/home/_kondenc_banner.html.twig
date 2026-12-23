@@ -1,0 +1,7 @@
+{# L'annonce du KondenC (#142). Attend `edition` : `KondencInvite` décide de qui la voit. #}
+<a href="{{ path('app_kondenc') }}" class="kd-kondencbanner">
+    <span class="kd-kondencbanner__title">KONDENC <span>{{ edition.year }}</span></span>
+    <span class="kd-kondencbanner__text">{{ edition.ongoing ? 'Ton année, condensée.' : 'Ton année est complète.' }}</span>
+    {% if edition.beta %}<span class="kd-kondencbanner__beta">Bêta</span>{% endif %}
+    {{ ux_icon('lucide:arrow-right') }}
+</a>

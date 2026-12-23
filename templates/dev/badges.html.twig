@@ -1,0 +1,50 @@
+{% extends 'base.html.twig' %}
+
+{# La page de test des badges (#145), en développement seulement : la grille de
+   tout le catalogue, et la lecture par le vrai écran de déblocage. Un badge
+   touché lance la suite depuis lui. Pendant la lecture, la grille n'est pas
+   rendue : elle est recouverte, et chaque dessin pèserait deux fois. #}
+
+{% block title %}Test des badges — Kadens{% endblock %}
+
+{% block body %}
+    {% set state = {family: filter}|merge(still ? {still: 1} : {}) %}
+    <section class="kd-badges">
+        <header class="kd-badges__head">
+            <h1 class="kd-badges__title">Test des badges</h1>
+            <p class="kd-badges__count">{{ items|length }} déblocages · dev</p>
+        </header>
+
+        {% if from is not null %}
+            {{ include('components/_badge_unlock.html.twig', {
+                celebrations: items|slice(from),
+                preview: {url: path('app_dev_badges'), params: state, from: from, total: items|length, still: still},
+            }, with_context = false) }}
+        {% else %}
+            <nav class="kd-badges__filters" aria-label="Familles">
+                {% for key, label in filters %}
+                    <a href="{{ path('app_dev_badges', state|merge({family: key})) }}"
+                       class="kd-btn {{ key == filter ? 'kd-btn--primary' : 'kd-btn--secondary' }}"
+                       {{ key == filter ? 'aria-current="page"' }}>{{ label }}</a>
+                {% endfor %}
+            </nav>
+            <div class="kd-badges__filters">
+                <a class="kd-btn kd-btn--primary" href="{{ path('app_dev_badges', state|merge({from: 0})) }}">Tout jouer ({{ items|length }})</a>
+                <a class="kd-btn kd-btn--secondary"
+                   href="{{ path('app_dev_badges', {family: filter}|merge(still ? {} : {still: 1})) }}">Animation : {{ still ? 'non' : 'oui' }}</a>
+            </div>
+
+            <ul class="kd-badges__grid">
+                {% for item in items %}
+                    <li>
+                        <a class="kd-badges__item" href="{{ path('app_dev_badges', state|merge({from: loop.index0})) }}">
+                            <span class="kd-badges__art">{{ item.svg|raw }}</span>
+                            <span class="kd-badges__name kd-fit-line" data-controller="fit-line"><span data-fit-line-target="text">{{ item.name }}</span></span>
+                            <span class="kd-badges__meta">{{ item.svg is null ? 'Dessin manquant' : item.level ?? item.description }}</span>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </section>
+{% endblock %}

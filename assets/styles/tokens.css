@@ -222,6 +222,20 @@
   --kd-tracking-eyebrow-lg: .1em;
   --kd-tracking-eyebrow-xl: .16em;
 
+  /* Badges (#145) : leurs couleurs à eux, métaux et nuit de la scène de
+     déblocage. Exception assumée à la règle du rouge unique : elles ne servent
+     qu'aux badges et à leur écran, le reste de l'interface ne change pas. Les
+     dessins portent leurs propres couleurs, ces valeurs ne servent qu'autour. */
+  --kd-badge-night:      #0e0e0e; /* fond de la scène de déblocage */
+  --kd-badge-cream:      #f3ebdd; /* texte crème sur la nuit */
+  --kd-badge-gold:       #e3bc45; /* or des rayons, des filets et des libellés */
+  --kd-badge-gold-light: #f6dc80; /* lueur, éclats */
+  --kd-badge-gold-deep:  #d8aa2b; /* éclats */
+  --kd-badge-ribbon:     #c8281e; /* ruban du nom */
+  --kd-badge-ribbon-fold:#8e1a13; /* replis du ruban */
+  --kd-badge-flash:      #fff6d8; /* flash de l'impact */
+  --kd-badge-muted:      #9a9a9a; /* titre « à battre », en pointillés gris */
+
   /* ------------------------------------------------------------------------
      1 bis. PRIMITIVES NUIT — le second papier, pour le mobile
 
@@ -358,6 +372,17 @@
   /* Voile sous un calque (modale, feuille) : une seule valeur, pour que deux
      surfaces flottantes n'assombrissent pas la page différemment. */
   --color-scrim:           color-mix(in srgb, var(--kd-ink-900) 42%, transparent);
+
+  /* Badges (#145) : identiques de jour comme de nuit, la scène est toujours noire. */
+  --color-badge-night:       var(--kd-badge-night);
+  --color-badge-cream:       var(--kd-badge-cream);
+  --color-badge-gold:        var(--kd-badge-gold);
+  --color-badge-gold-light:  var(--kd-badge-gold-light);
+  --color-badge-gold-deep:   var(--kd-badge-gold-deep);
+  --color-badge-ribbon:      var(--kd-badge-ribbon);
+  --color-badge-ribbon-fold: var(--kd-badge-ribbon-fold);
+  --color-badge-flash:       var(--kd-badge-flash);
+  --color-badge-muted:       var(--kd-badge-muted);
 
   /* Aplat encre — hero, en-tête de tableau, ligne mise en avant */
   --color-surface-ink:       var(--kd-ink-surface);
@@ -510,6 +535,17 @@
   --color-fill:            var(--kd-night-paper-150);
   --color-track:           var(--kd-night-paper-200);
   --color-scrim:           var(--kd-night-scrim);
+
+  /* Badges (#145) : identiques de jour comme de nuit, la scène est toujours noire. */
+  --color-badge-night:       var(--kd-badge-night);
+  --color-badge-cream:       var(--kd-badge-cream);
+  --color-badge-gold:        var(--kd-badge-gold);
+  --color-badge-gold-light:  var(--kd-badge-gold-light);
+  --color-badge-gold-deep:   var(--kd-badge-gold-deep);
+  --color-badge-ribbon:      var(--kd-badge-ribbon);
+  --color-badge-ribbon-fold: var(--kd-badge-ribbon-fold);
+  --color-badge-flash:       var(--kd-badge-flash);
+  --color-badge-muted:       var(--kd-badge-muted);
 
   /* Aplat encre — retourné en entier */
   --color-surface-ink:       var(--kd-night-ink-surface);

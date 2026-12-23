@@ -87,7 +87,7 @@ jobs:
     name: Tests
     runs-on: ubuntu-latest
     # Même version de SGBD qu'en dev et en prod (MariaDB 10.4) pour éviter tout
-    # écart de SQL généré (cf. ROADMAP §1.2).
+    # écart de SQL généré.
     services:
       mariadb:
         image: mariadb:10.4
@@ -206,6 +206,9 @@ jobs:
             -e "ssh -i ~/.ssh/id_deploy -p $SSH_PORT" \
             release/ "$SSH_USER@$SSH_HOST:$APP_DIR/"
 
+      # #145 — le catalogue des badges suit le dépôt à chaque déploiement
+      # (data/badges), et relit au passage les secrets déposés sous var/badges,
+      # que le rsync ne touche pas.
       - name: Cache prod et migrations
         run: |
           ssh -i ~/.ssh/id_deploy -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
@@ -213,4 +216,5 @@ jobs:
              export APP_ENV=prod APP_DEBUG=0; \
              $REMOTE_PHP bin/console cache:clear --no-interaction; \
              $REMOTE_PHP bin/console cache:warmup --no-interaction; \
-             $REMOTE_PHP bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration"
+             $REMOTE_PHP bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration; \
+             $REMOTE_PHP bin/console app:badges:import --no-interaction"

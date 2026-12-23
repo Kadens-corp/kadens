@@ -26,7 +26,7 @@ use Symfony\Component\Uid\Uuid;
  *
  * Chaque séance importée est créée avec `workout = null` et son titre en
  * snapshot : c'est exactement ce que le modèle appelle une séance libre
- * (`getDisplayTitle()` sait déjà le lire, `docs/feature-live-tracking.md` §KL-33).
+ * (`getDisplayTitle()` sait déjà le lire).
  *
  * Le choix est structurant et il vaut mieux le poser une fois. On pourrait
  * fabriquer un `Workout` prescrit par séance, en recopiant le réalisé dedans.

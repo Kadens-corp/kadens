@@ -154,7 +154,7 @@ class ScheduledWorkout
     public function __construct(?Uuid $uuid = null)
     {
         // Créée côté web : on pose l'identifiant nous-mêmes. Créée par le mobile :
-        // il fournit le sien, c'est lui la source (cf. feature-live-tracking §2.3).
+        // il fournit le sien, c'est lui la source.
         $this->uuid = $uuid ?? Uuid::v7();
         $this->loggedExercises = new ArrayCollection();
     }

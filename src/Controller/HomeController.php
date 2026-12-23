@@ -10,6 +10,7 @@ use App\Repository\PlanTemplateRepository;
 use App\Repository\ScheduledWorkoutRepository;
 use App\Repository\WorkoutRepository;
 use App\Service\CoachContributions;
+use App\Service\Kondenc\KondencInvite;
 use App\Service\LastSevenDays;
 use App\Service\StatsPeriod;
 use App\Service\TrainingStats;
@@ -53,6 +54,7 @@ final class HomeController extends AbstractController
         PlanTemplateRepository $planRepository,
         CoachContributions $coachContributions,
         LastSevenDays $lastSevenDays,
+        KondencInvite $kondenc,
     ): Response {
         $user = $this->getUser();
         if (!$user instanceof User) {
@@ -88,6 +90,7 @@ final class HomeController extends AbstractController
             'coachAdded' => $coachContributions->recentFor($user),
             'nextSessions' => $scheduledRepository->findNextPlannedDay($user, $today),
             'onboarding' => $onboarding,
+            'kondenc' => $kondenc->for($user),
         ]);
     }
 

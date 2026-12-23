@@ -1,0 +1,1039 @@
+{
+    "_comment": "Badges publics de Kadens (#145). Les secrets n'ont rien à faire ici : ils vivent dans var/badges/ en prod. Synchronisé par app:badges:import, apparié sur la clé, qui ne change plus une fois posée. Paramètres de chaque type de règle : docs/feature-badges.md.",
+    "badges": [
+        {
+            "key": "squatteur",
+            "family": "title",
+            "rule": "title",
+            "name": "Squatteur",
+            "description": "Le squat le plus lourd",
+            "params": {
+                "metric": "set_load",
+                "refKeys": [
+                    "barbell-squat"
+                ]
+            },
+            "unit": "kg",
+            "position": 10
+        },
+        {
+            "key": "tracteur",
+            "family": "title",
+            "rule": "title",
+            "name": "Tracteur",
+            "description": "Le soulevé de terre le plus lourd",
+            "params": {
+                "metric": "set_load",
+                "refKeys": [
+                    "souleve-de-terre-traditionnel"
+                ]
+            },
+            "unit": "kg",
+            "position": 20
+        },
+        {
+            "key": "pousseur",
+            "family": "title",
+            "rule": "title",
+            "name": "Pousseur",
+            "description": "Le développé couché le plus lourd",
+            "params": {
+                "metric": "set_load",
+                "refKeys": [
+                    "developpe-couche"
+                ]
+            },
+            "unit": "kg",
+            "position": 30
+        },
+        {
+            "key": "general",
+            "family": "title",
+            "rule": "title",
+            "name": "Général",
+            "description": "Le développé militaire le plus lourd",
+            "params": {
+                "metric": "set_load",
+                "refKeys": [
+                    "developpe-militaire"
+                ]
+            },
+            "unit": "kg",
+            "position": 40
+        },
+        {
+            "key": "popeye",
+            "family": "title",
+            "rule": "title",
+            "name": "Popeye",
+            "description": "Le curl biceps le plus lourd",
+            "params": {
+                "metric": "set_load",
+                "refKeys": [
+                    "curl-biceps-barre-droit-ez"
+                ]
+            },
+            "unit": "kg",
+            "position": 50
+        },
+        {
+            "key": "monkey-man",
+            "family": "title",
+            "rule": "title",
+            "name": "Monkey Man",
+            "description": "Le plus de tractions d'affilée",
+            "params": {
+                "metric": "set_reps",
+                "refKeys": [
+                    "traction",
+                    "traction-en-pronation-prise-large",
+                    "traction-en-pronation-prise-large-lestee"
+                ]
+            },
+            "unit": "reps",
+            "position": 60
+        },
+        {
+            "key": "piston",
+            "family": "title",
+            "rule": "title",
+            "name": "Piston",
+            "description": "Le plus de pompes d'affilée",
+            "params": {
+                "metric": "set_reps",
+                "refKeys": [
+                    "pompe"
+                ]
+            },
+            "unit": "reps",
+            "position": 70
+        },
+        {
+            "key": "statue",
+            "family": "title",
+            "rule": "title",
+            "name": "Statue",
+            "description": "Le gainage le plus long",
+            "params": {
+                "metric": "set_hold",
+                "refKeys": [
+                    "gainage-planche"
+                ]
+            },
+            "unit": "s",
+            "position": 80
+        },
+        {
+            "key": "indecision",
+            "family": "title",
+            "rule": "title",
+            "name": "Indécision",
+            "description": "Le plus d'exos en une séance",
+            "params": {
+                "metric": "session_exercises"
+            },
+            "unit": "exos",
+            "position": 90
+        },
+        {
+            "key": "bulldozer",
+            "family": "title",
+            "rule": "title",
+            "name": "Bulldozer",
+            "description": "La séance la plus lourde",
+            "params": {
+                "metric": "session_tonnage"
+            },
+            "unit": "kg",
+            "position": 100
+        },
+        {
+            "key": "increvable",
+            "family": "title",
+            "rule": "title",
+            "name": "Increvable",
+            "description": "La plus longue séance",
+            "params": {
+                "metric": "session_live_time"
+            },
+            "unit": "s",
+            "position": 110
+        },
+        {
+            "key": "abonne-du-mois",
+            "family": "title",
+            "rule": "title",
+            "name": "Abonné du mois",
+            "description": "Le plus de séances ce mois-ci",
+            "params": {
+                "metric": "month_sessions"
+            },
+            "unit": "séances",
+            "position": 120
+        },
+        {
+            "key": "grand-fond",
+            "family": "title",
+            "rule": "title",
+            "name": "Grand fond",
+            "description": "La plus longue sortie",
+            "params": {
+                "metric": "activity_distance"
+            },
+            "unit": "km",
+            "unitScale": 1000,
+            "position": 130
+        },
+        {
+            "key": "chamois",
+            "family": "title",
+            "rule": "title",
+            "name": "Chamois",
+            "description": "Le plus gros D+ en une sortie",
+            "params": {
+                "metric": "activity_elevation"
+            },
+            "unit": "m D+",
+            "position": 140
+        },
+        {
+            "key": "assidu",
+            "family": "tier",
+            "rule": "measure",
+            "name": "Assidu",
+            "description": "Séances",
+            "params": {
+                "measure": "sessions"
+            },
+            "tiers": [
+                25,
+                50,
+                100,
+                250
+            ],
+            "unit": "séances",
+            "position": 10
+        },
+        {
+            "key": "tractions",
+            "family": "tier",
+            "rule": "measure",
+            "name": "Tractions",
+            "description": "Tractions",
+            "params": {
+                "measure": "reps",
+                "refKeys": [
+                    "traction",
+                    "traction-en-pronation-prise-large",
+                    "traction-en-pronation-prise-large-lestee"
+                ]
+            },
+            "tiers": [
+                100,
+                500,
+                1000,
+                2500
+            ],
+            "unit": "tractions",
+            "position": 20
+        },
+        {
+            "key": "costaud",
+            "family": "tier",
+            "rule": "measure",
+            "name": "Costaud",
+            "description": "Tonnage",
+            "params": {
+                "measure": "tonnage"
+            },
+            "tiers": [
+                5000,
+                25000,
+                50000,
+                100000
+            ],
+            "unit": "t",
+            "unitScale": 1000,
+            "position": 30
+        },
+        {
+            "key": "bornes",
+            "family": "tier",
+            "rule": "measure",
+            "name": "Bornes",
+            "description": "Course à pied",
+            "params": {
+                "measure": "distance",
+                "activities": [
+                    "running"
+                ]
+            },
+            "tiers": [
+                100000,
+                500000,
+                1000000,
+                2500000
+            ],
+            "unit": "km",
+            "unitScale": 1000,
+            "position": 40
+        },
+        {
+            "key": "grimpeur",
+            "family": "tier",
+            "rule": "measure",
+            "name": "Grimpeur",
+            "description": "Dénivelé",
+            "params": {
+                "measure": "elevation"
+            },
+            "tiers": [
+                1000,
+                4806,
+                8849,
+                20000
+            ],
+            "unit": "m D+",
+            "position": 50
+        },
+        {
+            "key": "sans-relache",
+            "family": "tier",
+            "rule": "peak",
+            "name": "Sans relâche",
+            "description": "Semaines d'affilée",
+            "params": {
+                "measure": "week_streak"
+            },
+            "tiers": [
+                12,
+                24,
+                48,
+                96
+            ],
+            "unit": "semaines",
+            "position": 60
+        },
+        {
+            "key": "pompiste",
+            "family": "tier",
+            "rule": "measure",
+            "name": "Pompiste",
+            "description": "Pompes",
+            "params": {
+                "measure": "reps",
+                "refKeys": [
+                    "pompe"
+                ]
+            },
+            "tiers": [
+                100,
+                500,
+                1000,
+                5000
+            ],
+            "unit": "pompes",
+            "position": 70
+        },
+        {
+            "key": "heures-de-vol",
+            "family": "tier",
+            "rule": "measure",
+            "name": "Heures de vol",
+            "description": "Temps de séance",
+            "params": {
+                "measure": "live_time"
+            },
+            "tiers": [
+                36000,
+                180000,
+                360000,
+                900000
+            ],
+            "unit": "h",
+            "unitScale": 3600,
+            "position": 80
+        },
+        {
+            "key": "nageur",
+            "family": "tier",
+            "rule": "measure",
+            "name": "Nageur",
+            "description": "Natation",
+            "params": {
+                "measure": "distance",
+                "activities": [
+                    "swimming"
+                ]
+            },
+            "tiers": [
+                10000,
+                25000,
+                50000,
+                100000
+            ],
+            "unit": "km",
+            "unitScale": 1000,
+            "position": 90
+        },
+        {
+            "key": "rouleur",
+            "family": "tier",
+            "rule": "measure",
+            "name": "Rouleur",
+            "description": "Vélo",
+            "params": {
+                "measure": "distance",
+                "activities": [
+                    "cycling"
+                ]
+            },
+            "tiers": [
+                500000,
+                2000000,
+                5000000,
+                10000000
+            ],
+            "unit": "km",
+            "unitScale": 1000,
+            "position": 100
+        },
+        {
+            "key": "curieux",
+            "family": "tier",
+            "rule": "measure",
+            "name": "Curieux",
+            "description": "Exos différents",
+            "params": {
+                "measure": "distinct_exercises"
+            },
+            "tiers": [
+                10,
+                25,
+                50,
+                100
+            ],
+            "unit": "exos",
+            "position": 110
+        },
+        {
+            "key": "ouvrier",
+            "family": "tier",
+            "rule": "measure",
+            "name": "Ouvrier",
+            "description": "Séries de travail",
+            "params": {
+                "measure": "working_sets"
+            },
+            "tiers": [
+                500,
+                2000,
+                5000,
+                10000
+            ],
+            "unit": "séries",
+            "position": 120
+        },
+        {
+            "key": "gaine",
+            "family": "tier",
+            "rule": "measure",
+            "name": "Gainé",
+            "description": "Gainage",
+            "params": {
+                "measure": "hold",
+                "refKeys": [
+                    "gainage-planche",
+                    "gainage-lateral"
+                ]
+            },
+            "tiers": [
+                600,
+                1800,
+                3600,
+                10800
+            ],
+            "unit": "min",
+            "unitScale": 60,
+            "position": 130
+        },
+        {
+            "key": "coq",
+            "family": "tier",
+            "rule": "measure",
+            "name": "Coq",
+            "description": "Séances avant 7 h",
+            "params": {
+                "measure": "sessions_at",
+                "to": "07:00"
+            },
+            "tiers": [
+                5,
+                20,
+                50,
+                100
+            ],
+            "unit": "séances",
+            "position": 140
+        },
+        {
+            "key": "hibou",
+            "family": "tier",
+            "rule": "measure",
+            "name": "Hibou",
+            "description": "Séances après 22 h",
+            "params": {
+                "measure": "sessions_at",
+                "from": "22:00"
+            },
+            "tiers": [
+                5,
+                20,
+                50,
+                100
+            ],
+            "unit": "séances",
+            "position": 150
+        },
+        {
+            "key": "discipline",
+            "family": "tier",
+            "rule": "measure",
+            "name": "Discipliné",
+            "description": "Semaines de plan tenues",
+            "params": {
+                "measure": "plan_weeks"
+            },
+            "tiers": [
+                1,
+                5,
+                12,
+                26
+            ],
+            "unit": "semaines",
+            "position": 160
+        },
+        {
+            "key": "force-relative",
+            "family": "tier",
+            "rule": "peak",
+            "name": "Force relative",
+            "description": "Squat en poids de corps",
+            "params": {
+                "measure": "relative_strength",
+                "refKeys": [
+                    "barbell-squat"
+                ]
+            },
+            "tiers": [
+                1,
+                1.25,
+                1.5,
+                2
+            ],
+            "unit": "× poids de corps",
+            "position": 170
+        },
+        {
+            "key": "jour-de-l-an",
+            "family": "event",
+            "rule": "moment",
+            "name": "Jour de l'an",
+            "description": "Séance le 1er janvier",
+            "params": {
+                "date": "01-01"
+            },
+            "position": 10
+        },
+        {
+            "key": "saint-valentin",
+            "family": "event",
+            "rule": "moment",
+            "name": "Cœur d'acier",
+            "description": "Séance le 14 février",
+            "params": {
+                "date": "02-14"
+            },
+            "position": 20
+        },
+        {
+            "key": "droits-des-femmes",
+            "family": "event",
+            "rule": "moment",
+            "name": "8 mars",
+            "description": "Séance le 8 mars",
+            "params": {
+                "date": "03-08"
+            },
+            "position": 30
+        },
+        {
+            "key": "pi-day",
+            "family": "event",
+            "rule": "moment",
+            "name": "π",
+            "description": "3,14 km le 14 mars",
+            "params": {
+                "date": "03-14",
+                "activities": [
+                    "running"
+                ],
+                "minDistanceM": 3140
+            },
+            "position": 40
+        },
+        {
+            "key": "paques",
+            "family": "event",
+            "rule": "moment",
+            "name": "Œuf en chocolat",
+            "description": "Séance le dimanche de Pâques",
+            "params": {
+                "day": "easter"
+            },
+            "position": 50
+        },
+        {
+            "key": "fete-du-travail",
+            "family": "event",
+            "rule": "moment",
+            "name": "Bosseur",
+            "description": "Séance le 1er mai",
+            "params": {
+                "date": "05-01"
+            },
+            "position": 60
+        },
+        {
+            "key": "petite-reine",
+            "family": "event",
+            "rule": "moment",
+            "name": "Petite reine",
+            "description": "Vélo le 3 juin",
+            "params": {
+                "date": "06-03",
+                "activities": [
+                    "cycling"
+                ]
+            },
+            "position": 70
+        },
+        {
+            "key": "global-running-day",
+            "family": "event",
+            "rule": "moment",
+            "name": "Foulée mondiale",
+            "description": "Course le Global Running Day",
+            "params": {
+                "day": "first_wednesday_june",
+                "activities": [
+                    "running"
+                ]
+            },
+            "position": 80
+        },
+        {
+            "key": "quatorze-juillet",
+            "family": "event",
+            "rule": "moment",
+            "name": "Feu d'artifice",
+            "description": "Séance le 14 juillet",
+            "params": {
+                "date": "07-14"
+            },
+            "position": 90
+        },
+        {
+            "key": "fete-de-kadens",
+            "family": "event",
+            "rule": "moment",
+            "name": "Fête de Kadens",
+            "description": "Séance le 17 juillet",
+            "params": {
+                "date": "07-17"
+            },
+            "position": 100
+        },
+        {
+            "key": "rentree",
+            "family": "event",
+            "rule": "moment",
+            "name": "Rentrée",
+            "description": "Séance le 1er septembre",
+            "params": {
+                "date": "09-01"
+            },
+            "position": 110
+        },
+        {
+            "key": "sans-voiture",
+            "family": "event",
+            "rule": "moment",
+            "name": "Sans voiture",
+            "description": "Vélo ou course le 22 septembre",
+            "params": {
+                "date": "09-22",
+                "activities": [
+                    "cycling",
+                    "running"
+                ]
+            },
+            "position": 120
+        },
+        {
+            "key": "halloween",
+            "family": "event",
+            "rule": "moment",
+            "name": "Citrouille",
+            "description": "Séance le 31 octobre",
+            "params": {
+                "date": "10-31"
+            },
+            "position": 130
+        },
+        {
+            "key": "avant-la-buche",
+            "family": "event",
+            "rule": "moment",
+            "name": "Avant la bûche",
+            "description": "Séance le 24 décembre",
+            "params": {
+                "date": "12-24"
+            },
+            "position": 140
+        },
+        {
+            "key": "noel",
+            "family": "event",
+            "rule": "moment",
+            "name": "Noël",
+            "description": "Séance le 25 décembre",
+            "params": {
+                "date": "12-25"
+            },
+            "position": 150
+        },
+        {
+            "key": "mon-anniversaire",
+            "family": "event",
+            "rule": "moment",
+            "name": "Joyeux anniversaire",
+            "description": "Séance le jour de ton anniversaire",
+            "params": {
+                "day": "birthday"
+            },
+            "position": 160
+        },
+        {
+            "key": "anniversaire",
+            "family": "event",
+            "rule": "anniversary",
+            "name": "Anniversaire",
+            "description": "Un an de plus sur Kadens",
+            "params": {},
+            "unit": "an",
+            "position": 170
+        },
+        {
+            "key": "leve-tot",
+            "family": "event",
+            "rule": "moment",
+            "name": "Lève-tôt",
+            "description": "Séance avant 7 h",
+            "params": {
+                "to": "07:00"
+            },
+            "position": 180
+        },
+        {
+            "key": "nocturne",
+            "family": "event",
+            "rule": "moment",
+            "name": "Nocturne",
+            "description": "Séance après 22 h",
+            "params": {
+                "from": "22:00"
+            },
+            "position": 190
+        },
+        {
+            "key": "minuit",
+            "family": "event",
+            "rule": "moment",
+            "name": "Minuit pile",
+            "description": "Séance entre 0 h et 1 h",
+            "params": {
+                "from": "00:00",
+                "to": "01:00"
+            },
+            "position": 200
+        },
+        {
+            "key": "premier-pr",
+            "family": "feat",
+            "rule": "record",
+            "name": "Premier PR",
+            "description": "Ton premier record",
+            "params": {
+                "minExercises": 1
+            },
+            "position": 10
+        },
+        {
+            "key": "hat-trick",
+            "family": "feat",
+            "rule": "record",
+            "name": "Hat Trick",
+            "description": "Trois records dans la séance",
+            "params": {
+                "minExercises": 3
+            },
+            "position": 20
+        },
+        {
+            "key": "club-des-100",
+            "family": "feat",
+            "rule": "set",
+            "name": "Club des 100",
+            "description": "100 kg au développé couché",
+            "params": {
+                "refKeys": [
+                    "developpe-couche"
+                ],
+                "minWeightKg": 100
+            },
+            "position": 30
+        },
+        {
+            "key": "club-des-1000",
+            "family": "feat",
+            "rule": "peak",
+            "name": "Club des 1000",
+            "description": "1000 livres sur les trois",
+            "params": {
+                "measure": "sum_of_bests",
+                "groups": [
+                    [
+                        "barbell-squat"
+                    ],
+                    [
+                        "developpe-couche"
+                    ],
+                    [
+                        "souleve-de-terre-traditionnel"
+                    ]
+                ]
+            },
+            "tiers": [
+                453.6
+            ],
+            "unit": "kg",
+            "position": 40
+        },
+        {
+            "key": "poids-du-corps",
+            "family": "feat",
+            "rule": "set",
+            "name": "Poids du corps",
+            "description": "Ton poids au développé couché",
+            "params": {
+                "refKeys": [
+                    "developpe-couche"
+                ],
+                "minBodyweightRatio": 1
+            },
+            "position": 50
+        },
+        {
+            "key": "decollage",
+            "family": "feat",
+            "rule": "set",
+            "name": "Décollage",
+            "description": "Ta première traction",
+            "params": {
+                "refKeys": [
+                    "traction",
+                    "traction-en-pronation-prise-large",
+                    "traction-en-pronation-prise-large-lestee"
+                ],
+                "minReps": 1
+            },
+            "position": 60
+        },
+        {
+            "key": "dizaine",
+            "family": "feat",
+            "rule": "set",
+            "name": "Dizaine",
+            "description": "10 tractions d'affilée",
+            "params": {
+                "refKeys": [
+                    "traction",
+                    "traction-en-pronation-prise-large",
+                    "traction-en-pronation-prise-large-lestee"
+                ],
+                "minReps": 10
+            },
+            "position": 70
+        },
+        {
+            "key": "plan-tenu",
+            "family": "feat",
+            "rule": "measure",
+            "name": "Plan tenu",
+            "description": "Une semaine de plan à 100 %",
+            "params": {
+                "measure": "plan_weeks"
+            },
+            "tiers": [
+                1
+            ],
+            "position": 80
+        },
+        {
+            "key": "double",
+            "family": "feat",
+            "rule": "same_day",
+            "name": "Double",
+            "description": "Deux séances le même jour",
+            "params": {
+                "sessions": 2
+            },
+            "position": 90
+        },
+        {
+            "key": "sept-sur-sept",
+            "family": "feat",
+            "rule": "streak_days",
+            "name": "Sept sur sept",
+            "description": "Une séance par jour, 7 jours",
+            "params": {
+                "days": 7
+            },
+            "position": 100
+        },
+        {
+            "key": "le-retour",
+            "family": "feat",
+            "rule": "comeback",
+            "name": "Le retour",
+            "description": "De retour après une pause",
+            "params": {
+                "days": 30
+            },
+            "position": 110
+        },
+        {
+            "key": "corps-complet",
+            "family": "feat",
+            "rule": "week_coverage",
+            "name": "Corps complet",
+            "description": "Les 17 zones en une semaine",
+            "params": {
+                "of": "areas"
+            },
+            "position": 120
+        },
+        {
+            "key": "objectif",
+            "family": "feat",
+            "rule": "goal",
+            "name": "Objectif atteint",
+            "description": "Un objectif atteint",
+            "params": {},
+            "position": 130
+        },
+        {
+            "key": "grande-forme",
+            "family": "feat",
+            "rule": "session",
+            "name": "Grande forme",
+            "description": "Une séance notée 5 sur 5",
+            "params": {
+                "feeling": 5
+            },
+            "position": 140
+        },
+        {
+            "key": "influenceur",
+            "family": "feat",
+            "rule": "copied",
+            "name": "Influenceur",
+            "description": "Un ami a copié ta séance",
+            "params": {},
+            "position": 150
+        },
+        {
+            "key": "hybride",
+            "family": "feat",
+            "rule": "same_day",
+            "name": "Hybride",
+            "description": "Muscu et course le même jour",
+            "params": {
+                "strength": 1,
+                "activities": [
+                    "running"
+                ]
+            },
+            "position": 160
+        },
+        {
+            "key": "triathlete",
+            "family": "feat",
+            "rule": "week_coverage",
+            "name": "Triathlète",
+            "description": "Nage, vélo, course dans la semaine",
+            "params": {
+                "of": "activities",
+                "activities": [
+                    "swimming",
+                    "cycling",
+                    "running"
+                ]
+            },
+            "position": 170
+        },
+        {
+            "key": "dix-bornes",
+            "family": "feat",
+            "rule": "activity",
+            "name": "10 km",
+            "description": "Ta première sortie de 10 km",
+            "params": {
+                "activities": [
+                    "running"
+                ],
+                "minDistanceM": 10000
+            },
+            "position": 180
+        },
+        {
+            "key": "semi",
+            "family": "feat",
+            "rule": "activity",
+            "name": "Semi-marathon",
+            "description": "21,1 km d'une traite",
+            "params": {
+                "activities": [
+                    "running"
+                ],
+                "minDistanceM": 21097
+            },
+            "position": 190
+        },
+        {
+            "key": "marathon",
+            "family": "feat",
+            "rule": "activity",
+            "name": "Marathon",
+            "description": "42,2 km d'une traite",
+            "params": {
+                "activities": [
+                    "running"
+                ],
+                "minDistanceM": 42195
+            },
+            "position": 200
+        }
+    ]
+}
