@@ -48,6 +48,7 @@ final readonly class BadgeFacts
     /** @param array<string, list<Achievement>> $achievements */
     public function withAchievements(array $achievements): self
     {
-        return clone($this, ['achievements' => $achievements]);
+        // `clone($this, [...])` attend PHP 8.5 ; la CI et le serveur sont en 8.4.
+        return new self(...[...get_object_vars($this), 'achievements' => $achievements]);
     }
 }
