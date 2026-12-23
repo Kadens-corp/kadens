@@ -7,6 +7,10 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    # L'adresse affichée sur `/confidentialite`, pour exercer ses droits. Publique,
+    # et la même que celle de la fiche Connect IQ de l'app montre.
+    app.contact_email: "contact@antoninpamart.fr"
+
     # KL-43 — la version publiée de l'app Android. Déclarée ici et nulle part
     # ailleurs : c'est ce que sert `GET /api/app-version` et ce qu'affiche `/app`.
     #
@@ -18,8 +22,8 @@ parameters:
     # `0` / `0.0.0` = aucune version publiée : ni lien d'APK sur la page, ni
     # bandeau de mise à jour dans l'app. C'est l'état tant que le workflow de
     # build n'a pas tourné sur un tag.
-    app.mobile.version_code: 73
-    app.mobile.version_name: "1.9.0"
+    app.mobile.version_code: 78
+    app.mobile.version_name: "1.10.0"
 
     # En dessous, l'app se bloque d'elle-même. Ne monte **que** si le format de
     # synchronisation change : c'est un garde-fou, pas un levier de mise à jour.
