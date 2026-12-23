@@ -3,6 +3,10 @@ name: CI & Deploy
 on:
   push:
     branches: [main]
+  # Sur une PR vers main : build, tests et PHPStan seulement, pour voir une
+  # erreur avant le merge. Le job deploy est réservé au push sur main.
+  pull_request:
+    branches: [main]
 
 env:
   PHP_VERSION: '8.4'
@@ -68,6 +72,7 @@ jobs:
       # créée dans le dossier qu'on archive, sa création modifie le mtime de
       # "." pendant que tar le parcourt (erreur "file changed as we read it").
       - name: Empaqueter la release
+        if: github.event_name == 'push'
         run: |
           tar -czf "$RUNNER_TEMP/release.tar.gz" \
             --exclude='./.git' \
@@ -78,6 +83,7 @@ jobs:
             .
 
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
         with:
           name: release
           path: ${{ runner.temp }}/release.tar.gz
@@ -167,6 +173,7 @@ jobs:
   deploy:
     name: Deploy production
     needs: [build, test, phpstan]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # Le gate manuel. Le job reste en "Waiting" jusqu'à ton approbation dans
     # l'onglet Actions. Sans approbation : pas de mise en prod, et rien de cassé.
@@ -174,9 +181,10 @@ jobs:
       name: production
       url: ${{ vars.APP_URL }}
     # Un nouveau push sur main annule un déploiement encore en attente
-    # d'approbation, au lieu de le laisser s'empiler.
+    # d'approbation, au lieu de le laisser s'empiler. Groupe par ref : une PR ne
+    # peut pas annuler le déploiement de main.
     concurrency:
-      group: deploy-production
+      group: deploy-${{ github.ref }}
       cancel-in-progress: true
     steps:
       - uses: actions/download-artifact@v4
