@@ -64,7 +64,8 @@ final readonly class KondencFacts
 
     public function withBadgesLaunch(\DateTimeImmutable $launch): self
     {
-        return clone($this, ['badgesLaunch' => $launch]);
+        // `clone($this, [...])` attend PHP 8.5 ; la CI et le serveur sont en 8.4.
+        return new self(...[...get_object_vars($this), 'badgesLaunch' => $launch]);
     }
 
     /**

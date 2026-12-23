@@ -71,4 +71,4 @@ composer phpstan
 
 ## Déploiement
 
-Le déploiement est automatisé via [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) : à chaque push sur `main`, le build et les tests tournent, puis un déploiement vers l'hébergement mutualisé Infomaniak attend une validation manuelle dans l'onglet Actions avant d'être exécuté (rsync + migrations + cache warmup côté serveur).
+Le déploiement est automatisé via [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) : sur une PR vers `main`, le build, les tests et PHPStan tournent sans rien déployer ; à chaque push sur `main`, ils tournent de nouveau, puis un déploiement vers l'hébergement mutualisé Infomaniak attend une validation manuelle dans l'onglet Actions avant d'être exécuté (rsync + migrations + cache warmup côté serveur).
