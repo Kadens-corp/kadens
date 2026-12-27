@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Entity\Trait\HasUuid;
 use App\Enum\ActivityType;
 use App\Enum\TargetArea;
 use App\Repository\ExerciseRepository;
@@ -10,12 +11,16 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity(repositoryClass: ExerciseRepository::class)]
+#[ORM\UniqueConstraint(name: 'uniq_exercise_uuid', columns: ['uuid'])]
 #[ORM\UniqueConstraint(name: 'uniq_exercise_ref_key', columns: ['ref_key'])]
 #[ORM\HasLifecycleCallbacks]
 class Exercise
 {
+    use HasUuid;
+
     /** Au-delà, ce n'est plus un mouvement qu'on montre, c'est une galerie (#38). */
     public const MAX_IMAGES = 6;
 
@@ -128,6 +133,7 @@ class Exercise
 
     public function __construct()
     {
+        $this->uuid = Uuid::v7();
         $this->prescribedExercises = new ArrayCollection();
     }
 
@@ -170,6 +176,12 @@ class Exercise
         $this->refKey = $refKey;
 
         return $this;
+    }
+
+    /** Ce qui désigne l'exercice hors du site : la clé d'import, la même partout, sinon l'uuid. */
+    public function getKey(): string
+    {
+        return $this->refKey ?? $this->uuid->toRfc4122();
     }
 
     public function getName(): ?string

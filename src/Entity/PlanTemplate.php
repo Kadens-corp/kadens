@@ -2,18 +2,23 @@
 
 namespace App\Entity;
 
+use App\Entity\Trait\HasUuid;
 use App\Repository\PlanTemplateRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity(repositoryClass: PlanTemplateRepository::class)]
+#[ORM\UniqueConstraint(name: 'uniq_plan_template_uuid', columns: ['uuid'])]
 #[ORM\HasLifecycleCallbacks]
 #[UniqueEntity(fields: ['slug'], message: 'Ce slug est déjà utilisé.')]
 class PlanTemplate
 {
+    use HasUuid;
+
     /**
      * Titre d'un brouillon créé en un clic (« Nouveau plan »). Il sert aussi à
      * reconnaître un brouillon abandonné (#115) : voir
@@ -116,6 +121,7 @@ class PlanTemplate
 
     public function __construct()
     {
+        $this->uuid = Uuid::v7();
         $this->planItems = new ArrayCollection();
         $this->scheduledWorkouts = new ArrayCollection();
         $this->goals = new ArrayCollection();
