@@ -1,8 +1,8 @@
 # API mobile de Kadens
 
 Le contrat entre le serveur Symfony et l'app Android « Kadens Live » (KL-21 et
-suivants). Douze endpoints, un seul mécanisme d'authentification, un seul format
-d'erreur.
+suivants). « Kadens Plan » y prend la connexion (§6.1) et `GET /api/planning`
+(§6.14). Un seul mécanisme d'authentification, un seul format d'erreur.
 
 Ce document est la **référence d'implémentation du client**. Le *pourquoi* de
 chaque décision vit ailleurs et n'est pas recopié ici : les règles verrouillées
@@ -119,6 +119,7 @@ provoque.
 | 6.10 | `GET` | `/api/app-version` | **non** | KL-43 |
 | 6.12 | `PUT` | `/api/messages/{id}/seen` | oui | messages programmés |
 | 6.13 | `GET` | `/api/badges` | oui | #145 |
+| 6.14 | `GET` | `/api/planning` | oui | Kadens Plan |
 
 Deux routes **web** complètent le protocole d'appairage — elles vivent hors de
 `^/api`, sur la session du navigateur, et le mobile ne les appelle jamais :
@@ -1115,6 +1116,28 @@ Une **carte** : `key`, `family`, `name`, `description`, `earned`, `level` (0 pou
 un badge à gagner), `label` (« Or · 14.11.26 », « 25 séances », « À gagner »),
 `date`, `levels[]` (`label`, `date` ou `null`), `progress` (`current`, `next`,
 `ratio` de 0 à 1, ou `null`), `svg`.
+
+### 6.14 `GET /api/planning`
+
+De quoi composer un plan hors réseau, en une réponse. Son client est **Kadens
+Plan** (`kadens-android`), pas Kadens Live : le bootstrap (§6.5) ne porte ni la
+bibliothèque de séances ni le cardio. Lecture seule, réponse toujours entière.
+
+| Champ | Type | Sens |
+|---|---|---|
+| `exerciseLanguage` | `fr`\|`en` | La langue des noms d'exercices choisie sur le site. Le client choisit entre `name` et `nameEn`. |
+| `bodySilhouette` | `male`\|`female` | La silhouette choisie sur le site. |
+| `exercises[]` | objet | La même bibliothèque que le bootstrap : `id`, `key` (clé d'import, `null` pour un exercice perso), `name`, `nameEn`, `activity`, `targetAreas`, `primaryAreas`, plus le passé du lecteur : `timesDone` (occurrences consignées et non sautées) et `last` (§6.6, ou `null`). |
+| `workouts[]` | objet | Ses séances existantes, les plus souvent faites d'abord : `id`, `title`, `inLibrary`, `timesDone`, `blocks[]`. |
+
+`workouts` contient la bibliothèque, et une séance par titre parmi celles qui ne
+vivent que dans un plan (`inLibrary` à `false`, la dernière créée). `timesDone`
+se compte par titre : chaque case d'un plan porte sa propre copie de la séance.
+
+Un **bloc** : `role`, `rounds`, `steps[]`. Une **ligne** : `exerciseId`, `type`,
+`sets`, `reps`, `weightKg`, `durationSeconds`, `distanceMeters`,
+`paceSecondsPerKm`, `intensityZone`. Des séries détaillées y sont ramenées à une
+seule ligne : le nombre de séries de travail, et les valeurs de la plus lourde.
 
 ## 7. Limites connues
 

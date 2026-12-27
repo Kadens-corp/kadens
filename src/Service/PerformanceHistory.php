@@ -287,6 +287,19 @@ final class PerformanceHistory
     }
 
     /**
+     * La dernière performance seule, sans les records : une requête au lieu de
+     * trois. Pour qui prépare une séance et n'a pas de record à battre.
+     *
+     * @param list<int> $ids
+     *
+     * @return array<int, LastPerformance>
+     */
+    public function lastForIds(User $user, array $ids): array
+    {
+        return $this->lastByExercise($user, $ids);
+    }
+
+    /**
      * Une requête, puis regroupement en mémoire par exercice.
      *
      * Les lignes arrivent déjà triées séance la plus récente d'abord : on garde
