@@ -1704,6 +1704,13 @@ a.kd-scope--link:hover {
     color: var(--color-primary-on-tint);
 }
 
+/* Muscle principal d'un exercice : l'aplat plein, la teinte claire restant au
+   secondaire (muscle_roles_controller.js). */
+.kd-choicegrid input:checked + .kd-label--main {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+}
+
 .kd-choicegrid input:focus-visible + .kd-label {
     box-shadow: 0 0 0 3px var(--color-primary-tint);
 }

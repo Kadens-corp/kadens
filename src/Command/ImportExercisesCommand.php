@@ -213,6 +213,21 @@ final class ImportExercisesCommand extends Command
                 $targetAreas[] = $target;
             }
 
+            // Facultatif : sans lui, toutes les zones sont principales
+            // (cf. Exercise::getPrimaryAreas).
+            $primaryAreas = [];
+
+            foreach ((array) ($row['primaryAreas'] ?? []) as $area) {
+                $primary = TargetArea::tryFrom((string) $area);
+
+                if (null === $primary || !\in_array($primary, $targetAreas, true)) {
+                    $io->warning(\sprintf('#%d "%s" : muscle principal "%s" absent des zones travaillées, ignoré.', $line, $name, (string) $area));
+                    continue;
+                }
+
+                $primaryAreas[] = $primary;
+            }
+
             $description = isset($row['description']) && \is_string($row['description']) ? $row['description'] : null;
             $mediaUrl = isset($row['mediaUrl']) && \is_string($row['mediaUrl']) ? $row['mediaUrl'] : null;
 
@@ -275,13 +290,13 @@ final class ImportExercisesCommand extends Command
                     $byRefKey[$stampKey] = $exercise;
                 }
 
-                $this->apply($exercise, $name, $nameEn, $description, $activity, $targetAreas, $mediaUrl);
+                $this->apply($exercise, $name, $nameEn, $description, $activity, $targetAreas, $primaryAreas, $mediaUrl);
                 ++$created;
                 $io->writeln(\sprintf('  <fg=green>+</> %s', $name), OutputInterface::VERBOSITY_VERBOSE);
                 continue;
             }
 
-            $changed = $this->apply($exercise, $name, $nameEn, $description, $activity, $targetAreas, $mediaUrl);
+            $changed = $this->apply($exercise, $name, $nameEn, $description, $activity, $targetAreas, $primaryAreas, $mediaUrl);
 
             if ($wasAdopted) {
                 ++$adopted;
@@ -453,6 +468,7 @@ final class ImportExercisesCommand extends Command
      * elle doit rester juste en `--dry-run`, où aucun changeset n'est calculé.
      *
      * @param list<TargetArea> $targetAreas
+     * @param list<TargetArea> $primaryAreas
      */
     private function apply(
         Exercise $exercise,
@@ -461,9 +477,12 @@ final class ImportExercisesCommand extends Command
         ?string $description,
         ActivityType $activity,
         array $targetAreas,
+        array $primaryAreas,
         ?string $mediaUrl,
     ): bool {
         $areas = [] === $targetAreas ? null : $targetAreas;
+        // Lu avant toute écriture : la valeur dépend aussi de `targetAreas`.
+        $formerPrimary = $exercise->getPrimaryAreas();
 
         $changed = $exercise->getName() !== $name
             || $exercise->getNameEn() !== $nameEn
@@ -477,8 +496,9 @@ final class ImportExercisesCommand extends Command
         $exercise->setDescription($description);
         $exercise->setActivity($activity);
         $exercise->setTargetAreas($areas);
+        $exercise->setPrimaryAreas($primaryAreas);
         $exercise->setMediaUrl($mediaUrl);
 
-        return $changed;
+        return $changed || $exercise->getPrimaryAreas() !== $formerPrimary;
     }
 }

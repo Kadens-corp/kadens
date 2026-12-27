@@ -42,8 +42,13 @@ final class ExerciseBodyMap
      */
     public function for(Exercise $exercise, ?User $viewer): ?array
     {
+        // Deux contre un : le principal prend la teinte pleine, le secondaire
+        // celle du dessous.
         $setsByArea = [];
-        foreach ($exercise->getTargetAreas() ?? [] as $area) {
+        foreach ($exercise->getPrimaryAreas() as $area) {
+            $setsByArea[$area->value] = 2;
+        }
+        foreach ($exercise->getSecondaryAreas() as $area) {
             $setsByArea[$area->value] = 1;
         }
 

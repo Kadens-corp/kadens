@@ -567,6 +567,7 @@ $ curl -sk "https://127.0.0.1:8000/api/bootstrap" -H "Authorization: Bearer $TOK
       "description": "Avec une roue ou une barre lestée au sol, rouler vers l'avant en gainant puis revenir. Travail intense du gainage.",
       "activity": "gym",
       "targetAreas": ["abs", "obliques"],
+      "primaryAreas": ["abs"],
       "mediaUrl": null,
       "images": [],
       "global": true,
@@ -582,8 +583,13 @@ $ curl -sk "https://127.0.0.1:8000/api/bootstrap" -H "Authorization: Bearer $TOK
 }
 ```
 
-*(`setups` est arrivé après cette capture ; il est ajouté ici pour que
-l'exemple ait la forme actuelle.)*
+*(`setups` et `primaryAreas` sont arrivés après cette capture ; ils sont ajoutés
+ici pour que l'exemple ait la forme actuelle.)*
+
+`primaryAreas` est le sous-ensemble de `targetAreas` que l'exercice travaille en
+priorité ; les autres zones sont secondaires. Il peut y en avoir plusieurs, et la
+liste n'est jamais vide dès que `targetAreas` ne l'est pas : un exercice dont le
+rôle des muscles n'a jamais été précisé les rend tous principaux.
 
 Delta d'une heure, sur le même compte — 241 exercices deviennent 0, la fenêtre
 reste entière :
@@ -820,7 +826,7 @@ $ curl -sk https://127.0.0.1:8000/api/schedule/019fc483-3f9d-76af-8d5f-f789cddf7
 | `type` (prescription) | `sets_reps`, `sets_time`, `amrap`, `for_time`, `distance_pace`, `duration` |
 | `type` (série) | `warmup`, `normal`, `degressive`, `to_failure`, `drop_set` |
 | `activity` | `gym`, `running`, `swimming`, `cycling`, `mobility`, `other` |
-| `targetAreas` | `chest`, `back`, `lower_back`, `traps`, `shoulders`, `biceps`, `triceps`, `forearms`, `abs`, `obliques`, `glutes`, `quadriceps`, `hamstrings`, `adductors`, `calves`, `shins`, `full_body` |
+| `targetAreas`, `primaryAreas` | `chest`, `back`, `lower_back`, `traps`, `shoulders`, `biceps`, `triceps`, `forearms`, `abs`, `obliques`, `glutes`, `quadriceps`, `hamstrings`, `adductors`, `calves`, `shins`, `full_body` |
 
 **Erreurs** : `401`, `404` (uuid inconnu), `403` (séance d'un autre — ici on
 distingue, cf. §6.6).

@@ -5,6 +5,7 @@ namespace App\Tests\Command;
 use App\Entity\Exercise;
 use App\Entity\User;
 use App\Enum\ActivityType;
+use App\Enum\TargetArea;
 use App\Tests\PurgesDatabase;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -110,6 +111,26 @@ final class ImportExercisesCommandTest extends KernelTestCase
         $tester = $this->launch([$file]);
 
         self::assertStringContainsString('0 créé(s), 0 adopté(s), 0 mis à jour, 1 inchangé(s)', $tester->getDisplay());
+    }
+
+    /** Le fichier précise les principaux d'une bibliothèque déjà importée sans eux. */
+    public function testThePrimaryAreasOfAnExistingExerciseAreUpdated(): void
+    {
+        $row = ['targetAreas' => ['chest', 'triceps']] + $this->row('developpe-couche', 'Développé couché', 'Bench press');
+        $this->launch([$this->file([$row])]);
+        $this->em->clear();
+        self::assertSame([TargetArea::CHEST, TargetArea::TRICEPS], $this->findByKey('developpe-couche')->getPrimaryAreas());
+
+        // `back` n'est pas une zone de l'exercice : signalé, jamais retenu.
+        $file = $this->file([['primaryAreas' => ['chest', 'back']] + $row]);
+        $tester = $this->launch([$file]);
+        $this->em->clear();
+
+        self::assertStringContainsString('1 mis à jour', $tester->getDisplay());
+        self::assertStringContainsString('"back"', $tester->getDisplay());
+        self::assertSame([TargetArea::CHEST], $this->findByKey('developpe-couche')->getPrimaryAreas());
+
+        self::assertStringContainsString('1 inchangé(s)', $this->launch([$file])->getDisplay());
     }
 
     /**

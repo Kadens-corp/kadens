@@ -111,6 +111,33 @@ final class ExerciseControllerTest extends WebTestCase
         self::assertSelectorTextContains('h1', 'Fentes');
     }
 
+    /** Le formulaire enregistre le rôle de chaque muscle, et sait le changer. */
+    public function testTheFormStoresThePrimaryAreas(): void
+    {
+        $user = $this->createUser('owner@example.com');
+        $exercise = $this->createExercise($user, 'Développé couché')
+            ->setTargetAreas([TargetArea::CHEST, TargetArea::TRICEPS]);
+        $this->em->flush();
+
+        $this->client->loginUser($user);
+        $crawler = $this->client->request('GET', '/exercise/'.$exercise->getId().'/edit');
+        $form = $crawler->filter('form.kd-form')->form();
+        // Jamais précisé : tout s'affiche principal.
+        $values = $form->getPhpValues();
+        self::assertSame(['chest', 'triceps'], array_values($values['exercise']['primaryAreas']));
+
+        $values['exercise']['targetAreas'] = ['chest', 'shoulders', 'triceps'];
+        $values['exercise']['primaryAreas'] = ['chest'];
+        $this->client->request('POST', '/exercise/'.$exercise->getId().'/edit', $values);
+        self::assertResponseRedirects('/exercise');
+
+        $this->em->clear();
+        $saved = $this->em->getRepository(Exercise::class)->find($exercise->getId());
+        self::assertNotNull($saved);
+        self::assertSame([TargetArea::CHEST], $saved->getPrimaryAreas());
+        self::assertEqualsCanonicalizing([TargetArea::SHOULDERS, TargetArea::TRICEPS], $saved->getSecondaryAreas());
+    }
+
     /**
      * L'erreur d'un champ porte de quoi s'effacer côté client dès que le champ
      * est corrigé (#114) ; un champ sans erreur n'embarque rien.

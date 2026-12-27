@@ -78,6 +78,21 @@ class Exercise
     #[ORM\Column(type: Types::SIMPLE_ARRAY, nullable: true, enumType: TargetArea::class)]
     private ?array $targetAreas = [];
 
+    /**
+     * Ceux de `targetAreas` que l'exercice travaille **en priorité** ; les autres
+     * sont secondaires. Il peut y en avoir plusieurs (un soulevé de terre :
+     * fessiers et ischios).
+     *
+     * `null` veut dire « jamais précisé », et se lit « tous principaux » : c'est
+     * exactement ce que l'app supposait avant que la distinction existe, et ça
+     * n'invente pas de hiérarchie que personne n'a donnée. Lire toujours par
+     * `getPrimaryAreas()`, qui porte cette règle.
+     *
+     * @var TargetArea[]|null
+     */
+    #[ORM\Column(type: Types::SIMPLE_ARRAY, nullable: true, enumType: TargetArea::class)]
+    private ?array $primaryAreas = null;
+
     #[ORM\Column(length: 255, nullable: true)]
     #[Assert\Url(message: 'Le lien média doit être une URL valide.')]
     #[Assert\Length(max: 255)]
@@ -220,6 +235,50 @@ class Exercise
     public function setTargetAreas(?array $targetAreas): static
     {
         $this->targetAreas = $targetAreas;
+
+        return $this;
+    }
+
+    /**
+     * Les muscles principaux, dans l'ordre de `targetAreas`. Jamais vide dès
+     * qu'une zone est déclarée, jamais une zone que l'exercice ne déclare pas :
+     * les deux règles se tiennent ici plutôt qu'à l'écriture, donc quel que soit
+     * le chemin (formulaire, import, copie) et l'ordre des setters.
+     *
+     * @return list<TargetArea>
+     */
+    public function getPrimaryAreas(): array
+    {
+        $areas = array_values($this->targetAreas ?? []);
+        $primary = array_values(array_filter(
+            $areas,
+            fn (TargetArea $area): bool => \in_array($area, $this->primaryAreas ?? [], true),
+        ));
+
+        return [] === $primary ? $areas : $primary;
+    }
+
+    /**
+     * Les zones travaillées qui ne sont pas principales.
+     *
+     * @return list<TargetArea>
+     */
+    public function getSecondaryAreas(): array
+    {
+        $primary = $this->getPrimaryAreas();
+
+        return array_values(array_filter(
+            $this->targetAreas ?? [],
+            static fn (TargetArea $area): bool => !\in_array($area, $primary, true),
+        ));
+    }
+
+    /**
+     * @param TargetArea[]|null $primaryAreas
+     */
+    public function setPrimaryAreas(?array $primaryAreas): static
+    {
+        $this->primaryAreas = [] === $primaryAreas ? null : $primaryAreas;
 
         return $this;
     }

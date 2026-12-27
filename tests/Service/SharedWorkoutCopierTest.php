@@ -108,7 +108,8 @@ final class SharedWorkoutCopierTest extends KernelTestCase
         $foreign = $this->exercise($this->author, 'Tirage serré')
             ->setNameEn('Close-grip row')
             ->setDescription('Coudes serrés.')
-            ->setTargetAreas([TargetArea::BACK])
+            ->setTargetAreas([TargetArea::BACK, TargetArea::BICEPS])
+            ->setPrimaryAreas([TargetArea::BACK])
             ->setMediaUrl('https://example.com/row');
         $source = $this->workout($this->author, 'Dos', [$foreign]);
 
@@ -122,7 +123,8 @@ final class SharedWorkoutCopierTest extends KernelTestCase
         self::assertSame('Close-grip row', $copied->getNameEn());
         self::assertSame('Coudes serrés.', $copied->getDescription());
         self::assertSame(ActivityType::GYM, $copied->getActivity());
-        self::assertSame([TargetArea::BACK], $copied->getTargetAreas());
+        self::assertSame([TargetArea::BACK, TargetArea::BICEPS], $copied->getTargetAreas());
+        self::assertSame([TargetArea::BACK], $copied->getPrimaryAreas());
         self::assertSame('https://example.com/row', $copied->getMediaUrl());
         self::assertNull($copied->getRefKey());
         self::assertSame(1, $result->copiedExercises);

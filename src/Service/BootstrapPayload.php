@@ -7,6 +7,7 @@ namespace App\Service;
 use App\Entity\CustomMessage;
 use App\Entity\Exercise;
 use App\Entity\User;
+use App\Enum\TargetArea;
 use App\Repository\CoachingRepository;
 use App\Repository\DeletedEntityRepository;
 use App\Repository\ExerciseRepository;
@@ -75,7 +76,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  *
  * @phpstan-type ApiCustomMessage array{id: int, body: string, mediaUrl: string|null, startsOn: string, endsOn: string}
  * @phpstan-type ApiKondenc array{year: int, ongoing: bool, beta: bool, until: string, url: string}
- * @phpstan-type ApiExercise array{id: int|null, name: string|null, nameEn: string|null, description: string|null, activity: string|null, targetAreas: list<string>, mediaUrl: string|null, images: list<string>, global: bool, updatedAt: string|null}
+ * @phpstan-type ApiExercise array{id: int|null, name: string|null, nameEn: string|null, description: string|null, activity: string|null, targetAreas: list<string>, primaryAreas: list<string>, mediaUrl: string|null, images: list<string>, global: bool, updatedAt: string|null}
  * @phpstan-type ApiBootstrap array{serverTime: string, since: string|null, exerciseLanguage: string, activityColors: array<string, string>, window: array{from: string, to: string}, exercises: list<ApiExercise>, schedule: list<ApiScheduledWorkout>, history: list<ApiHistoryEntry>, setups: list<ApiExerciseSetup>, messages: list<ApiCustomMessage>, kondenc: ApiKondenc|null, deleted: array{exercises: list<int>, schedule: list<string>}}
  */
 final class BootstrapPayload
@@ -274,6 +275,10 @@ final class BootstrapPayload
             'description' => $exercise->getDescription(),
             'activity' => $exercise->getActivity()?->value,
             'targetAreas' => $areas,
+            // Ceux de `targetAreas` que l'exercice travaille en priorité, les
+            // autres étant secondaires. Jamais vide dès qu'une zone est
+            // déclarée. Additif : un client qui ne le connaît pas l'ignore.
+            'primaryAreas' => array_map(static fn (TargetArea $area): string => $area->value, $exercise->getPrimaryAreas()),
             'mediaUrl' => $exercise->getMediaUrl(),
             // Les images du mouvement (#38), dans l'ordre où elles se jouent :
             // absolues, signées, sans expiration (cf. ExerciseImageUrls). `[]`

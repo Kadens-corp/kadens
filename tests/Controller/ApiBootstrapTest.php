@@ -21,6 +21,7 @@ use App\Enum\ExerciseLanguage;
 use App\Enum\PrescriptionType;
 use App\Enum\ScheduledStatus;
 use App\Enum\SetType;
+use App\Enum\TargetArea;
 use App\Service\ActivityPalette;
 use App\Tests\PurgesDatabase;
 use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
@@ -83,7 +84,9 @@ final class ApiBootstrapTest extends WebTestCase
     public function testBootstrapReturnsTheLibraryTheWindowAndTheHistory(): void
     {
         $user = $this->createUser('athlete@example.com');
-        $this->createExercise('Rowing barre', $user);
+        $this->createExercise('Rowing barre', $user)
+            ->setTargetAreas([TargetArea::BACK, TargetArea::BICEPS])
+            ->setPrimaryAreas([TargetArea::BACK]);
         $this->createExercise('Gainage', null); // bibliothèque globale
         [$scheduled] = $this->createSession($user, new \DateTimeImmutable('-2 days'), logged: [
             [SetType::WARMUP, 10, 40.0],
@@ -97,6 +100,11 @@ final class ApiBootstrapTest extends WebTestCase
         $names = array_column($payload['exercises'], 'name');
         sort($names);
         self::assertSame(['Développé couché', 'Gainage', 'Rowing barre'], $names);
+
+        // Le rôle des muscles voyage à côté de la liste complète, inchangée.
+        $row = array_column($payload['exercises'], null, 'name')['Rowing barre'];
+        self::assertSame(['back', 'biceps'], $row['targetAreas']);
+        self::assertSame(['back'], $row['primaryAreas']);
 
         // La fenêtre est annoncée en clair : c'est elle que le client remplace.
         self::assertSame((new \DateTimeImmutable('-30 days'))->format('Y-m-d'), $payload['window']['from']);
