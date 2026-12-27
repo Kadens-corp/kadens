@@ -145,7 +145,7 @@
         "nameEn": "Bent-over barbell row",
         "description": "Buste Incliné à 45°, tirer la barre vers le nombril en gardant le dos neutre et gainé.",
         "activity": "gym",
-        "targetAreas": ["back", "biceps"],
+        "targetAreas": ["back", "biceps", "traps"],
         "primaryAreas": ["back"],
         "mediaUrl": null
     },
@@ -477,7 +477,7 @@
         "formerNames": ["Soulevé de terre traditionnel (Deadlift)"],
         "description": "Barre au sol, fléchir légèrement les jambes et pencher le buste pour lever la charge en poussant sur les jambes et en redressant le dos.",
         "activity": "gym",
-        "targetAreas": ["glutes", "hamstrings", "back", "lower_back"],
+        "targetAreas": ["glutes", "hamstrings", "back", "lower_back", "traps"],
         "primaryAreas": ["back", "lower_back"],
         "mediaUrl": null
     },
@@ -2367,9 +2367,9 @@
     },
     {
         "key": "traction-en-pronation-prise-large-lestee",
-        "name": "Traction en pronation prise large lestée",
-        "nameEn": "Weighted wide-grip pull-up",
-        "description": "Traction prise large avec un disque suspendu à la ceinture de lest. Permet de continuer à charger quand le poids du corps ne suffit plus.",
+        "name": "Traction en pronation lestée",
+        "nameEn": "Weighted pull-up",
+        "description": "Traction avec un disque suspendu à la ceinture de lest. Permet de continuer à charger quand le poids du corps ne suffit plus.",
         "activity": "gym",
         "targetAreas": ["back", "biceps"],
         "primaryAreas": ["back"],
@@ -2890,9 +2890,8 @@
         "name": "Renforcement des fibulaires à l'élastique",
         "nameEn": "Band peroneal strengthening",
         "description": "Pied ancré dans un élastique, pousser le bord externe vers l'extérieur puis revenir en freinant. Renforce les péroniers latéraux, souvent travaillés en prévention de la périostite tibiale.",
-        "activity": "gym",
-        "targetAreas": ["shins", "calves"],
-        "primaryAreas": ["shins"],
+        "activity": "mobility",
+        "targetAreas": ["calves"],
         "mediaUrl": null
     },
     {
