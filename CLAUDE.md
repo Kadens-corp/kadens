@@ -75,6 +75,11 @@ Intervals.icu ; celui de la muscu, lui, se logue série par série — cf. §3.
 - **Variantes = entrées distinctes, pas de champ `equipment`** : l'équipement,
   la prise, la posture sont dans le nom de l'exercice. Regroupement `family`
   différé, alternatives dérivées des `targetAreas`.
+- **Muscles principaux et secondaires** : `primaryAreas` est un sous-ensemble de
+  `targetAreas`, avec au moins un principal et parfois plusieurs. Toujours lire
+  par `getPrimaryAreas()` / `getSecondaryAreas()` : une colonne vide vaut « tous
+  principaux ». Les comptages de séries n'en tiennent pas encore compte (une
+  série vaut 1 pour chaque zone).
 - **Les paramètres vivent sur `PrescribedExercise`** (le lien bloc↔exercice).
   C'est ce qui rend un exercice réutilisable avec des paramètres différents.
   **Extension (séries détaillées) :** un exercice de force peut, en option, éclater

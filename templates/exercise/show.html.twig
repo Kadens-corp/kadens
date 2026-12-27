@@ -70,11 +70,12 @@
                 <dt>Activité</dt>
                 <dd>{{ exercise.activity.label }}</dd>
 
-                <dt>Zones travaillées</dt>
+                {% set secondaryAreas = exercise.secondaryAreas %}
+                <dt>{{ secondaryAreas is empty ? 'Zones travaillées' : 'Zones principales' }}</dt>
                 <dd>
                     {% if exercise.targetAreas is not empty %}
                         <div class="kd-tags">
-                            {% for area in exercise.targetAreas %}
+                            {% for area in exercise.primaryAreas %}
                                 <span class="kd-tag">{{ area.label }}</span>
                             {% endfor %}
                         </div>
@@ -82,6 +83,17 @@
                         <span style="color:var(--color-text-placeholder);">—</span>
                     {% endif %}
                 </dd>
+
+                {% if secondaryAreas is not empty %}
+                    <dt>Zones secondaires</dt>
+                    <dd>
+                        <div class="kd-tags">
+                            {% for area in secondaryAreas %}
+                                <span class="kd-tag">{{ area.label }}</span>
+                            {% endfor %}
+                        </div>
+                    </dd>
+                {% endif %}
 
                 <dt>Description</dt>
                 <dd>

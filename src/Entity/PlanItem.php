@@ -2,13 +2,18 @@
 
 namespace App\Entity;
 
+use App\Entity\Trait\HasUuid;
 use App\Repository\PlanItemRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity(repositoryClass: PlanItemRepository::class)]
+#[ORM\UniqueConstraint(name: 'uniq_plan_item_uuid', columns: ['uuid'])]
 class PlanItem
 {
+    use HasUuid;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -31,6 +36,11 @@ class PlanItem
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $notes = null;
+
+    public function __construct()
+    {
+        $this->uuid = Uuid::v7();
+    }
 
     public function getId(): ?int
     {

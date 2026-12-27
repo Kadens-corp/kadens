@@ -96,6 +96,24 @@ final class OffProgramRecap
     }
 
     /**
+     * Ce qui a été fait en plus la dernière fois, par séance de bibliothèque.
+     *
+     * @return array<int, list<LoggedExercise>> absent quand il n'y a rien à signaler
+     */
+    public function extrasByLineage(User $owner): array
+    {
+        $extras = [];
+        foreach ($this->scheduledRepository->findLatestDoneByLineageWithLog($owner) as $root => $scheduled) {
+            $logged = $this->comparator->offProgram($scheduled);
+            if ([] !== $logged) {
+                $extras[$root] = $logged;
+            }
+        }
+
+        return $extras;
+    }
+
+    /**
      * Combien d'exercices hors programme la dernière fois, par racine de lignée :
      * le signal de la carte de palette. Les lignées sans rien à dire sont absentes.
      *
@@ -103,15 +121,7 @@ final class OffProgramRecap
      */
     public function countsByLineage(User $owner): array
     {
-        $counts = [];
-        foreach ($this->scheduledRepository->findLatestDoneByLineageWithLog($owner) as $root => $scheduled) {
-            $count = \count($this->comparator->offProgram($scheduled));
-            if ($count > 0) {
-                $counts[$root] = $count;
-            }
-        }
-
-        return $counts;
+        return array_map(\count(...), $this->extrasByLineage($owner));
     }
 
     /**

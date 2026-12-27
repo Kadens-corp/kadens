@@ -1038,6 +1038,64 @@ class ScheduledWorkoutRepository extends ServiceEntityRepository
     }
 
     /**
+     * Toutes les séances datées d'un plan, avec leur réalisé et leur case. Si une
+     * case a été posée plusieurs fois, la plus récente vient en dernier.
+     *
+     * @return list<ScheduledWorkout>
+     */
+    public function findPlanWithLog(PlanTemplate $template, User $owner): array
+    {
+        return $this->createQueryBuilder('s')
+            ->addSelect('le', 'ls', 'e', 'pi')
+            ->leftJoin('s.loggedExercises', 'le')
+            ->leftJoin('le.loggedSets', 'ls')
+            ->leftJoin('le.exercise', 'e')
+            ->leftJoin('s.sourcePlanItem', 'pi')
+            ->andWhere('s.sourcePlanTemplate = :template')
+            ->andWhere('s.owner = :owner')
+            ->setParameter('template', $template)
+            ->setParameter('owner', $owner)
+            ->orderBy('s.scheduledDate', 'ASC')
+            ->addOrderBy('s.id', 'ASC')
+            ->addOrderBy('le.position', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * Une empreinte par plan de ce que le calendrier en dit : elle change quand une
+     * séance est faite, manquée ou déplacée, sans que le plan ait bougé.
+     *
+     * @param list<PlanTemplate> $templates
+     *
+     * @return array<int, string> par id de plan, absent s'il n'est pas posé
+     */
+    public function calendarStamps(array $templates): array
+    {
+        if ([] === $templates) {
+            return [];
+        }
+
+        /** @var list<array{id: int, plan: int, date: \DateTimeImmutable, status: ScheduledStatus, at: \DateTimeImmutable|null}> $rows */
+        $rows = $this->createQueryBuilder('s')
+            ->select('s.id AS id', 't.id AS plan', 's.scheduledDate AS date', 's.status AS status', 's.updatedAt AS at')
+            ->join('s.sourcePlanTemplate', 't')
+            ->andWhere('t IN (:templates)')
+            ->andWhere('s.owner = t.owner')
+            ->setParameter('templates', $templates)
+            ->orderBy('s.id', 'ASC')
+            ->getQuery()
+            ->getArrayResult();
+
+        $lines = [];
+        foreach ($rows as $row) {
+            $lines[$row['plan']][] = implode('|', [$row['id'], $row['date']->format('Y-m-d'), $row['status']->value, $row['at']?->getTimestamp()]);
+        }
+
+        return array_map(static fn (array $of): string => sha1(implode("\n", $of)), $lines);
+    }
+
+    /**
      * Les séances datées d'**une** instanciation, avec leur réalisé et leur case
      * d'origine. C'est la matière de la superposition prévu/réalisé (KL-49).
      *

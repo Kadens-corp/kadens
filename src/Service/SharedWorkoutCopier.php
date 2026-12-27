@@ -165,6 +165,7 @@ final class SharedWorkoutCopier implements ResetInterface
             ->setDescription($foreign->getDescription())
             ->setActivity($activity)
             ->setTargetAreas($foreign->getTargetAreas())
+            ->setPrimaryAreas($foreign->getPrimaryAreas())
             ->setMediaUrl($foreign->getMediaUrl())
             // Les images suivent, mais en fichiers neufs (#38) : partagé, un
             // fichier partirait du disque avec le premier des deux exercices

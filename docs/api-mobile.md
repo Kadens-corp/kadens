@@ -1,8 +1,8 @@
 # API mobile de Kadens
 
 Le contrat entre le serveur Symfony et l'app Android « Kadens Live » (KL-21 et
-suivants). Douze endpoints, un seul mécanisme d'authentification, un seul format
-d'erreur.
+suivants). « Kadens Plan » y prend la connexion (§6.1) et `GET /api/planning`
+(§6.14). Un seul mécanisme d'authentification, un seul format d'erreur.
 
 Ce document est la **référence d'implémentation du client**. Le *pourquoi* de
 chaque décision vit ailleurs et n'est pas recopié ici : les règles verrouillées
@@ -119,6 +119,16 @@ provoque.
 | 6.10 | `GET` | `/api/app-version` | **non** | KL-43 |
 | 6.12 | `PUT` | `/api/messages/{id}/seen` | oui | messages programmés |
 | 6.13 | `GET` | `/api/badges` | oui | #145 |
+| 6.14 | `GET` | `/api/planning` | oui | Kadens Plan |
+| 6.14 | `POST` | `/api/calendar/feed` | oui | Kadens Plan |
+| 6.15 | `GET` `PUT` `DELETE` | `/api/plans/{uuid}` | oui | Kadens Plan |
+| 6.15 | `POST` `DELETE` | `/api/plans/{uuid}/calendar` | oui | Kadens Plan |
+| 6.15 | `POST` `DELETE` | `/api/plans/{uuid}/share` | oui | Kadens Plan |
+| 6.15 | `POST` | `/api/plans/{uuid}/give` | oui | Kadens Plan |
+| 6.15 | `GET` | `/api/plans/{uuid}/export` | oui | Kadens Plan |
+| 6.16 | *idem* | `/api/workouts/{uuid}` et ses sous-chemins | oui | Kadens Plan |
+| 6.17 | `PUT` | `/api/exercises/{uuid}` | oui | Kadens Plan |
+| 6.17 | `PUT` | `/api/exercises/{uuid}/image` | oui | Kadens Plan |
 
 Deux routes **web** complètent le protocole d'appairage — elles vivent hors de
 `^/api`, sur la session du navigateur, et le mobile ne les appelle jamais :
@@ -567,6 +577,7 @@ $ curl -sk "https://127.0.0.1:8000/api/bootstrap" -H "Authorization: Bearer $TOK
       "description": "Avec une roue ou une barre lestée au sol, rouler vers l'avant en gainant puis revenir. Travail intense du gainage.",
       "activity": "gym",
       "targetAreas": ["abs", "obliques"],
+      "primaryAreas": ["abs"],
       "mediaUrl": null,
       "images": [],
       "global": true,
@@ -582,8 +593,13 @@ $ curl -sk "https://127.0.0.1:8000/api/bootstrap" -H "Authorization: Bearer $TOK
 }
 ```
 
-*(`setups` est arrivé après cette capture ; il est ajouté ici pour que
-l'exemple ait la forme actuelle.)*
+*(`setups` et `primaryAreas` sont arrivés après cette capture ; ils sont ajoutés
+ici pour que l'exemple ait la forme actuelle.)*
+
+`primaryAreas` est le sous-ensemble de `targetAreas` que l'exercice travaille en
+priorité ; les autres zones sont secondaires. Il peut y en avoir plusieurs, et la
+liste n'est jamais vide dès que `targetAreas` ne l'est pas : un exercice dont le
+rôle des muscles n'a jamais été précisé les rend tous principaux.
 
 Delta d'une heure, sur le même compte — 241 exercices deviennent 0, la fenêtre
 reste entière :
@@ -820,7 +836,7 @@ $ curl -sk https://127.0.0.1:8000/api/schedule/019fc483-3f9d-76af-8d5f-f789cddf7
 | `type` (prescription) | `sets_reps`, `sets_time`, `amrap`, `for_time`, `distance_pace`, `duration` |
 | `type` (série) | `warmup`, `normal`, `degressive`, `to_failure`, `drop_set` |
 | `activity` | `gym`, `running`, `swimming`, `cycling`, `mobility`, `other` |
-| `targetAreas` | `chest`, `back`, `lower_back`, `traps`, `shoulders`, `biceps`, `triceps`, `forearms`, `abs`, `obliques`, `glutes`, `quadriceps`, `hamstrings`, `adductors`, `calves`, `shins`, `full_body` |
+| `targetAreas`, `primaryAreas` | `chest`, `back`, `lower_back`, `traps`, `shoulders`, `biceps`, `triceps`, `forearms`, `abs`, `obliques`, `glutes`, `quadriceps`, `hamstrings`, `adductors`, `calves`, `shins`, `full_body` |
 
 **Erreurs** : `401`, `404` (uuid inconnu), `403` (séance d'un autre — ici on
 distingue, cf. §6.6).
@@ -1110,6 +1126,117 @@ un badge à gagner), `label` (« Or · 14.11.26 », « 25 séances », « À gag
 `date`, `levels[]` (`label`, `date` ou `null`), `progress` (`current`, `next`,
 `ratio` de 0 à 1, ou `null`), `svg`.
 
+### 6.14 `GET /api/planning`
+
+De quoi composer un plan hors réseau, en une réponse. Son client est **Kadens
+Plan** (`kadens-android`), pas Kadens Live : le bootstrap (§6.5) ne porte ni la
+bibliothèque de séances ni le cardio. Réponse toujours entière.
+
+`?athlete=<id>` rend le passé, les objectifs et les zones de cet athlète à la
+place des siens. `404` si on ne le suit pas.
+
+| Champ | Type | Sens |
+|---|---|---|
+| `exerciseLanguage` | `fr`\|`en` | La langue des noms d'exercices choisie sur le site. Le client choisit entre `name` et `nameEn`. |
+| `bodySilhouette` | `male`\|`female` | La silhouette choisie sur le site. |
+| `exercises[]` | objet | La bibliothèque : `id`, `key`, `name`, `nameEn`, `activity`, `targetAreas`, `primaryAreas`, `description`, `videoUrl`, `imageUrl` (signée, elle expire), `mine` (modifiable par ce compte), plus le passé : `timesDone`, `last`, `best`, `bestReps` (§6.6, ou `null`). |
+| `sessions[]` | objet | La bibliothèque de séances, la sienne et celle de ses athlètes : une **séance rangée** (§6.16), plus `timesDone` et `offProgram[]`. |
+| `planSessions[]` | objet | Même forme : une séance par titre parmi celles qui ne vivent que dans un plan. À recopier, pas à modifier. |
+| `plans[]` | objet | `id`, `name`, `revision`, `calendarStamp`, `athlete`. Le client ne relit (§6.15) que les plans dont l'un de ces champs a changé. |
+| `goals[]` | objet | Les objectifs à venir : `id`, `title`, `date`. |
+| `athletes[]` | objet | Les athlètes suivis : `id`, `name`. |
+| `heartRateZones[]` | objet | `zone` (1 à 5), `min`, `max`, en battements par minute. |
+| `feedUrl` | chaîne\|`null` | Le lien d'abonnement à l'agenda, s'il existe. |
+
+`key` est l'identité d'un exercice partout ci-dessous : la clé d'import, ou
+l'`uuid` d'un exercice maison. `timesDone` d'une séance se compte par titre, car
+chaque case d'un plan porte sa propre copie. `offProgram` : ce qui a été fait en
+plus la dernière fois.
+
+**`POST /api/calendar/feed`** crée le lien d'agenda ou le remplace, et rend
+`{"feedUrl": "…"}`. L'ancien lien ne marche plus.
+
+### 6.15 `/api/plans/{uuid}`
+
+Un plan se lit et s'écrit **entier** : le client l'édite hors réseau et n'a pas
+de suite de gestes à rejouer. C'est lui qui crée l'`uuid`.
+
+**`GET`** rend le plan :
+
+```json
+{
+  "id": "0198…", "athlete": null, "name": "Bloc force",
+  "description": "", "notes": "", "goals": [3],
+  "weeks": [{"days": [[{"id": "0198…", "title": "Push", "note": "", "lineage": "0198…",
+    "description": "", "notes": "",
+    "blocks": [{"role": "main", "rounds": 1, "label": "", "exercises": [
+      {"exercise": "bench-press", "type": "sets_reps", "sets": 4, "reps": 6, "weightKg": 80,
+       "restSeconds": 120, "rpe": 8, "linked": false, "detailed": []}]}],
+    "calendar": {"date": "2026-12-28", "status": "planned", "done": []}}], [], [], [], [], [], []]}],
+  "server": {"revision": "9f1c…", "calendarStamp": "…", "shareUrl": null, "startsOn": "2026-12-28"}
+}
+```
+
+- `athlete` : l'athlète à qui appartient le plan, `null` si c'est le sien.
+- `id` d'une séance est celui de la **case**. `lineage` est la séance de
+  bibliothèque dont elle est une copie.
+- `linked` : enchaîné avec la ligne du dessus (superset). `detailed` : les séries
+  une à une, quand elles ne se valent pas.
+- `calendar` et `server` se lisent, ils ne s'écrivent pas.
+- `notes` est le bloc-notes privé : vide pour le coach, et ce que le coach renvoie
+  ne l'efface pas.
+
+**`PUT`** crée ou remplace : `{"plan": {…}, "baseRevision": "9f1c…"}`.
+`baseRevision` est la version que le client a modifiée, absente pour un plan
+neuf. Réponse : le plan relu.
+
+| Code | Quand |
+|---|---|
+| `404` | `baseRevision` est donnée mais le plan n'existe plus : il a été supprimé ailleurs. |
+| `409` | Le plan a changé sur le site depuis `baseRevision`. Rien n'est écrit : au client de demander quelle version garder. |
+| `422` | Contenu refusé (exercice inconnu, athlète non suivi…). `detail` est affichable. |
+
+Un envoi rejoué à l'identique répond `200` sans rien écrire, même si sa première
+réponse s'est perdue : la `revision` est une empreinte du contenu, pas un compteur.
+Une séance déjà faite garde son réalisé quoi qu'il arrive au plan.
+
+| Route | Corps | Effet |
+|---|---|---|
+| `DELETE` | | Supprime le plan. `204`. |
+| `POST …/calendar` | `{"startsOn": "2026-12-28"}` | Place le plan. Déjà placé, il garde ses dates et ne reçoit que ses nouvelles séances. |
+| `DELETE …/calendar` | | Retire ses séances du calendrier, **réalisé compris**. |
+| `POST …/share`, `DELETE …/share` | | Ouvre ou coupe le lien public. |
+| `POST …/give` | `{"athlete": 4, "keep": true}` | Une copie chez l'athlète, ou le plan lui-même si `keep` est faux. `204`. |
+| `GET …/export` | | Le classeur `.xlsx`. |
+
+**Le coach** lit, écrit, supprime, exporte et place le plan de son athlète, dans
+l'agenda de l'athlète. Le retirer du calendrier, le partager ou le donner est
+réservé au propriétaire : `403`.
+
+### 6.16 `/api/workouts/{uuid}`
+
+Les séances de la bibliothèque, avec les mêmes règles et les mêmes codes. La copie
+que porte une case de plan n'existe pas ici : elle s'écrit avec son plan (`404`).
+
+`GET` et `PUT` rendent une **séance rangée** : `{"session": {…}, "athlete": null,
+"revision": "…", "shareUrl": null}`. Le `PUT` attend `{"session": {…},
+"baseRevision": "…", "athlete": 4}` ; `session.id` doit être l'`uuid` de
+l'adresse, `athlete` ne sert qu'à la création.
+
+`POST …/calendar` attend `{"date": "2026-12-26", "done": true}` et rend `204`.
+`done` note la séance comme faite. Il est ignoré à une date future, et quand c'est
+le coach qui place : il programme, il ne note pas à la place de l'athlète. Il n'y a
+pas de `DELETE …/calendar` : la séance datée se retire par §6.9.
+
+### 6.17 `/api/exercises/{uuid}`
+
+`PUT` crée ou corrige un exercice maison : `name`, `nameEn`, `activity`,
+`targetAreas`, `primaryAreas` (compris dans `targetAreas`), `description`,
+`videoUrl`. `204`. Un exercice importé se corrige dans son fichier : `403`.
+
+`PUT …/image` remplace la photo de couverture : `{"jpeg": "<base64>"}`, 3 Mo au
+plus. `204`.
+
 ## 7. Limites connues
 
 **Les horodatages à décalage non nul sont mal stockés.** Un `startedAt`,
@@ -1145,6 +1272,8 @@ Les gardes décrites ici sont tenues par des tests, pas par la bonne volonté :
 | `tests/Controller/ApiScheduleTest.php` | La lecture, l'upsert, l'idempotence à trois envois, le partage d'autorité, le ressenti jamais effacé par le silence. |
 | `tests/Controller/ApiExerciseHistoryTest.php` | L'historique : périmètre, bornage, portée. |
 | `tests/Controller/ApiExerciseSetupTest.php` | Les réglages de machine : aller-retour avec le bootstrap, effacement, rejeu, portée privée, 404 sur un exercice invisible. |
+| `tests/Controller/ApiPlanningTest.php` | `GET /api/planning` : contenu, passé d'un athlète, version des plans. |
+| `tests/Controller/ApiPlanTest.php` | Plans, séances et exercices écrits par le client : rejeu, conflit, réalisé intact, droits du coach, notes privées. |
 | `tests/Controller/ApiErrorResponseTest.php` | La forme RFC 9457 et l'absence de fuite interne. |
 | `tests/Controller/ApiAppVersionTest.php` | `GET /api/app-version` : répond sans jeton (l'inverse de la matrice, d'où un fichier à part), refuse quand même un `Bearer` inconnu, ne pose aucun cookie. |
 

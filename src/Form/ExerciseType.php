@@ -50,6 +50,21 @@ class ExerciseType extends AbstractType
                 'multiple' => true,
                 'expanded' => true,
                 'required' => false,
+                'help' => 'Principal : le muscle que tu cherches à travailler. Il peut y en avoir plusieurs.',
+                'attr' => ['data-muscle-roles-target' => 'areas'],
+            ])
+            // Avec JavaScript, ce groupe s'efface : le rôle se choisit en
+            // retouchant le muscle au-dessus (muscle_roles_controller.js). Sans,
+            // les deux groupes se remplissent à la main. Rien de coché vaut
+            // « tous principaux » (Exercise::getPrimaryAreas).
+            ->add('primaryAreas', EnumType::class, [
+                'class' => TargetArea::class,
+                'label' => 'Dont principales',
+                'choice_label' => fn (TargetArea $area) => $area->getLabel(),
+                'multiple' => true,
+                'expanded' => true,
+                'required' => false,
+                'attr' => ['data-muscle-roles-target' => 'primary'],
             ])
             ->add('mediaUrl', UrlType::class, [
                 'label' => 'Lien média',

@@ -2,8 +2,10 @@
 
 namespace App\Repository;
 
+use App\Entity\PrescribedExercise;
 use App\Entity\User;
 use App\Entity\Workout;
+use App\Enum\ScheduledStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -164,6 +166,95 @@ class WorkoutRepository extends ServiceEntityRepository
             ->addOrderBy('w.title', 'ASC');
 
         return self::withoutAbandonedDrafts($qb, 'w')->getQuery()->getResult();
+    }
+
+    /**
+     * Combien de fois chaque titre de séance a été fait. Par titre et non par
+     * séance : chaque case d'un plan porte sa propre copie.
+     *
+     * @return array<string, int>
+     */
+    public function countDoneByTitle(User $owner): array
+    {
+        /** @var list<array{title: string, cnt: int|string}> $rows */
+        $rows = $this->createQueryBuilder('w')
+            ->select('w.title AS title', 'COUNT(s.id) AS cnt')
+            ->join('w.scheduledWorkouts', 's')
+            ->andWhere('s.owner = :owner')
+            ->andWhere('s.status = :done')
+            ->setParameter('owner', $owner)
+            ->setParameter('done', ScheduledStatus::DONE)
+            ->groupBy('w.title')
+            ->getQuery()
+            ->getArrayResult();
+
+        return array_map(intval(...), array_column($rows, 'cnt', 'title'));
+    }
+
+    /**
+     * Les séances portées par un plan, la dernière créée d'abord.
+     *
+     * @return array<int, string> titre par identifiant
+     */
+    public function planLocalTitles(User $owner): array
+    {
+        /** @var list<array{id: int, title: string}> $rows */
+        $rows = $this->createQueryBuilder('w')
+            ->select('w.id AS id', 'w.title AS title')
+            ->andWhere('w.owner = :owner')
+            ->andWhere('w.planLocal = true')
+            ->andWhere('w.blocks IS NOT EMPTY')
+            ->setParameter('owner', $owner)
+            ->orderBy('w.id', 'DESC')
+            ->getQuery()
+            ->getArrayResult();
+
+        return array_column($rows, 'title', 'id');
+    }
+
+    /**
+     * @param list<int> $ids
+     *
+     * @return list<Workout>
+     */
+    public function findWithContent(array $ids): array
+    {
+        if ([] === $ids) {
+            return [];
+        }
+
+        return $this->createQueryBuilder('w')
+            ->addSelect('b', 'pe', 'ex')
+            ->leftJoin('w.blocks', 'b')
+            ->leftJoin('b.prescribedExercises', 'pe')
+            ->leftJoin('pe.exercise', 'ex')
+            ->andWhere('w.id IN (:ids)')
+            ->setParameter('ids', $ids)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * Charge d'un coup les séries détaillées de séances déjà lues : sans ça,
+     * chaque ligne prescrite coûterait sa requête.
+     *
+     * @param list<Workout> $workouts
+     */
+    public function loadDetailedSets(array $workouts): void
+    {
+        if ([] === $workouts) {
+            return;
+        }
+
+        $this->getEntityManager()->createQueryBuilder()
+            ->select('pe', 'ps')
+            ->from(PrescribedExercise::class, 'pe')
+            ->join('pe.block', 'b')
+            ->leftJoin('pe.detailedSets', 'ps')
+            ->andWhere('b.workout IN (:workouts)')
+            ->setParameter('workouts', $workouts)
+            ->getQuery()
+            ->getResult();
     }
 
     /**

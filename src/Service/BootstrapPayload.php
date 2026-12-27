@@ -7,7 +7,7 @@ namespace App\Service;
 use App\Entity\CustomMessage;
 use App\Entity\Exercise;
 use App\Entity\User;
-use App\Repository\CoachingRepository;
+use App\Enum\TargetArea;
 use App\Repository\DeletedEntityRepository;
 use App\Repository\ExerciseRepository;
 use App\Repository\ExerciseSetupRepository;
@@ -75,7 +75,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  *
  * @phpstan-type ApiCustomMessage array{id: int, body: string, mediaUrl: string|null, startsOn: string, endsOn: string}
  * @phpstan-type ApiKondenc array{year: int, ongoing: bool, beta: bool, until: string, url: string}
- * @phpstan-type ApiExercise array{id: int|null, name: string|null, nameEn: string|null, description: string|null, activity: string|null, targetAreas: list<string>, mediaUrl: string|null, images: list<string>, global: bool, updatedAt: string|null}
+ * @phpstan-type ApiExercise array{id: int|null, name: string|null, nameEn: string|null, description: string|null, activity: string|null, targetAreas: list<string>, primaryAreas: list<string>, mediaUrl: string|null, images: list<string>, global: bool, updatedAt: string|null}
  * @phpstan-type ApiBootstrap array{serverTime: string, since: string|null, exerciseLanguage: string, activityColors: array<string, string>, window: array{from: string, to: string}, exercises: list<ApiExercise>, schedule: list<ApiScheduledWorkout>, history: list<ApiHistoryEntry>, setups: list<ApiExerciseSetup>, messages: list<ApiCustomMessage>, kondenc: ApiKondenc|null, deleted: array{exercises: list<int>, schedule: list<string>}}
  */
 final class BootstrapPayload
@@ -88,7 +88,7 @@ final class BootstrapPayload
         private readonly ExerciseRepository $exercises,
         private readonly ScheduledWorkoutRepository $schedule,
         private readonly DeletedEntityRepository $deletedEntities,
-        private readonly CoachingRepository $coachings,
+        private readonly LibraryOwners $libraryOwners,
         private readonly PerformanceHistory $history,
         private readonly ExerciseSetupRepository $setups,
         private readonly ScheduledWorkoutPayload $scheduledWorkouts,
@@ -106,7 +106,7 @@ final class BootstrapPayload
      */
     public function build(User $user, ?\DateTimeImmutable $since, \DateTimeImmutable $now): array
     {
-        $owners = $this->libraryOwners($user);
+        $owners = $this->libraryOwners->for($user);
         // Lue une fois : l'historique et les réglages se bornent tous deux à ce
         // que le téléphone peut afficher.
         $libraryIds = $this->exercises->libraryIdsForUsers($owners);
@@ -201,43 +201,6 @@ final class BootstrapPayload
     }
 
     /**
-     * Les propriétaires dont les exercices perso sont visibles : soi, ses coachs
-     * acceptés et ses athlètes acceptés — plus la bibliothèque globale, que le
-     * repository ajoute toujours.
-     *
-     * **La portée est symétrique, et c'est voulu** : c'est celle de
-     * `ExerciseVoter::VIEW`, la seule règle à double sens du projet (`CLAUDE.md`
-     * §3). Elle existe parce que le compositeur croise les deux bibliothèques —
-     * une séance composée par le coach peut poser ses propres variantes maison
-     * dans le programme de l'athlète. Descendre moins que ça sur le téléphone
-     * afficherait des exercices sans fiche. Ce n'est pas la portée des index web
-     * (`CoachedLibrary`), qui est dirigée : ici on parle de ce qu'on peut
-     * **lire**, pas de ce qu'on retrouve dans sa bibliothèque.
-     *
-     * @return list<User>
-     */
-    private function libraryOwners(User $user): array
-    {
-        $owners = [$user];
-
-        foreach ($this->coachings->findAcceptedAthletes($user) as $coaching) {
-            $athlete = $coaching->getAthlete();
-            if (null !== $athlete) {
-                $owners[] = $athlete;
-            }
-        }
-
-        foreach ($this->coachings->findAcceptedCoaches($user) as $coaching) {
-            $coach = $coaching->getCoach();
-            if (null !== $coach) {
-                $owners[] = $coach;
-            }
-        }
-
-        return $owners;
-    }
-
-    /**
      * @param list<User> $owners
      *
      * @return list<ApiExercise>
@@ -274,6 +237,10 @@ final class BootstrapPayload
             'description' => $exercise->getDescription(),
             'activity' => $exercise->getActivity()?->value,
             'targetAreas' => $areas,
+            // Ceux de `targetAreas` que l'exercice travaille en priorité, les
+            // autres étant secondaires. Jamais vide dès qu'une zone est
+            // déclarée. Additif : un client qui ne le connaît pas l'ignore.
+            'primaryAreas' => array_map(static fn (TargetArea $area): string => $area->value, $exercise->getPrimaryAreas()),
             'mediaUrl' => $exercise->getMediaUrl(),
             // Les images du mouvement (#38), dans l'ordre où elles se jouent :
             // absolues, signées, sans expiration (cf. ExerciseImageUrls). `[]`

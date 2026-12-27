@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\PlanItem;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -14,6 +15,20 @@ class PlanItemRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, PlanItem::class);
+    }
+
+    /**
+     * @param list<string> $uuids
+     *
+     * @return list<PlanItem>
+     */
+    public function findByUuids(array $uuids): array
+    {
+        return $this->createQueryBuilder('i')
+            ->andWhere('i.uuid IN (:uuids)')
+            ->setParameter('uuids', $uuids, ArrayParameterType::STRING)
+            ->getQuery()
+            ->getResult();
     }
 
     //    /**
