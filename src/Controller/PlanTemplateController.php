@@ -27,6 +27,7 @@ use App\Service\LineageDivergence;
 use App\Service\LineageSeed;
 use App\Service\OffProgramRecap;
 use App\Service\PlanProgression;
+use App\Service\Planning\PlanCellRemover;
 use App\Service\PlanFlattener;
 use App\Service\PlanScheduler;
 use App\Service\PlanTransfer;
@@ -79,6 +80,7 @@ final class PlanTemplateController extends AbstractController
         private readonly LineageDivergence $lineageDivergence,
         private readonly ExerciseNaming $exerciseNaming,
         private readonly UnitFormatter $unitFormatter,
+        private readonly PlanCellRemover $cellRemover,
     ) {
     }
 
@@ -684,13 +686,13 @@ final class PlanTemplateController extends AbstractController
     }
 
     #[Route('/{id}/items/{itemId}/delete', name: 'app_plan_template_item_delete', methods: ['POST'], requirements: ['id' => '\d+', 'itemId' => '\d+'])]
-    public function deleteItem(Request $request, PlanTemplate $template, int $itemId, ScheduledWorkoutRepository $scheduledRepository): Response
+    public function deleteItem(Request $request, PlanTemplate $template, int $itemId): Response
     {
         $this->denyAccessUnlessGranted(PlanTemplateVoter::EDIT, $template);
         $item = $this->findItem($template, $itemId);
 
         if ($this->isCsrfTokenValid('item_delete'.$itemId, $request->getPayload()->getString('_token'))) {
-            $orphan = $this->detachItem($template, $item, $scheduledRepository);
+            $orphan = $this->cellRemover->detach($template, $item);
             $this->entityManager->flush();
 
             // Copie orpheline nettoyée APRÈS le flush (pour que le retrait des séances
@@ -753,12 +755,12 @@ final class PlanTemplateController extends AbstractController
     }
 
     /**
-     * Retire une semaine : détache ses cases (préserve le réalisé, cf. detachItem),
+     * Retire une semaine : détache ses cases (préserve le réalisé, cf. PlanCellRemover),
      * décale les semaines suivantes d'un cran et réaligne au calendrier les séances
      * encore prévues des cases décalées. Refuse de descendre sous 1 semaine.
      */
     #[Route('/{id}/weeks/{week}/remove', name: 'app_plan_template_week_remove', methods: ['POST'], requirements: ['id' => '\d+', 'week' => '\d+'])]
-    public function removeWeek(Request $request, PlanTemplate $template, int $week, ScheduledWorkoutRepository $scheduledRepository, PlanScheduler $scheduler): Response
+    public function removeWeek(Request $request, PlanTemplate $template, int $week, PlanScheduler $scheduler): Response
     {
         $this->denyAccessUnlessGranted(PlanTemplateVoter::EDIT, $template);
 
@@ -774,7 +776,7 @@ final class PlanTemplateController extends AbstractController
             }
             $orphans = [];
             foreach ($toDetach as $item) {
-                $orphan = $this->detachItem($template, $item, $scheduledRepository);
+                $orphan = $this->cellRemover->detach($template, $item);
                 if (null !== $orphan) {
                     $orphans[] = $orphan;
                 }
@@ -819,7 +821,7 @@ final class PlanTemplateController extends AbstractController
      * S4. »), sous l'en-tête de la semaine source, là où l'on vient de cliquer.
      */
     #[Route('/{id}/weeks/{week}/copy', name: 'app_plan_template_week_copy', methods: ['POST'], requirements: ['id' => '\d+', 'week' => '\d+'])]
-    public function copyWeek(Request $request, PlanTemplate $template, int $week, WorkoutCloner $cloner, ScheduledWorkoutRepository $scheduledRepository, PlanScheduler $scheduler): Response
+    public function copyWeek(Request $request, PlanTemplate $template, int $week, WorkoutCloner $cloner, PlanScheduler $scheduler): Response
     {
         $this->denyAccessUnlessGranted(PlanTemplateVoter::EDIT, $template);
         $payload = $request->getPayload();
@@ -857,7 +859,7 @@ final class PlanTemplateController extends AbstractController
         // 1) Vider les semaines cibles (remplacement, réalisé préservé).
         $orphans = [];
         foreach ($targetItems as $item) {
-            $orphan = $this->detachItem($template, $item, $scheduledRepository);
+            $orphan = $this->cellRemover->detach($template, $item);
             if (null !== $orphan) {
                 $orphans[] = $orphan;
             }
@@ -1201,33 +1203,6 @@ final class PlanTemplateController extends AbstractController
         $this->entityManager->persist($item);
 
         return $item;
-    }
-
-    /**
-     * Détache une case de la trame en PRÉSERVANT le réalisé : retire ses séances
-     * datées `PLANNED`, conserve `DONE`/`MISSED` (leur date matérialise le réalisé,
-     * leur lien vers la case passera à NULL — SET NULL), retire la case du template.
-     * Renvoie la copie locale à nettoyer si elle devient orpheline (aucune séance
-     * conservée ne la référence), sinon null. Le flush et la suppression de la copie
-     * restent à l'appelant (pour batcher : la suppression de la copie doit suivre le
-     * flush du retrait des séances datées, cf. cascade workout -> scheduled).
-     */
-    private function detachItem(PlanTemplate $template, PlanItem $item, ScheduledWorkoutRepository $scheduledRepository): ?Workout
-    {
-        $copy = $item->getWorkout();
-
-        $kept = 0;
-        foreach ($scheduledRepository->findBySourcePlanItem($item) as $scheduled) {
-            if (ScheduledStatus::PLANNED === $scheduled->getStatus()) {
-                $this->entityManager->remove($scheduled);
-            } else {
-                ++$kept;
-            }
-        }
-
-        $template->removePlanItem($item);
-
-        return (null !== $copy && $copy->isPlanLocal() && 0 === $kept) ? $copy : null;
     }
 
     private function findItem(PlanTemplate $template, int $itemId): PlanItem
