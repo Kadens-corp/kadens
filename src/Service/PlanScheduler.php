@@ -150,6 +150,14 @@ final class PlanScheduler
         return $previews;
     }
 
+    /** Le lundi de la première semaine posée, `null` si le plan n'est pas au calendrier. */
+    public function startDate(PlanTemplate $template, User $owner): ?\DateTimeImmutable
+    {
+        $existing = $this->scheduledRepository->findBySourcePlanTemplateForOwner($template, $owner);
+
+        return [] === $existing ? null : $this->resolveAnchor($existing);
+    }
+
     /**
      * La plus ancienne séance datée de ce plan chez `$owner`, ou null s'il n'y est
      * pas. Sert à ouvrir l'agenda là où le plan commence après une relance qui

@@ -72,6 +72,7 @@ final class ApiEndpointMatrixTest extends WebTestCase
     private ScheduledWorkout $scheduled;
     private ScheduledWorkout $freeform;
     private CustomMessage $message;
+    private PlanTemplate $plan;
 
     protected function setUp(): void
     {
@@ -125,6 +126,20 @@ final class ApiEndpointMatrixTest extends WebTestCase
         yield 'DELETE /api/schedule/{uuid}' => ['DELETE', '/api/schedule/{freeform}', null, 204, true];
         yield 'GET /api/badges' => ['GET', '/api/badges', null, 200, true];
         yield 'PUT /api/messages/{id}/seen' => ['PUT', '/api/messages/{message}/seen', null, 204, true];
+        yield 'GET /api/planning' => ['GET', '/api/planning', null, 200, true];
+        yield 'POST /api/calendar/feed' => ['POST', '/api/calendar/feed', null, 200, true];
+        yield 'PUT /api/exercises/{uuid}' => ['PUT', '/api/exercises/{exerciseUuid}', ['name' => 'Développé couché', 'activity' => 'mobility'], 204, true];
+        yield 'GET /api/workouts/{uuid}' => ['GET', '/api/workouts/{workout}', null, 200, true];
+        yield 'DELETE /api/workouts/{uuid}/share' => ['DELETE', '/api/workouts/{workout}/share', null, 200, true];
+        yield 'POST /api/workouts/{uuid}/calendar' => ['POST', '/api/workouts/{workout}/calendar', ['date' => '2027-01-04'], 204, true];
+        yield 'GET /api/workouts/{uuid}/export' => ['GET', '/api/workouts/{workout}/export', null, 200, true];
+        yield 'GET /api/plans/{uuid}' => ['GET', '/api/plans/{plan}', null, 200, true];
+        yield 'PUT /api/plans/{uuid}' => ['PUT', '/api/plans/{plan}', ['plan' => ['name' => 'Force', 'weeks' => [[]]]], 200, true];
+        yield 'POST /api/plans/{uuid}/calendar' => ['POST', '/api/plans/{plan}/calendar', ['startsOn' => '2027-01-04'], 200, true];
+        yield 'DELETE /api/plans/{uuid}/share' => ['DELETE', '/api/plans/{plan}/share', null, 200, true];
+        yield 'GET /api/plans/{uuid}/export' => ['GET', '/api/plans/{plan}/export', null, 200, true];
+        yield 'DELETE /api/plans/{uuid}' => ['DELETE', '/api/plans/{plan}', null, 204, true];
+        yield 'DELETE /api/workouts/{uuid}' => ['DELETE', '/api/workouts/{workout}', null, 204, true];
         yield 'POST /api/auth/logout' => ['POST', '/api/auth/logout', null, 204, false];
     }
 
@@ -282,6 +297,12 @@ final class ApiEndpointMatrixTest extends WebTestCase
             if (204 === $nominal) {
                 continue;
             }
+            // Kadens Plan est l'endroit où le propriétaire écrit son bloc-notes :
+            // il le relit là, et là seulement. `ApiPlanningTest` et `ApiPlanTest`
+            // vérifient que personne d'autre ne le reçoit.
+            if (1 === preg_match('#^/api/(planning|plans|workouts)#', $template) && !str_ends_with($template, '/export')) {
+                continue;
+            }
 
             $this->call($method, $template, $body, $secret);
 
@@ -334,6 +355,11 @@ final class ApiEndpointMatrixTest extends WebTestCase
 
         $this->call('PUT', '/api/exercises/{exercise}/setup', ['text' => 'dossier : 5'], $secret);
         self::assertResponseStatusCodeSame(404);
+
+        foreach (['/api/plans/{plan}', '/api/plans/{plan}/export', '/api/workouts/{workout}', '/api/workouts/{workout}/export'] as $private) {
+            $this->call('GET', $private, null, $secret);
+            self::assertResponseStatusCodeSame(403);
+        }
     }
 
     /**
@@ -371,6 +397,9 @@ final class ApiEndpointMatrixTest extends WebTestCase
             '{scheduled}' => (string) $this->scheduled->getUuid(),
             '{freeform}' => (string) $this->freeform->getUuid(),
             '{message}' => (string) $this->message->getId(),
+            '{exerciseUuid}' => (string) $this->exercise->getUuid(),
+            '{workout}' => (string) $this->scheduled->getWorkout()?->getUuid(),
+            '{plan}' => (string) $this->plan->getUuid(),
         ]);
 
         $server = null === $secret ? [] : self::bearer($secret);
@@ -479,6 +508,9 @@ final class ApiEndpointMatrixTest extends WebTestCase
             ->setScheduledDate(new \DateTimeImmutable('-1 day'))
             ->setStatus(ScheduledStatus::DONE);
         $this->em->persist($this->freeform);
+
+        $this->plan = (new PlanTemplate())->setOwner($this->owner)->setTitle('Force')->setSlug('force-'.bin2hex(random_bytes(6)))->setDurationWeeks(1);
+        $this->em->persist($this->plan);
 
         $this->message = (new CustomMessage())
             ->setTitle('Noël')

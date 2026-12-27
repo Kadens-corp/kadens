@@ -8,6 +8,7 @@ use App\Entity\Workout;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * @extends ServiceEntityRepository<PlanTemplate>
@@ -17,6 +18,26 @@ class PlanTemplateRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, PlanTemplate::class);
+    }
+
+    /** Le plan désigné par le téléphone, contenu compris. */
+    public function findByUuidWithContent(Uuid $uuid): ?PlanTemplate
+    {
+        $plan = $this->findOneBy(['uuid' => $uuid]);
+
+        return null === $plan ? null : $this->findWithContent((int) $plan->getId());
+    }
+
+    /**
+     * Les objectifs de plans déjà lus, en une requête.
+     *
+     * @param list<PlanTemplate> $plans
+     */
+    public function loadGoals(array $plans): void
+    {
+        if ([] !== $plans) {
+            $this->createQueryBuilder('t')->addSelect('g')->leftJoin('t.goals', 'g')->andWhere('t IN (:plans)')->setParameter('plans', $plans)->getQuery()->getResult();
+        }
     }
 
     /**

@@ -7,6 +7,7 @@ use App\Entity\User;
 use App\Enum\ActivityType;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -17,6 +18,29 @@ class ExerciseRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Exercise::class);
+    }
+
+    /**
+     * Des exercices par leur clé (`Exercise::getKey`) : la clé d'import ou l'uuid.
+     *
+     * @param list<string> $keys
+     *
+     * @return array<string, Exercise>
+     */
+    public function findByKeys(array $keys): array
+    {
+        if ([] === $keys) {
+            return [];
+        }
+
+        /** @var list<Exercise> $found */
+        $found = $this->createQueryBuilder('e')
+            ->andWhere('e.refKey IN (:keys) OR (e.refKey IS NULL AND e.uuid IN (:keys))')
+            ->setParameter('keys', $keys, ArrayParameterType::STRING)
+            ->getQuery()
+            ->getResult();
+
+        return array_combine(array_map(static fn (Exercise $exercise): string => $exercise->getKey(), $found), $found);
     }
 
     /**
