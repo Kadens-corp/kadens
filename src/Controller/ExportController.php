@@ -6,17 +6,14 @@ use App\Entity\PlanTemplate;
 use App\Entity\ScheduledWorkout;
 use App\Entity\User;
 use App\Entity\Workout;
+use App\Http\XlsxResponse;
 use App\Repository\PlanTemplateRepository;
 use App\Repository\ScheduledWorkoutRepository;
 use App\Security\Voter\PlanTemplateVoter;
 use App\Security\Voter\WorkoutVoter;
 use App\Service\ExcelExporter;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
@@ -45,7 +42,7 @@ final class ExportController extends AbstractController
     {
         $this->denyAccessUnlessGranted(WorkoutVoter::VIEW, $workout);
 
-        return $this->xlsxResponse(
+        return XlsxResponse::of(
             $this->exporter->workout($workout),
             $this->filename('seance', $workout->getSlug() ?? (string) $workout->getId()),
         );
@@ -60,7 +57,7 @@ final class ExportController extends AbstractController
         // parcourt chaque case, chaque bloc, chaque exercice (anti-N+1).
         $loaded = $repository->findWithContent((int) $template->getId()) ?? $template;
 
-        return $this->xlsxResponse(
+        return XlsxResponse::of(
             $this->exporter->planTemplate($loaded),
             $this->filename('plan', $template->getSlug() ?? (string) $template->getId()),
         );
@@ -85,34 +82,10 @@ final class ExportController extends AbstractController
         $scheduled = $repository->findWindowWithContent($user, $first, $last);
         $ratings = $repository->ratingsFor(array_map(static fn (ScheduledWorkout $s): int => (int) $s->getId(), $scheduled));
 
-        return $this->xlsxResponse(
+        return XlsxResponse::of(
             $this->exporter->schedule($scheduled, $periodLabel, $ratings),
             $this->filename('planning', sprintf('%04d-%02d', $year, $month)),
         );
-    }
-
-    /**
-     * Streame un classeur en réponse HTTP téléchargeable. Le writer écrit dans
-     * `php://output` : la génération se fait pendant l'envoi, sans fichier temporaire.
-     */
-    private function xlsxResponse(Spreadsheet $spreadsheet, string $filename): StreamedResponse
-    {
-        $response = new StreamedResponse(function () use ($spreadsheet): void {
-            (new Xlsx($spreadsheet))->save('php://output');
-        });
-
-        $response->headers->set(
-            'Content-Type',
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        );
-        $response->headers->set(
-            'Content-Disposition',
-            HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $filename),
-        );
-        // Réponse dynamique et authentifiée : jamais mise en cache par un proxy.
-        $response->headers->set('Cache-Control', 'no-store, private');
-
-        return $response;
     }
 
     private function filename(string $prefix, string $identifier): string
