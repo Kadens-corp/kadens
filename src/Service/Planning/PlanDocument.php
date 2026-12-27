@@ -18,6 +18,7 @@ use App\Enum\IntensityZone;
 use App\Enum\ScheduledStatus;
 use App\Repository\ImportedActivityRepository;
 use App\Repository\ScheduledWorkoutRepository;
+use App\Service\LogComparator;
 use App\Service\PlanScheduler;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -37,6 +38,7 @@ final class PlanDocument
         private readonly ImportedActivityRepository $activities,
         private readonly PlanScheduler $scheduler,
         private readonly UrlGeneratorInterface $urls,
+        private readonly LogComparator $comparator,
     ) {
     }
 
@@ -91,7 +93,7 @@ final class PlanDocument
         foreach ($dated as $scheduled) {
             $item = $scheduled->getSourcePlanItem();
             if (null !== $item) {
-                $calendar[$item->getUuid()->toRfc4122()] = self::onCalendar($scheduled, $endurance[(int) $scheduled->getId()] ?? []);
+                $calendar[$item->getUuid()->toRfc4122()] = $this->onCalendar($scheduled, $endurance[(int) $scheduled->getId()] ?? []);
             }
         }
         foreach ($content['weeks'] as &$week) {
@@ -248,15 +250,24 @@ final class PlanDocument
      *
      * @return array{date: string, status: string, done: list<array<string, mixed>>}
      */
-    private static function onCalendar(ScheduledWorkout $scheduled, array $endurance): array
+    private function onCalendar(ScheduledWorkout $scheduled, array $endurance): array
     {
         $done = [];
         if (ScheduledStatus::DONE === $scheduled->getStatus()) {
-            foreach ($scheduled->getLoggedExercises() as $logged) {
-                $key = $logged->getExercise()?->getKey();
-                $summary = null === $key || $logged->isSkipped() ? null : self::usualSet($logged);
-                if (null !== $summary) {
-                    $done[] = ['exercise' => $key, ...$summary];
+            $seen = [];
+            foreach ($this->comparator->compare($scheduled) as $line) {
+                $planned = $line['planned']['exercise'] ?? null;
+                $rank = null;
+                if (null !== $planned) {
+                    $rank = $seen[$planned->getKey()] ?? 0;
+                    $seen[$planned->getKey()] = $rank + 1;
+                }
+                $logged = $line['logged'];
+                $key = $logged?->getExercise()?->getKey();
+                $summary = null === $logged || null === $key || $logged->isSkipped() ? null : self::usualSet($logged);
+                if (null !== $logged && null !== $summary) {
+                    // Remplacé par un autre au pied de la machine, il n'est plus la ligne prévue.
+                    $done[] = ['exercise' => $key, 'rank' => $planned?->getKey() === $key ? $rank : null, ...$summary, 'lines' => self::workingSets($logged)];
                 }
             }
             // Une sortie importée est un total : on la compte sur le premier
@@ -267,6 +278,7 @@ final class PlanDocument
                     if (isset($endurance[$activity])) {
                         $done[] = [
                             'exercise' => $line->getExercise()?->getKey(),
+                            'rank' => 0,
                             'sets' => 1,
                             'distanceMeters' => $endurance[$activity]['meters'] ?: null,
                             'durationSeconds' => $endurance[$activity]['seconds'] ?: null,
@@ -309,5 +321,23 @@ final class PlanDocument
         $usual = $groups[0][0];
 
         return ['sets' => $total, 'reps' => $usual->getReps(), 'weightKg' => $usual->getWeightKg(), 'durationSeconds' => $usual->getDurationSeconds()];
+    }
+
+    /**
+     * Les séries de travail, une à une et dans l'ordre : « 8, 8, 6, 5 » ne se lit pas
+     * dans un résumé.
+     *
+     * @return list<array{type: string, reps: int|null, weightKg: float|null, durationSeconds: int|null}>
+     */
+    private static function workingSets(LoggedExercise $logged): array
+    {
+        $lines = [];
+        foreach ($logged->getLoggedSets() as $set) {
+            if ($set->getSetType()->countsAsWorking()) {
+                $lines[] = ['type' => $set->getSetType()->value, 'reps' => $set->getReps(), 'weightKg' => $set->getWeightKg(), 'durationSeconds' => $set->getDurationSeconds()];
+            }
+        }
+
+        return $lines;
     }
 }

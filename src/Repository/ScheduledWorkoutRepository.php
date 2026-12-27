@@ -1064,7 +1064,9 @@ class ScheduledWorkoutRepository extends ServiceEntityRepository
 
     /**
      * Une empreinte par plan de ce que le calendrier en dit : elle change quand une
-     * séance est faite, manquée ou déplacée, sans que le plan ait bougé.
+     * séance est faite, manquée ou déplacée, ou son réalisé corrigé, sans que le plan
+     * ait bougé. Un réalisé se corrige en se réécrivant (`LogIngestor`) : ses lignes
+     * changent d'identifiant.
      *
      * @param list<PlanTemplate> $templates
      *
@@ -1076,9 +1078,11 @@ class ScheduledWorkoutRepository extends ServiceEntityRepository
             return [];
         }
 
-        /** @var list<array{id: int, plan: int, date: \DateTimeImmutable, status: ScheduledStatus, at: \DateTimeImmutable|null}> $rows */
+        /** @var list<array{id: int, plan: int, date: \DateTimeImmutable, status: ScheduledStatus, at: \DateTimeImmutable|null, log: int|null, activity: int|null}> $rows */
         $rows = $this->createQueryBuilder('s')
             ->select('s.id AS id', 't.id AS plan', 's.scheduledDate AS date', 's.status AS status', 's.updatedAt AS at')
+            ->addSelect('(SELECT MAX(le.id) FROM '.LoggedExercise::class.' le WHERE le.scheduledWorkout = s) AS log')
+            ->addSelect('(SELECT MAX(a.id) FROM '.ImportedActivity::class.' a WHERE a.scheduledWorkout = s) AS activity')
             ->join('s.sourcePlanTemplate', 't')
             ->andWhere('t IN (:templates)')
             ->andWhere('s.owner = t.owner')
@@ -1089,7 +1093,7 @@ class ScheduledWorkoutRepository extends ServiceEntityRepository
 
         $lines = [];
         foreach ($rows as $row) {
-            $lines[$row['plan']][] = implode('|', [$row['id'], $row['date']->format('Y-m-d'), $row['status']->value, $row['at']?->getTimestamp()]);
+            $lines[$row['plan']][] = implode('|', [$row['id'], $row['date']->format('Y-m-d'), $row['status']->value, $row['at']?->getTimestamp(), $row['log'], $row['activity']]);
         }
 
         return array_map(static fn (array $of): string => sha1(implode("\n", $of)), $lines);

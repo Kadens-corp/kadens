@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\Entity\Block;
+use App\Entity\Exercise;
 use App\Entity\Goal;
+use App\Entity\LoggedExercise;
+use App\Entity\LoggedSet;
 use App\Entity\PlanItem;
 use App\Entity\PlanTemplate;
 use App\Entity\PrescribedExercise;
@@ -13,6 +16,7 @@ use App\Entity\ScheduledWorkout;
 use App\Entity\User;
 use App\Entity\Workout;
 use App\Enum\ScheduledStatus;
+use App\Enum\SetType;
 use App\Tests\BuildsJpeg;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Uid\Uuid;
@@ -120,6 +124,44 @@ final class ApiPlanTest extends WebTestCase
 
         // Une seule séance en bibliothèque pour les deux cases.
         self::assertCount(1, $this->planning($user)['sessions']);
+    }
+
+    public function testWhatWasDoneComesBackSetBySet(): void
+    {
+        $user = $this->user('athlete@example.com');
+        $bench = $this->exercise('Développé couché')->setRefKey('bench');
+        $this->exercise('Dips')->setRefKey('dips');
+        $curl = $this->exercise('Curl')->setRefKey('curl');
+        $this->em->flush();
+        // Le même exercice deux fois : le rang dit laquelle des deux lignes a été faite.
+        $steps = [['exercise' => 'bench', 'sets' => 4, 'reps' => 8, 'weightKg' => 80], ['exercise' => 'dips', 'sets' => 3, 'reps' => 10], ['exercise' => 'bench', 'sets' => 1, 'reps' => 15, 'weightKg' => 60]];
+        $this->put($user, ['name' => 'Force', 'weeks' => [self::week([0 => [self::session(self::PUSH, 'Push', $steps)]])]]);
+        $placed = $this->api($user, 'POST', '/api/plans/'.self::PLAN.'/calendar', ['startsOn' => '2027-01-04']);
+
+        $scheduled = $this->scheduledFor(self::PUSH);
+        $lines = $scheduled->getWorkout()?->getBlocks()->first() ?: self::fail('Séance vide.');
+        [$first, , $last] = $lines->getPrescribedExercises()->toArray();
+        $scheduled->setStatus(ScheduledStatus::DONE)
+            ->addLoggedExercise(self::logged($first->getExercise(), 0, [8, 8, 6, 5], 80, $first))
+            ->addLoggedExercise(self::logged($last->getExercise(), 1, [15], 60, $last))
+            ->addLoggedExercise(self::logged($this->freshEm()->find(Exercise::class, $curl->getId()), 2, [12, 12], 14));
+        $this->freshEm()->flush();
+
+        $plan = $this->api($user, 'GET', '/api/plans/'.self::PLAN);
+        $done = $plan['weeks'][0]['days'][0][0]['calendar']['done'];
+        self::assertSame([['bench', 0], ['bench', 1], ['curl', null]], array_map(static fn (array $one): array => [$one['exercise'], $one['rank']], $done));
+        // L'échauffement ne compte pas, les répétitions manquées se voient.
+        self::assertSame([8, 8, 6, 5], array_column($done[0]['lines'], 'reps'));
+        self::assertSame(4, $done[0]['sets']);
+        self::assertNotSame($placed['server']['calendarStamp'], $plan['server']['calendarStamp']);
+
+        // Un réalisé corrigé après coup se voit, même si la séance datée n'a pas bougé.
+        $scheduled = $this->scheduledFor(self::PUSH);
+        $extra = $scheduled->getLoggedExercises()->last() ?: self::fail('Rien de fait.');
+        $scheduled->removeLoggedExercise($extra);
+        $scheduled->addLoggedExercise(self::logged($extra->getExercise(), 2, [12, 10], 14));
+        $this->freshEm()->flush();
+        self::assertNotSame($plan['server']['calendarStamp'], $this->api($user, 'GET', '/api/plans/'.self::PLAN)['server']['calendarStamp']);
     }
 
     public function testEmptyingTheCalendarKeepsThePlan(): void
@@ -384,5 +426,21 @@ final class ApiPlanTest extends WebTestCase
         $item = $this->freshEm()->getRepository(PlanItem::class)->findOneBy(['uuid' => Uuid::fromString($cell)]);
 
         return $this->freshEm()->getRepository(ScheduledWorkout::class)->findOneBy(['sourcePlanItem' => $item]) ?? self::fail('Séance datée introuvable.');
+    }
+
+    /**
+     * Un échauffement, puis une série de travail par nombre de répétitions.
+     *
+     * @param list<int> $reps
+     */
+    private static function logged(?Exercise $exercise, int $position, array $reps, float $kg, ?PrescribedExercise $source = null): LoggedExercise
+    {
+        $logged = (new LoggedExercise())->setExercise($exercise)->setExerciseName((string) $exercise?->getName())->setPosition($position)->setSourcePrescribedExercise($source)
+            ->addLoggedSet((new LoggedSet())->setPosition(0)->setSetType(SetType::WARMUP)->setReps(10)->setWeightKg(20));
+        foreach ($reps as $i => $count) {
+            $logged->addLoggedSet((new LoggedSet())->setPosition($i + 1)->setSetType(SetType::NORMAL)->setReps($count)->setWeightKg($kg));
+        }
+
+        return $logged;
     }
 }

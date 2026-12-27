@@ -1183,6 +1183,14 @@ de suite de gestes à rejouer. C'est lui qui crée l'`uuid`.
 - `linked` : enchaîné avec la ligne du dessus (superset). `detailed` : les séries
   une à une, quand elles ne se valent pas.
 - `calendar` et `server` se lisent, ils ne s'écrivent pas.
+- `calendar.done[]` : le réalisé d'une séance faite, vide si elle l'a été sans détail.
+  `exercise`, puis `rank` (la combientième ligne de cet exercice dans la séance,
+  `null` s'il a été fait en plus), `lines[]` (chaque série de travail : `type`,
+  `reps`, `weightKg`, `durationSeconds`) et un résumé (`sets`, et les valeurs les plus
+  répétées). Un exercice prévu et absent de la liste n'a pas été fait. Une sortie
+  importée n'a pas de `lines` : c'est un total (`distanceMeters`, `durationSeconds`),
+  posé sur le premier exercice de son activité.
+- `server.calendarStamp` change aussi quand un réalisé est corrigé après coup.
 - `notes` est le bloc-notes privé : vide pour le coach, et ce que le coach renvoie
   ne l'efface pas.
 
