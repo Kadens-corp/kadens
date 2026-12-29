@@ -209,7 +209,7 @@ Intervals.icu ; celui de la muscu, lui, se logue série par série — cf. §3.
   empêcherait l'auteur de supprimer son exercice. Entre coach et athlète en
   relation acceptée, le voter dit oui : la référence reste, comme au compositeur.
   **Les plans suivent la même règle** (`SharedPlanCopier` : copie publique,
-  « Un de mes plans » sur la fiche coach) et une de plus : chaque case se
+  « Donner un des miens » sur la fiche coach) et une de plus : chaque case se
   **re-racine** dans la bibliothèque du destinataire (une copie par racine). Un
   plan peut aussi être **donné** depuis son éditeur (« Transférer ce plan à »,
   `PlanTransfer`) : il change de propriétaire, le coach reste co-éditeur. Gardes :

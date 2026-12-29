@@ -1,0 +1,55 @@
+{# ============================================================================
+   Les sept jours d'une semaine de calendrier, avec leurs séances et leurs
+   gestes (statut, déplacer, retirer). La même grille sert la vue semaine, chez
+   soi ou dans l'agenda d'un athlète, et l'onglet Suivi de sa fiche : on y
+   retrouve les gestes appris au calendrier.
+
+   Paramètres :
+   - days, flattened, instructions, ratings : sorties de CalendarWeek::for()
+   - statuses : ScheduledStatus::cases()
+   - backFrom : jeton de retour posé sur les liens et reconduit par les flux
+   - canAdd   : bouton « + » de chaque jour, qui suppose le contrôleur `caladd`
+     autour de la grille (défaut : non) #}
+{% set canAdd = canAdd|default(false) %}
+
+<div class="kd-week">
+    {% for day in days %}
+        <section data-day="{{ day.date|date('Y-m-d') }}" class="kd-weekday{{ day.isToday ? ' kd-weekday--today' }}{{ day.weekend ? ' kd-weekday--weekend' }}{{ day.isPast and not day.isToday ? ' kd-weekday--past' }}">
+            <header class="kd-weekday__head">
+                <span class="kd-weekday__name">{{ day.dayName }}</span>
+                <span class="kd-weekday__right">
+                    <span class="kd-weekday__num">{{ day.date|date('j') }}</span>
+                    {% if canAdd %}
+                        <button type="button" class="kd-calday__add kd-calday__add--week"
+                                data-action="caladd#openWorkout"
+                                data-caladd-date-param="{{ day.date|date('Y-m-d') }}"
+                                aria-label="Ajouter une séance le {{ day.date|date('d/m') }}">
+                            {{ ux_icon('lucide:plus') }}
+                        </button>
+                    {% endif %}
+                </span>
+            </header>
+            {% for goal in day.goals %}
+                <a href="{{ path('app_goal_show', {id: goal.id}) }}" class="kd-calgoal kd-calgoal--week" title="Priorité : {{ goal.priority.label|lower }} — {{ goal.title }}">
+                    {{ ux_icon('lucide:target') }}<span>{{ goal.title }}</span>
+                </a>
+            {% endfor %}
+            <div class="kd-weekday__events">
+                {% for scheduled in day.scheduled %}
+                    {{ include('components/_cal_event.html.twig', {
+                        scheduled: scheduled,
+                        fw: scheduled.workout ? flattened[scheduled.workout.id] : null,
+                        instruction: instructions[scheduled.id] ?? null,
+                        statuses: statuses,
+                        detailed: true,
+                        rating: ratings[scheduled.id] ?? null,
+                        overdue: day.isPast and scheduled.status.value == 'planned',
+                        backFrom: backFrom,
+                    }) }}
+                {% else %}
+                    <p class="kd-weekday__rest">Repos</p>
+                {% endfor %}
+            </div>
+        </section>
+    {% endfor %}
+</div>

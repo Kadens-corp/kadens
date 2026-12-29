@@ -71,6 +71,23 @@ class ImportedActivityRepository extends ServiceEntityRepository
     }
 
     /**
+     * Les activités rattachées à plusieurs séances datées, en une requête.
+     *
+     * @param list<int> $scheduledIds
+     *
+     * @return array<int, list<ImportedActivity>> indexé par id de séance datée
+     */
+    public function findForScheduledIds(array $scheduledIds): array
+    {
+        $byScheduled = [];
+        foreach ([] === $scheduledIds ? [] : $this->findBy(['scheduledWorkout' => $scheduledIds], ['startedAt' => 'ASC']) as $activity) {
+            $byScheduled[(int) $activity->getScheduledWorkout()?->getId()][] = $activity;
+        }
+
+        return $byScheduled;
+    }
+
+    /**
      * Les activités non rattachées d'un utilisateur un jour donné : ce qu'on
      * propose de rattacher depuis la page d'une séance datée.
      *

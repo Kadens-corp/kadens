@@ -13,6 +13,7 @@ use App\Repository\FriendshipRepository;
 use App\Service\ActivityPalette;
 use App\Service\BackLink;
 use App\Service\CustomMessageInbox;
+use App\Service\DayLabel;
 use App\Service\DistancePlausibility;
 use App\Service\ExerciseNaming;
 use App\Service\SessionRating;
@@ -78,6 +79,8 @@ final class AppExtension extends AbstractExtension
             // Des séries par muscle : « 2,5 séries », ou « 2,5 » sans le mot (#151).
             new TwigFilter('sets', [$this->units, 'sets']),
             new TwigFilter('set_count', [$this->units, 'setCount']),
+            // Un jour court, en français : « jeu. 19 nov. ».
+            new TwigFilter('day_short', [DayLabel::class, 'short']),
         ];
     }
 

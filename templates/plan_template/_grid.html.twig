@@ -22,7 +22,7 @@
 
 <div class="kd-planweeks">
     {% for week in flat.weeks %}
-        <section class="kd-planweek">
+        <section class="kd-planweek" id="semaine-{{ week.weekNumber }}">
             <div class="kd-planweek__head">
                 <span class="kd-planweek__num">Semaine {{ week.weekNumber }}</span>
                 {% if template.durationWeeks > 1 %}

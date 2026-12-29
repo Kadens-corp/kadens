@@ -9903,82 +9903,10 @@ textarea.kd-inlineedit__input {
 
 /* ---------------------------------------------------------------------------
    Exercice prescrit : rappel de l'exercice (lecture seule) en tête du form
-   d'édition, et zones cardio du profil.
-   La couleur reste neutre : l'intensité Z1..Z5 n'est pas une activité, on
-   n'empiète donc pas sur le code terracotta/olive (« la couleur porte du sens »).
+   d'édition.
 --------------------------------------------------------------------------- */
 .kd-prescribed__exo {
     margin: 0 0 var(--kd-space-4);
-}
-
-.kd-hrzones__list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--kd-space-2);
-}
-
-.kd-hrzone {
-    display: flex;
-    align-items: center;
-    gap: var(--kd-space-3);
-    padding: var(--kd-space-3) var(--kd-space-4);
-    border: 1px solid var(--color-border);
-    border-left-width: 4px;
-    border-radius: var(--kd-radius-sm);
-    background: var(--color-surface-subtle);
-}
-
-.kd-hrzone__tag {
-    flex: none;
-    font-family: var(--font-mono);
-    font-weight: 700;
-    font-size: 0.8rem;
-    color: var(--color-text-strong);
-    min-width: 2ch;
-}
-
-.kd-hrzone__name {
-    flex: 1;
-    color: var(--color-text);
-}
-
-.kd-hrzone__bpm {
-    flex: none;
-    font-variant-numeric: tabular-nums;
-    color: var(--color-text-secondary);
-    font-size: 0.9rem;
-}
-
-/* Rampe d'intensité : le filet gauche remonte l'échelle catégorielle de Z1 au
-   gris le plus clair jusqu'à l'encre pleine en Z4, et bascule sur l'accent en
-   Z5 seulement — le rouge marque le maximum, il ne balise pas la rampe. */
-.kd-hrzone--z1 {
-    border-left-color: var(--color-cat-4);
-}
-
-.kd-hrzone--z2 {
-    border-left-color: var(--color-cat-3);
-}
-
-.kd-hrzone--z3 {
-    border-left-color: var(--color-cat-2);
-}
-
-.kd-hrzone--z4 {
-    border-left-color: var(--color-cat-1);
-}
-
-.kd-hrzone--z5 {
-    border-left-color: var(--color-primary);
-}
-
-.kd-hrzones__hint {
-    margin: var(--kd-space-4) 0 0;
-    font-size: 0.85rem;
-    color: var(--color-text-secondary);
 }
 
 /* ============================================================================
@@ -9986,73 +9914,6 @@ textarea.kd-inlineedit__input {
    Tout tokenisé. La couleur ne code que l'activité (run/gym) ou le statut ;
    ailleurs on reste neutre (« la couleur porte du sens »).
    ========================================================================== */
-
-/* ── En-tête athlète : monogramme + identité + vitals + action ────────────── */
-.kd-phero {
-    display: flex;
-    align-items: center;
-    gap: var(--kd-space-8);
-    flex-wrap: wrap;
-    padding: var(--kd-space-9) var(--kd-space-10);
-    margin-bottom: var(--kd-space-12);
-    background: var(--color-surface-raised);
-    border: 1px solid var(--color-border);
-    border-radius: var(--kd-radius-xl);
-    box-shadow: var(--shadow-card);
-}
-
-.kd-phero__avatar {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 64px;
-    height: 64px;
-    border-radius: var(--kd-radius-full);
-    background: var(--color-primary);
-    color: var(--kd-paper-0);
-    font-family: var(--font-display);
-    font-weight: var(--kd-weight-bold);
-    font-size: 28px;
-    line-height: 1;
-    box-shadow: var(--shadow-accent);
-}
-
-.kd-phero__main {
-    flex: 1 1 12rem;
-    min-width: 0;
-}
-
-.kd-phero__name {
-    font-family: var(--font-display);
-    font-weight: var(--kd-weight-extrabold);
-    font-size: clamp(32px, 5vw, 44px);
-    line-height: .95;
-    letter-spacing: var(--kd-tracking-display);
-    text-transform: uppercase;
-    color: var(--color-text);
-    margin: var(--kd-space-2) 0 0;
-    word-break: break-word;
-}
-
-.kd-phero__edit {
-    flex: none;
-    align-self: center;
-}
-
-/* Plusieurs actions dans l'en-tête (exercices + paramètres + édition de la fiche).
-   `flex: 0 1 auto` et non `flex: none` : trois boutons en condensé font ~400px de
-   large, un conteneur non rétrécissable les poussait hors de la carte au lieu de
-   les faire passer à la ligne (le `flex-wrap` interne ne sert à rien si la boîte
-   garde sa largeur max-content). */
-.kd-phero__actions {
-    flex: 0 1 auto;
-    min-width: 0;
-    align-self: center;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--kd-space-4);
-}
 
 .kd-vitals {
     list-style: none;
@@ -10071,26 +9932,6 @@ textarea.kd-inlineedit__input {
     border: 1px solid var(--color-border);
     border-radius: var(--kd-radius-pill);
     padding: var(--kd-space-1) var(--kd-space-5);
-}
-
-/* Téléphone : l'identité (monogramme + nom + vitals) tient sur la première ligne,
-   les actions prennent la largeur en dessous. Elles se partagent l'espace au lieu
-   de garder leur largeur intrinsèque, sinon « Modifier ma fiche » sortait de la
-   carte. Le gap de la carte est trop large à 390px pour tenir avec l'avatar. */
-@media (max-width: 560px) {
-    .kd-phero {
-        gap: var(--kd-space-5);
-        padding: var(--kd-space-7) var(--kd-space-6);
-    }
-
-    .kd-phero__actions,
-    .kd-phero__edit {
-        flex: 1 1 100%;
-    }
-
-    .kd-phero__actions .kd-btn {
-        flex: 1 1 auto;
-    }
 }
 
 /* ── Rythme de sections ───────────────────────────────────────────────────── */
@@ -12199,75 +12040,6 @@ textarea.kd-inlineedit__input {
 .kd-coachform__notice > span {
     flex: 1 1 14rem;
     min-width: 0;
-}
-
-/* ── Listes compactes (séances, plans, prochaines dates d'un athlète) ─────── */
-.kd-coachitems {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-/* La ligne PEUT passer à plusieurs lignes, et c'est ce qui la répare : sans
-   `wrap`, la métrique (elle-même insécable) écrasait le nom jusqu'à zéro et
-   poussait le badge ou le bouton hors du cadre — invisibles, donc intouchables.
-   Le nom garde une base large et se replie plutôt que de se faire tronquer. */
-.kd-coachitem {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--kd-space-2) var(--kd-space-4);
-    padding: var(--kd-space-4) 0;
-    border-bottom: 1px solid var(--color-divider);
-}
-
-.kd-coachitem:last-child {
-    border-bottom: none;
-}
-
-.kd-coachitem__name {
-    flex: 1 1 12rem;
-    min-width: 0;
-    overflow-wrap: anywhere;
-    color: var(--color-text-strong);
-    text-decoration: none;
-    font-weight: var(--kd-weight-medium);
-}
-
-a.kd-coachitem__name {
-    transition: color .12s ease;
-}
-
-a.kd-coachitem__name:hover {
-    color: var(--color-primary);
-}
-
-.kd-coachitem__meta {
-    flex: 0 1 auto;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--color-text-secondary);
-}
-
-.kd-coachitem__date {
-    flex: none;
-    min-width: 42px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--color-text-secondary);
-}
-
-/* La date d'une séance à venir mène à sa semaine dans l'agenda de l'athlète
-   (#77) : elle reste discrète, le soulignement dit qu'elle se clique. */
-a.kd-coachitem__date {
-    text-decoration: underline;
-    text-decoration-color: var(--color-divider);
-    text-underline-offset: 3px;
-    transition: color .12s ease;
-}
-
-a.kd-coachitem__date:hover {
-    color: var(--color-primary);
 }
 
 @media (max-width: 560px) {
@@ -14989,8 +14761,8 @@ a.kd-coachitem__date:hover {
     color: var(--color-text-secondary);
 }
 
-/* Cinq zones en rampe de gris, le rouge au maximum seulement (cf. les zones
-   de l'ancienne fiche, `.kd-hrzone--z*`). */
+/* Cinq zones en rampe de gris, le rouge au maximum seulement : il marque le
+   maximum, il ne balise pas la rampe. */
 .kd-pfile__zones {
     list-style: none;
     margin: 0;
@@ -15260,6 +15032,703 @@ a.kd-coachitem__date:hover {
 
     .kd-pfile__zonebpm {
         font-size: 10px;
+    }
+}
+
+/* ── Fiche athlète du coach ───────────────────────────────────────────────────
+   L'en-tête et les onglets sont ceux du profil (`kd-pfile__*`). S'y ajoutent :
+   les cartes des dernières séances (`kd-recap`), les séances en une ligne
+   (`kd-sline`), le plan en cours (`kd-run`) et les listes où l'on programme
+   (`kd-prog`). */
+.kd-cf {
+    display: flex;
+    flex-direction: column;
+}
+
+.kd-cf__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--kd-space-5);
+    margin-bottom: var(--kd-space-5);
+}
+
+.kd-cf__top .kd-backlink {
+    margin-bottom: 0;
+}
+
+/* Le nom de l'échéance est saisi : casse normale, une seule ligne. */
+.kd-pfile__record .kd-cf__goalname {
+    font-family: var(--font-body);
+    font-size: 13px;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.kd-notes--inline {
+    display: flex;
+    align-items: baseline;
+    gap: var(--kd-space-4);
+    padding: var(--kd-space-5) var(--kd-space-12);
+    border-left: 0;
+    border-top: 1px solid var(--color-border-on-ink);
+}
+
+.kd-notes--inline > svg {
+    flex: none;
+    align-self: flex-start;
+    width: 14px;
+    height: 14px;
+    margin-top: 3px;
+    color: var(--color-on-ink-muted);
+}
+
+.kd-notes--inline .kd-notes__text {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    line-height: 1.45;
+    color: var(--color-on-ink);
+}
+
+.kd-notes--inline .kd-notes__text.kd-inlineedit--empty {
+    color: var(--color-on-ink-muted);
+}
+
+.kd-notes--inline .kd-inlineedit__input {
+    flex: 1;
+    min-height: 6em;
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--color-text);
+}
+
+.kd-notes__scope {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--color-on-ink-muted);
+}
+
+.kd-cf__sections {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+}
+
+/* Les ancres (semaine suivante, retour sans JS) passent sous l'en-tête collant. */
+.kd-cf__sections section[id] {
+    scroll-margin-top: 80px;
+}
+
+.kd-cf__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--kd-space-4) var(--kd-space-8);
+    margin-bottom: var(--kd-space-5);
+}
+
+.kd-cf__head h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: var(--kd-weight-extrabold);
+    line-height: 1;
+    text-transform: uppercase;
+}
+
+.kd-cf__head .kd-pfile__more {
+    align-self: center;
+}
+
+.kd-cf__subhead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--kd-space-2) var(--kd-space-6);
+    margin: var(--kd-space-8) 0 var(--kd-space-4);
+}
+
+.kd-cf__subhead h3 {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 15px;
+    font-weight: var(--kd-weight-semibold);
+}
+
+.kd-cf__nav,
+.kd-cf__links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--kd-space-3);
+}
+
+.kd-cf__links,
+.kd-cf .kd-pfile__panel + .kd-card {
+    margin-top: var(--kd-space-7);
+}
+
+.kd-cf__meta {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-text-secondary);
+}
+
+.kd-cf__none {
+    margin: 0;
+    padding: var(--kd-space-7);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface-raised);
+    font-size: 14px;
+    color: var(--color-text-secondary);
+}
+
+.kd-cf .kd-applog {
+    margin-top: var(--kd-space-6);
+}
+
+/* Une séance faite : en-tête à la couleur de l'activité, comme au calendrier ;
+   sans activité connue, l'encre. */
+.kd-recaps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--kd-space-6);
+}
+
+.kd-recap {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface-raised);
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+.kd-recap:hover {
+    border-color: var(--act, var(--color-text));
+    color: var(--color-text);
+}
+
+.kd-recap__head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--kd-space-1);
+    padding: var(--kd-space-6) var(--kd-space-7);
+    background: var(--act, var(--color-surface-ink));
+    color: var(--color-on-activity);
+}
+
+.kd-recap__date {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: var(--kd-weight-semibold);
+    color: var(--color-on-activity-muted);
+}
+
+.kd-recap__date svg {
+    width: 16px;
+    height: 16px;
+    color: var(--color-on-activity);
+}
+
+.kd-recap__title {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 19px;
+    font-weight: var(--kd-weight-bold);
+    line-height: 1.2;
+    letter-spacing: normal;
+    text-transform: none;
+    overflow-wrap: anywhere;
+}
+
+.kd-recap__figs {
+    display: flex;
+    margin: 0;
+    border-bottom: 1px solid var(--color-divider);
+}
+
+.kd-recap__figs > div {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: var(--kd-space-5) var(--kd-space-4) var(--kd-space-5) var(--kd-space-7);
+}
+
+.kd-recap__figs > div + div {
+    padding-left: var(--kd-space-5);
+    border-left: 1px solid var(--color-divider);
+}
+
+.kd-recap__figs dt {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: var(--kd-weight-semibold);
+    letter-spacing: var(--kd-tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-text-faint);
+}
+
+.kd-recap__figs dd {
+    margin: 2px 0 0;
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: var(--kd-weight-extrabold);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.kd-recap__lines {
+    list-style: none;
+    margin: 0;
+    padding: var(--kd-space-3) var(--kd-space-7);
+}
+
+.kd-recap__lines li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--kd-space-5);
+    padding: 5px 0;
+    font-size: 14px;
+    line-height: 1.3;
+}
+
+.kd-recap__lines li > span:first-child {
+    min-width: 0;
+}
+
+.kd-recap__lines li > span + span {
+    flex: none;
+    max-width: 62%;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: var(--kd-weight-medium);
+    text-align: right;
+}
+
+.kd-recap__lines small {
+    display: block;
+    font-size: 11px;
+    font-weight: var(--kd-weight-regular);
+    color: var(--color-text-faint);
+}
+
+.kd-recap__lines li.is-muted {
+    color: var(--color-text-faint);
+}
+
+.kd-recap__bare {
+    margin: 0;
+    padding: var(--kd-space-6) var(--kd-space-7);
+    font-size: 14px;
+    color: var(--color-text-secondary);
+}
+
+.kd-recap__say {
+    margin: auto var(--kd-space-7) 0;
+    padding: var(--kd-space-4) 0;
+    border-top: 1px solid var(--color-divider);
+    font-size: 14px;
+    font-style: italic;
+    line-height: 1.45;
+    color: var(--color-text-strong);
+    overflow-wrap: anywhere;
+}
+
+.kd-recap__foot {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--kd-space-4);
+    margin-top: auto;
+    padding: var(--kd-space-4) var(--kd-space-7);
+    border-top: 1px solid var(--color-divider);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--color-text-secondary);
+}
+
+.kd-recap__say + .kd-recap__foot {
+    margin-top: 0;
+}
+
+.kd-recap__foot b {
+    color: var(--color-text);
+}
+
+/* Des séances en une ligne, sur deux colonnes ou une. */
+.kd-slines {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    background: var(--color-divider);
+}
+
+.kd-slines--one {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.kd-slines > li {
+    display: grid;
+    background: var(--color-surface-raised);
+}
+
+/* Le dernier impair prend la largeur, sinon une case grise reste ouverte. */
+.kd-slines:not(.kd-slines--one) > li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+}
+
+.kd-sline {
+    display: flex;
+    align-items: center;
+    gap: var(--kd-space-5);
+    min-height: 52px;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: var(--kd-space-3) var(--kd-space-6) var(--kd-space-3) var(--kd-space-3);
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+.kd-sline:hover {
+    background: var(--color-surface-hover);
+    color: var(--color-text);
+}
+
+.kd-sline__ico {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    background: var(--act, var(--color-surface-ink));
+    color: var(--color-on-activity);
+}
+
+.kd-sline__ico svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* N'a pas eu lieu : l'aplat dit « fait », il s'efface. */
+.kd-sline.is-off .kd-sline__ico {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--color-border-strong);
+    color: var(--color-text-secondary);
+}
+
+.kd-sline__txt {
+    flex: 1;
+    min-width: 0;
+}
+
+.kd-sline__title {
+    display: block;
+    font-size: 15px;
+    font-weight: var(--kd-weight-medium);
+    line-height: 1.25;
+    color: var(--color-text);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+a.kd-sline__title:hover {
+    color: var(--color-primary);
+}
+
+.kd-sline__txt small,
+.kd-run__name small {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: var(--kd-weight-regular);
+    color: var(--color-text-secondary);
+}
+
+.kd-sline__val {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: var(--kd-weight-medium);
+    text-align: right;
+}
+
+.kd-sline__days {
+    flex: none;
+    width: 76px;
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: var(--kd-weight-extrabold);
+    line-height: 1;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Une liste repliée à ses six premières lignes. Le bouton est un <details> vide
+   sous la liste : tant qu'il est fermé, les suivantes sont masquées. Dès qu'une
+   recherche est saisie, tout compte et le bouton s'efface. */
+.kd-fold:has(> .kd-fold__more:not([open])):not(:has(input[type="search"]:not(:placeholder-shown))) > .kd-fold__list > :nth-child(n + 7) {
+    display: none;
+}
+
+.kd-fold:has(input[type="search"]:not(:placeholder-shown)) > .kd-fold__more,
+.kd-fold > .kd-fold__more[open] {
+    display: none;
+}
+
+.kd-fold__more > summary {
+    list-style: none;
+    padding: var(--kd-space-5);
+    border: 1px solid var(--color-border);
+    border-top: 0;
+    background: var(--color-surface-raised);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: var(--kd-weight-semibold);
+    text-align: center;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+}
+
+.kd-fold__more > summary::-webkit-details-marker {
+    display: none;
+}
+
+.kd-fold__more > summary:hover {
+    background: var(--color-surface-hover);
+    color: var(--color-text);
+}
+
+/* Pendant le chargement d'une autre semaine, Turbo pose `busy` sur le frame. */
+.kd-cf__week[busy] .kd-week {
+    opacity: .6;
+}
+
+/* Le plan en cours, au-dessus de la semaine. */
+.kd-run {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--kd-space-4) var(--kd-space-8);
+    margin-bottom: var(--kd-space-4);
+    padding: var(--kd-space-5) var(--kd-space-7);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface-raised);
+}
+
+.kd-run__name {
+    flex: 1 1 15rem;
+    min-width: 0;
+    font-size: 15px;
+    font-weight: var(--kd-weight-semibold);
+}
+
+.kd-run__bar {
+    display: flex;
+    flex: 1 1 12rem;
+    gap: 2px;
+    height: 8px;
+}
+
+.kd-run__bar i {
+    flex: 1;
+    background: var(--color-border);
+}
+
+.kd-run__bar i.is-on {
+    background: var(--color-text);
+}
+
+.kd-run__bar i.is-now {
+    background: var(--color-primary);
+}
+
+.kd-next {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--kd-space-6);
+    align-items: start;
+}
+
+/* Programmation : l'action est sur la ligne. */
+.kd-prog {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface-raised);
+}
+
+.kd-prog__row {
+    position: relative;
+    border-top: 1px solid var(--color-divider);
+}
+
+.kd-prog__row:first-child {
+    border-top: 0;
+}
+
+/* La place du bouton « Poser », posé en absolu : c'est le <summary> d'un pli qui
+   s'ouvre sous la ligne, et il ne doit pas bouger quand on clique dessus. */
+.kd-prog__line {
+    display: flex;
+    align-items: center;
+    gap: var(--kd-space-5);
+    min-height: 56px;
+    box-sizing: border-box;
+    padding: var(--kd-space-4) 9rem var(--kd-space-4) var(--kd-space-6);
+}
+
+.kd-prog__line .kd-run__bar {
+    flex: 0 1 14rem;
+}
+
+.kd-prog__line > .kd-btn {
+    flex: none;
+}
+
+.kd-prog__pose > summary {
+    position: absolute;
+    top: 28px;
+    right: var(--kd-space-6);
+    transform: translateY(-50%);
+    list-style: none;
+}
+
+.kd-prog__pose > summary::-webkit-details-marker,
+.kd-give > summary::-webkit-details-marker {
+    display: none;
+}
+
+.kd-prog__pose > .kd-coachform {
+    padding: var(--kd-space-6);
+    border-top: 1px solid var(--color-divider);
+    background: var(--color-surface);
+}
+
+.kd-prog__search {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kd-space-4);
+    margin-bottom: var(--kd-space-4);
+}
+
+.kd-give {
+    margin-bottom: var(--kd-space-4);
+}
+
+.kd-give > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--kd-space-3);
+    list-style: none;
+    padding: var(--kd-space-2) 0;
+    font-size: 14px;
+    font-weight: var(--kd-weight-medium);
+    color: var(--color-text-secondary);
+    text-decoration: underline;
+    text-decoration-color: var(--color-border-strong);
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.kd-give > summary:hover {
+    color: var(--color-primary);
+}
+
+.kd-give > summary svg {
+    width: 14px;
+    height: 14px;
+}
+
+.kd-give__body {
+    margin: var(--kd-space-3) 0 0;
+    padding: var(--kd-space-6);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+}
+
+@media (max-width: 900px) {
+    .kd-recaps {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .kd-next {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 40px;
+    }
+}
+
+@media (max-width: 560px) {
+    .kd-notes--inline {
+        padding-inline: var(--kd-space-7);
+    }
+
+    .kd-notes__scope {
+        display: none;
+    }
+
+    /* Les cartes se feuillettent ; la suivante dépasse, on voit qu'il y en a. */
+    .kd-recaps {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        align-items: flex-start;
+    }
+
+    .kd-recap {
+        flex: 0 0 86%;
+        scroll-snap-align: start;
+    }
+
+    .kd-recap:only-child {
+        flex-basis: 100%;
+    }
+
+    .kd-slines {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Le nom sur une ligne, les deux boutons sur la suivante : « Poser » remonte
+       en face de « Modifier » par sa marge négative. */
+    .kd-prog__line {
+        flex-wrap: wrap;
+        padding-right: var(--kd-space-6);
+    }
+
+    .kd-prog__line .kd-sline__txt {
+        flex: 1 1 75%;
+    }
+
+    .kd-prog__line .kd-run__bar {
+        flex: 1 1 100%;
+    }
+
+    .kd-prog__pose > summary {
+        position: relative;
+        top: auto;
+        right: auto;
+        transform: none;
+        display: flex;
+        width: max-content;
+        margin: -44px var(--kd-space-6) var(--kd-space-4) auto;
     }
 }
 

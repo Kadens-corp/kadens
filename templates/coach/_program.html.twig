@@ -1,0 +1,205 @@
+{# Onglet « Programmation » de la fiche athlète : ses plans, ses séances, et
+   l'action sur la ligne. Poser une séance ne demande plus de la rechercher dans
+   une liste déroulante, elle est déjà sous les yeux.
+
+   Tout ce qui se crée ici appartient à l'athlète. Après un geste, la fiche se
+   relit et se morphe sur place (#125) ; sans JS, la redirection vise l'ancre de
+   la section, d'où les ids.
+
+   Chaque formulaire de date est un <details> natif : il s'ouvre sans JS et au
+   clavier, et son bouton reste à sa place une fois ouvert.
+
+   Paramètres : athlete, headline, et CoachController::programContext(). #}
+{% import 'components/_activity.html.twig' as activity %}
+{% set back = back_to('athlete-program', athlete.id) %}
+{% set shown = 6 %}
+{% set run = headline.run %}
+
+<div class="kd-cf__sections">
+    {# ------------------------------- SES PLANS ------------------------------ #}
+    <section id="placer-un-plan" aria-labelledby="titre-plans">
+        <div class="kd-cf__head">
+            <h2 id="titre-plans">Ses plans</h2>
+            <form method="post" action="{{ path('app_coach_plan_new', {id: athlete.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('coach_plan_new' ~ athlete.id) }}">
+                <button type="submit" class="kd-btn kd-btn--secondary kd-btn--sm">{{ ux_icon('lucide:plus') }} Nouveau plan</button>
+            </form>
+        </div>
+
+        {# Un plan de MA bibliothèque, copié chez lui avec ses séances (#58).
+           Pour lui donner le plan lui-même : « Donner ce plan à », dans l'éditeur. #}
+        <details class="kd-give" id="un-de-mes-plans">
+            <summary>{{ ux_icon('lucide:copy') }} Donner un des miens</summary>
+            {% if coachPlans is empty %}
+                <p class="kd-give__body">Tu n'as pas encore de plan : compose-en un dans « Mes plans ».</p>
+            {% else %}
+                <form method="post" action="{{ path('app_coach_plan_copy', {id: athlete.id}) }}" class="kd-coachform kd-give__body">
+                    <input type="hidden" name="_token" value="{{ csrf_token('coach_plan_copy' ~ athlete.id) }}">
+                    <div class="kd-field kd-coachform__field">
+                        <label class="kd-label" for="coach_plan_copy">Plan à lui donner</label>
+                        <select class="kd-input" id="coach_plan_copy" name="plan" required>
+                            {% for plan in coachPlans %}<option value="{{ plan.id }}">{{ plan.title }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="kd-btn kd-btn--primary">Lui donner une copie</button>
+                    <p class="kd-coachform__hint">Copie indépendante, avec ses séances. Ton plan ne bouge pas.</p>
+                </form>
+            {% endif %}
+        </details>
+
+        {% if plans is empty %}
+            <p class="kd-cf__none">Aucun plan pour l'instant.</p>
+        {% else %}
+            <ul class="kd-prog">
+                {% for plan in plans %}
+                    {% set current = run and run.template.id == plan.id %}
+                    {% set placed = planPlacement[plan.id].placed %}
+                    <li class="kd-prog__row">
+                        <div class="kd-prog__line">
+                            <span class="kd-sline__txt">
+                                <a class="kd-sline__title" href="{{ path('app_plan_template_show', {id: plan.id}|merge(back)) }}">{{ plan.title }}</a>
+                                <small>
+                                    {%- if current -%}
+                                        en cours · semaine {{ run.week }} sur {{ run.weeks }}
+                                    {%- else -%}
+                                        {{ plan.durationWeeks }} semaine{{ plan.durationWeeks > 1 ? 's' }} · {{ placed ? 'déjà dans son agenda' : 'pas encore placé' }}
+                                    {%- endif -%}
+                                </small>
+                            </span>
+                            {% if current %}{{ include('coach/_run_bar.html.twig', {week: run.week, weeks: run.weeks}, with_context = false) }}{% endif %}
+                            <a href="{{ path('app_plan_template_edit', {id: plan.id}|merge(back)) }}" class="kd-btn kd-btn--ghost kd-btn--sm">
+                                {{ ux_icon('lucide:square-pen') }} Modifier
+                            </a>
+                        </div>
+                        {# Pose idempotente : relancer ajoute les cases nouvelles, ne
+                           duplique ni ne redate rien. L'aperçu (#68) dit où tomberont
+                           les séances ; `?plan=` ouvre la ligne du plan demandé. #}
+                        <details class="kd-prog__pose"{{ plan.id == preselectPlanId ? ' open' }}>
+                            <summary class="kd-btn kd-btn--secondary kd-btn--sm">{{ ux_icon('lucide:calendar-range') }} Placer</summary>
+                            <form method="post" action="{{ path('app_coach_instantiate', {id: athlete.id}) }}" class="kd-coachform"
+                                  data-controller="plan-preview"
+                                  data-plan-preview-plans-value="{{ {(plan.id): planPlacement[plan.id]}|json_encode(constant('JSON_FORCE_OBJECT')) }}"
+                                  data-action="change->plan-preview#update input->plan-preview#update">
+                                <input type="hidden" name="_token" value="{{ csrf_token('coach_instantiate' ~ athlete.id) }}">
+                                <input type="hidden" name="planId" value="{{ plan.id }}" data-plan-preview-target="plan">
+                                <div class="kd-field kd-coachform__field kd-coachform__field--narrow">
+                                    <label class="kd-label" for="placer-{{ plan.id }}">Début</label>
+                                    <input class="kd-input" type="date" id="placer-{{ plan.id }}" name="startDate"
+                                           value="{{ 'monday this week'|date('Y-m-d') }}" required data-plan-preview-target="date">
+                                </div>
+                                <button type="submit" class="kd-btn kd-btn--primary">Placer dans son agenda</button>
+                                {{ include('components/_plan_placement_preview.html.twig', {whose: 'son'}, with_context = false) }}
+                            </form>
+                        </details>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </section>
+
+    {# ------------------------------ SES SÉANCES ----------------------------- #}
+    <section id="poser-une-seance" aria-labelledby="titre-seances">
+        <div class="kd-cf__head">
+            <h2 id="titre-seances">Ses séances</h2>
+            <form method="post" action="{{ path('app_coach_workout_new', {id: athlete.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('coach_workout_new' ~ athlete.id) }}">
+                <button type="submit" class="kd-btn kd-btn--secondary kd-btn--sm">{{ ux_icon('lucide:plus') }} Nouvelle séance</button>
+            </form>
+        </div>
+
+        {# Une séance de MA bibliothèque, copiée chez lui (#58). Le dire avant
+           l'envoi, et prévenir le doublon quand il en a déjà une copie (#82). #}
+        <details class="kd-give" id="une-de-mes-seances">
+            <summary>{{ ux_icon('lucide:copy') }} Donner une des miennes</summary>
+            {% if coachWorkouts is empty %}
+                <p class="kd-give__body">Tu n'as pas encore de séance : crée-en une dans « Mes séances ».</p>
+            {% else %}
+                <form method="post" action="{{ path('app_coach_workout_copy', {id: athlete.id}) }}" class="kd-coachform kd-give__body"
+                      data-controller="copy-notice"
+                      data-copy-notice-copies-value="{{ existingCopies|json_encode(constant('JSON_FORCE_OBJECT')) }}"
+                      data-copy-notice-name-value="{{ athlete.displayName }}"
+                      data-action="change->copy-notice#update">
+                    <input type="hidden" name="_token" value="{{ csrf_token('coach_workout_copy' ~ athlete.id) }}">
+                    <div class="kd-field kd-coachform__field">
+                        <label class="kd-label" for="coach_workout_copy">Séance à lui donner</label>
+                        <select class="kd-input" id="coach_workout_copy" name="workout" required data-copy-notice-target="workout">
+                            {% for workout in coachWorkouts %}<option value="{{ workout.id }}">{{ workout.title }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="kd-btn kd-btn--primary"><span data-copy-notice-target="label">Lui donner une copie</span></button>
+                    <p class="kd-coachform__hint">Une copie indépendante sera créée chez {{ athlete.displayName }}. Tes modifications futures ne la toucheront pas.</p>
+                    <p class="kd-coachform__notice" data-copy-notice-target="notice" role="status" hidden>
+                        {{ ux_icon('lucide:copy') }}
+                        <span data-copy-notice-target="text"></span>
+                        <a href="#" class="kd-btn kd-btn--ghost kd-btn--sm" data-copy-notice-target="open">L'ouvrir</a>
+                    </p>
+                </form>
+            {% endif %}
+        </details>
+
+        {% if workouts is empty %}
+            <p class="kd-cf__none">Aucune séance pour l'instant.</p>
+        {% else %}
+            {# `filter` cherche dans toute la liste ; sans recherche, `.kd-fold` n'en
+               montre que les premières. L'ordre par défaut est celui du serveur :
+               la dernière faite d'abord. #}
+            <div class="kd-fold" data-controller="filter">
+                {% if workouts|length > shown %}
+                    <div class="kd-prog__search">
+                        <div class="kd-search">
+                            {{ ux_icon('lucide:search') }}
+                            <input type="search" class="kd-input" placeholder="Chercher dans ses {{ workouts|length }} séances"
+                                   aria-label="Chercher dans ses séances"
+                                   data-filter-target="input" data-action="input->filter#search">
+                        </div>
+                        <label class="kd-sort">
+                            {{ ux_icon('lucide:arrow-up-down') }}
+                            <select class="kd-input kd-sort__select" aria-label="Trier" data-filter-target="sort" data-action="change->filter#sort">
+                                <option value="done" data-dir="desc" data-numeric="1">Dernière faite</option>
+                                <option value="name">Nom</option>
+                            </select>
+                        </label>
+                    </div>
+                {% endif %}
+                <ul class="kd-prog kd-fold__list" data-filter-target="list">
+                    {% for workout in workouts %}
+                        {% set nature = workoutNatures[workout.id] ?? null %}
+                        {% set last = lastDone[workout.id] ?? null %}
+                        <li class="kd-prog__row" data-filter-target="item"
+                            data-filter-name="{{ workout.title }}" data-filter-text="{{ activity.label(nature) }}"
+                            data-sort-name="{{ workout.title }}" data-sort-done="{{ last ? last|date('Ymd') : 0 }}">
+                            <div class="kd-prog__line">
+                                <span class="kd-sline__ico{{ nature ? ' ' ~ activity.surface([nature]) }}">{{ ux_icon(activity.icon(nature)|trim) }}</span>
+                                <span class="kd-sline__txt">
+                                    <a class="kd-sline__title" href="{{ path('app_workout_show', {id: workout.id}|merge(back)) }}">{{ workout.title }}</a>
+                                    <small>{{ last ? 'faite le ' ~ last|date('d/m/Y') : 'jamais faite' }}</small>
+                                </span>
+                                <a href="{{ path('app_workout_edit', {id: workout.id}|merge(back)) }}" class="kd-btn kd-btn--ghost kd-btn--sm">
+                                    {{ ux_icon('lucide:square-pen') }} Modifier
+                                </a>
+                            </div>
+                            <details class="kd-prog__pose">
+                                <summary class="kd-btn kd-btn--secondary kd-btn--sm">{{ ux_icon('lucide:calendar-plus') }} Poser</summary>
+                                <form method="post" action="{{ path('app_coach_schedule', {id: athlete.id}) }}" class="kd-coachform">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('coach_schedule' ~ athlete.id) }}">
+                                    <input type="hidden" name="workoutId" value="{{ workout.id }}">
+                                    <div class="kd-field kd-coachform__field kd-coachform__field--narrow">
+                                        <label class="kd-label" for="poser-{{ workout.id }}">Date</label>
+                                        <input class="kd-input" type="date" id="poser-{{ workout.id }}" name="date"
+                                               value="{{ 'today'|date('Y-m-d') }}" required>
+                                    </div>
+                                    <button type="submit" class="kd-btn kd-btn--primary">Poser</button>
+                                    <p class="kd-coachform__hint">Visible tout de suite dans son agenda.</p>
+                                </form>
+                            </details>
+                        </li>
+                    {% endfor %}
+                </ul>
+                <p class="kd-cf__none" data-filter-target="empty" hidden>Aucune de ses séances ne correspond.</p>
+                {% if workouts|length > shown %}
+                    <details class="kd-fold__more"><summary>Voir les {{ workouts|length - shown }} autres</summary></details>
+                {% endif %}
+            </div>
+        {% endif %}
+    </section>
+</div>

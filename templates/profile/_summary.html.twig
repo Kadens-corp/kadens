@@ -20,7 +20,10 @@
             <p class="kd-pfile__counts">
                 {{ stats.counts.workouts }} séance{{ stats.counts.workouts > 1 ? 's' }}
                 · {{ stats.counts.plans }} plan{{ stats.counts.plans > 1 ? 's' }}
-                · {{ stats.counts.exercises }} exercice{{ stats.counts.exercises > 1 ? 's' }} au catalogue
+                {# Chez un athlète, les siens seulement : le catalogue commun se
+                   lirait comme son contenu (#78). #}
+                {% set exercises = own ? stats.counts.exercises : stats.counts.ownExercises %}
+                · {{ exercises }} exercice{{ exercises > 1 ? 's' }} {{ own ? 'au catalogue' : 'perso' }}
             </p>
         </section>
 

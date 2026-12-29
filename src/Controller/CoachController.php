@@ -8,6 +8,7 @@ use App\Entity\PlanTemplate;
 use App\Entity\ScheduledWorkout;
 use App\Entity\User;
 use App\Entity\Workout;
+use App\Enum\AthleteTab;
 use App\Enum\CoachingStatus;
 use App\Enum\MuscleGroup;
 use App\Enum\ScheduledStatus;
@@ -21,6 +22,7 @@ use App\Repository\PlanTemplateRepository;
 use App\Repository\ScheduledWorkoutRepository;
 use App\Repository\WorkoutRepository;
 use App\Security\Voter\ExerciseVoter;
+use App\Service\AthleteHeadline;
 use App\Service\CalendarWeek;
 use App\Service\CoachingResolver;
 use App\Service\ExerciseBodyMap;
@@ -30,6 +32,8 @@ use App\Service\HeartRateZones;
 use App\Service\PlanScheduler;
 use App\Service\ProfileStats;
 use App\Service\RecentSessions;
+use App\Service\SessionNature;
+use App\Service\SessionRecaps;
 use App\Service\SharedPlanCopier;
 use App\Service\SharedWorkoutCopier;
 use App\Service\SlugGenerator;
@@ -37,6 +41,7 @@ use App\Service\StatsPeriod;
 use App\Service\TrainingHistory;
 use App\Service\TrainingLog;
 use App\Service\TrainingStats;
+use App\Service\WorkoutMetrics;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -61,6 +66,8 @@ use Symfony\UX\Turbo\TurboBundle;
  * Conséquence : tout apparaît d'office chez l'athlète (bibliothèque, calendrier),
  * et `PlanScheduler::resync()` reste cohérent puisque son repli sur
  * `$template->getOwner()` désigne bien l'athlète.
+ *
+ * @phpstan-import-type PlanRun from AthleteHeadline
  */
 #[Route('/coach')]
 final class CoachController extends AbstractController
@@ -71,39 +78,50 @@ final class CoachController extends AbstractController
     private const SECTION_PLAN_COPY = 'un-de-mes-plans';
     private const SECTION_WORKOUT_COPY = 'une-de-mes-seances';
 
+    /** Prochaines séances listées sur la fiche ; la suite se lit dans l'agenda. */
+    private const UPCOMING = 5;
+
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly CoachingResolver $coachingResolver,
         private readonly CoachingRepository $coachingRepository,
+        private readonly ScheduledWorkoutRepository $scheduledWorkouts,
+        private readonly WorkoutRepository $workouts,
+        private readonly PlanTemplateRepository $planTemplates,
+        private readonly GoalRepository $goals,
+        private readonly SessionRecaps $sessionRecaps,
+        private readonly RecentSessions $recentSessions,
+        private readonly SessionNature $sessionNature,
+        private readonly TrainingLog $trainingLog,
+        private readonly CalendarWeek $calendarWeek,
+        private readonly PlanScheduler $planScheduler,
+        private readonly WorkoutMetrics $workoutMetrics,
     ) {
     }
 
     /**
-     * Vue d'un athlète suivi : sa bibliothèque, ses plans, ses prochaines séances
-     * datées, et **ce qu'il a réellement fait** (KL-45). C'est le point de départ
-     * de toutes les actions « pour lui ».
+     * La fiche d'un athlète suivi, en onglets (`AthleteTab`). Le suivi d'abord :
+     * ce qu'il a fait, sa semaine, la suite. C'est aussi le point de départ de
+     * toutes les actions « pour lui ».
      *
      * Tout se scope sur `$athlete`, jamais sur `$this->getUser()` — c'est la règle
      * de toute vue ouverte au coach, et c'est ici qu'elle est la plus visible : la
      * page ne parle que de quelqu'un d'autre.
      *
      * Le réalisé est en **lecture seule**, sans rien à ajouter pour ça : la page
-     * de séance datée où mène chaque ligne n'ouvre son bloc de suppression qu'à
+     * de séance datée où mène chaque carte n'ouvre son bloc de suppression qu'à
      * l'attribut `LOG`, réservé au propriétaire (KL-06). Le coach programme, il ne
      * consigne pas.
+     *
+     * Chaque onglet ne charge que ce qu'il montre. `?plan=` (« Placer dans son
+     * agenda », sur la page d'un plan) ouvre la Programmation sur ce plan.
      */
     #[Route('/athlete/{id}', name: 'app_coach_athlete', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function athlete(
         #[MapEntity(id: 'id')] User $athlete,
-        WorkoutRepository $workoutRepository,
-        PlanTemplateRepository $planTemplateRepository,
-        ScheduledWorkoutRepository $scheduledWorkoutRepository,
-        GoalRepository $goalRepository,
+        AthleteHeadline $athleteHeadline,
         ProfileStats $profileStats,
         HeartRateZones $heartRateZones,
-        TrainingLog $trainingLog,
-        RecentSessions $recentSessions,
-        PlanScheduler $planScheduler,
         Request $request,
     ): Response {
         $this->denyUnlessCoachOf($athlete);
@@ -111,46 +129,118 @@ final class CoachController extends AbstractController
         /** @var User $coach */
         $coach = $this->getUser();
         $today = new \DateTimeImmutable('today');
-
-        // L'agenda garde ce qui est encore à venir, « Ses dernières séances » ce
-        // qui est échu : une séance d'aujourd'hui déjà cochée passe de l'un à
-        // l'autre, jamais dans les deux (#76).
-        $upcoming = array_values(array_filter(
-            $scheduledWorkoutRepository->findByOwnerBetween($athlete, $today, $today->modify('+8 weeks')),
-            static fn (ScheduledWorkout $scheduled): bool => !RecentSessions::isPast($scheduled, $today),
-        ));
-        $plans = $planTemplateRepository->findBy(['owner' => $athlete], ['title' => 'ASC']);
-        $workouts = $workoutRepository->findLibraryForOwner($athlete);
-        $coachWorkouts = $workoutRepository->findLibraryForOwner($coach);
+        $preselectPlanId = $request->query->getInt('plan');
+        $tab = $preselectPlanId > 0 ? AthleteTab::PROGRAM : AthleteTab::resolve($request->query->getString('tab'));
+        $headline = $athleteHeadline->for($athlete, $today);
 
         return $this->render('coach/athlete.html.twig', [
             'athlete' => $athlete,
             // La relation porte les notes privées du coach (#65).
             'coaching' => $this->acceptedRelation($coach, $athlete),
-            'workouts' => $workouts,
-            // Le seul élément de la page qui parle du coach : ce qu'il peut donner.
-            'coachWorkouts' => $coachWorkouts,
-            // Prévenir le doublon avant de redonner une séance (#82).
-            'existingCopies' => $this->existingCopies($workouts, $coachWorkouts, $athlete),
-            'plans' => $plans,
-            // Aperçu des dates avant de placer un plan (#68), et présélection
-            // depuis « Placer dans son agenda » sur la page du plan.
-            'planPlacement' => $planScheduler->placementPreviews($plans, $athlete),
-            'preselectPlanId' => $request->query->getInt('plan'),
-            'coachPlans' => $planTemplateRepository->findBy(['owner' => $coach], ['title' => 'ASC']),
-            'upcoming' => $upcoming,
-            // Faites, manquées ou pas cochées, consignées ou non (C-10, C-11) :
-            // le journal ne listait que le réalisé consigné.
-            'recent' => $recentSessions->for($athlete, $today),
-            'recentWeeks' => RecentSessions::WEEKS,
-            'loggedTotal' => $trainingLog->total($athlete),
-            'unloggedStrength' => $trainingLog->unloggedStrength($athlete),
-            'goals' => $goalRepository->findUpcomingForOwner($athlete, 3),
+            'tab' => $tab,
+            'tabs' => AthleteTab::cases(),
+            'headline' => $headline,
+        ] + match ($tab) {
+            AthleteTab::OVERVIEW => $this->overviewContext($athlete, $today, $request->query->getString('week'), $headline['run']),
+            AthleteTab::PROGRAM => $this->programContext($athlete, $coach, $preselectPlanId, $headline['run']),
             // Mêmes services que la page profil : ils prennent n'importe quel User.
             // Le coach a besoin des 1RM, records et zones cardio pour programmer.
-            'stats' => $profileStats->for($athlete),
-            'hrZones' => $heartRateZones->forUser($athlete),
-        ]);
+            AthleteTab::SHEET => ['stats' => $profileStats->for($athlete), 'hrZones' => $heartRateZones->forUser($athlete)],
+            AthleteTab::STATS => ['stats' => $profileStats->for($athlete)],
+        });
+    }
+
+    /**
+     * L'onglet Suivi : cartes des dernières séances faites, séances échues des
+     * dernières semaines, semaine de calendrier, prochaines séances et échéances.
+     *
+     * @param PlanRun|null $run le plan en cours, situé dans la semaine affichée
+     *
+     * @return array<string, mixed>
+     */
+    private function overviewContext(User $athlete, \DateTimeImmutable $today, string $week, ?array $run): array
+    {
+        $recaps = $this->sessionRecaps->latest($athlete, $today);
+        $shown = array_flip(array_column($recaps, 'id'));
+
+        // Ce qui a sa carte n'est pas répété en ligne. Le reste mêle faites,
+        // manquées et pas cochées (C-10, C-11).
+        $recent = array_values(array_filter(
+            $this->recentSessions->for($athlete, $today),
+            static fn (array $row): bool => !isset($shown[$row['id']]),
+        ));
+
+        // « Prochaines séances » garde ce qui est encore à venir, « Dernières
+        // séances » ce qui est échu : une séance d'aujourd'hui déjà cochée passe
+        // de l'un à l'autre, jamais dans les deux (#76).
+        $window = $this->scheduledWorkouts->findByOwnerBetween($athlete, RecentSessions::since($today), $today->modify('+8 weeks'));
+        $upcoming = \array_slice(array_values(array_filter(
+            $window,
+            static fn (ScheduledWorkout $scheduled): bool => !RecentSessions::isPast($scheduled, $today)
+                && ScheduledStatus::PLANNED === $scheduled->getStatus(),
+        )), 0, self::UPCOMING);
+
+        $ref = \DateTimeImmutable::createFromFormat('!Y-m-d', $week) ?: $today;
+        $calendar = $this->calendarWeek->for($athlete, $ref);
+
+        // Le plan en cours, vu de la semaine affichée ; hors de ses bornes, rien.
+        $planWeek = null === $run ? 0 : AthleteHeadline::weekOf($run['anchor'], $ref);
+
+        return [
+            'recaps' => $recaps,
+            'recent' => $recent,
+            'recentWeeks' => RecentSessions::WEEKS,
+            'unchecked' => \count(array_filter($recent, static fn (array $row): bool => ScheduledStatus::PLANNED === $row['status'])),
+            'natures' => $this->sessionNature->forSessions($athlete, $window),
+            'loggedTotal' => $this->trainingLog->total($athlete),
+            'unloggedStrength' => $this->trainingLog->unloggedStrength($athlete),
+            'upcoming' => $upcoming,
+            'goals' => $this->goals->findUpcomingForOwner($athlete, 3),
+            'week' => $calendar,
+            'planWeek' => null !== $run && $planWeek >= 1 && $planWeek <= $run['weeks'] ? $planWeek : null,
+            'statuses' => ScheduledStatus::cases(),
+        ];
+    }
+
+    /**
+     * L'onglet Programmation : ses plans et ses séances, l'action sur la ligne.
+     *
+     * @param PlanRun|null $run le plan en cours, en tête de liste
+     *
+     * @return array<string, mixed>
+     */
+    private function programContext(User $athlete, User $coach, int $preselectPlanId, ?array $run): array
+    {
+        $plans = $this->planTemplates->findBy(['owner' => $athlete], ['title' => 'ASC']);
+        $currentId = null === $run ? null : $run['template']->getId();
+        usort($plans, static fn (PlanTemplate $a, PlanTemplate $b): int => ($b->getId() === $currentId) <=> ($a->getId() === $currentId));
+        $coachWorkouts = $this->workouts->findLibraryForOwner($coach);
+        $lastDone = $this->scheduledWorkouts->lastDoneDateByLineage($athlete);
+
+        // La dernière faite d'abord : c'est celle qu'on repose. Tri stable, le
+        // titre (ordre de la requête) départage.
+        $workouts = $this->workouts->findLibraryForOwnerWithContent($athlete);
+        usort($workouts, static fn (Workout $a, Workout $b): int => ($lastDone[(int) $b->getId()] ?? null) <=> ($lastDone[(int) $a->getId()] ?? null));
+
+        $natures = [];
+        foreach ($workouts as $workout) {
+            $natures[(int) $workout->getId()] = $this->workoutMetrics->distinctActivities($workout)[0] ?? null;
+        }
+
+        return [
+            'plans' => $plans,
+            'workouts' => $workouts,
+            'workoutNatures' => $natures,
+            'lastDone' => $lastDone,
+            // Ce que le coach peut donner, et le doublon annoncé avant (#82).
+            'coachWorkouts' => $coachWorkouts,
+            'coachPlans' => $this->planTemplates->findBy(['owner' => $coach], ['title' => 'ASC']),
+            'existingCopies' => $this->existingCopies($workouts, $coachWorkouts, $athlete),
+            // Aperçu des dates avant de placer un plan (#68), et présélection
+            // depuis « Placer dans son agenda » sur la page du plan.
+            'planPlacement' => $this->planScheduler->placementPreviews($plans, $athlete),
+            'preselectPlanId' => $preselectPlanId,
+        ];
     }
 
     /**
@@ -340,7 +430,7 @@ final class CoachController extends AbstractController
 
         $this->addFlash('success', sprintf('Séance créée pour %s. Compose-la maintenant.', $athlete->getDisplayName()));
 
-        return $this->redirectToRoute('app_workout_edit', ['id' => $workout->getId()]);
+        return $this->redirectToEditor('app_workout_edit', (int) $workout->getId(), $athlete, Workout::DRAFT_TITLE === $title);
     }
 
     /**
@@ -424,7 +514,7 @@ final class CoachController extends AbstractController
                 'modifiedAt' => self::modifiedAt($latest)->format('d/m/Y'),
                 'url' => $this->generateUrl('app_workout_edit', [
                     'id' => $latest->getId(),
-                    'from' => BackTarget::token(BackTarget::ATHLETE, (int) $athlete->getId()),
+                    'from' => BackTarget::token(BackTarget::ATHLETE_PROGRAM, (int) $athlete->getId()),
                 ]),
             ];
         }
@@ -500,7 +590,7 @@ final class CoachController extends AbstractController
 
         $this->addFlash('success', sprintf('Plan créé pour %s. Ajoute maintenant ses séances dans la grille.', $athlete->getDisplayName()));
 
-        return $this->redirectToRoute('app_plan_template_edit', ['id' => $template->getId()]);
+        return $this->redirectToEditor('app_plan_template_edit', (int) $template->getId(), $athlete, PlanTemplate::DRAFT_TITLE === $title);
     }
 
     /**
@@ -612,7 +702,11 @@ final class CoachController extends AbstractController
             return $this->render('coach/stream/refresh.stream.html.twig');
         }
 
-        return $this->redirect($this->generateUrl('app_coach_athlete', ['id' => $athlete->getId()]).'#'.$section);
+        return $this->redirect($this->generateUrl('app_coach_athlete', [
+            'id' => $athlete->getId(),
+            'tab' => AthleteTab::PROGRAM->value,
+            '_fragment' => $section,
+        ]));
     }
 
     /**
@@ -645,6 +739,19 @@ final class CoachController extends AbstractController
         $this->entityManager->flush();
 
         return new Response($value);
+    }
+
+    /**
+     * Vers l'éditeur d'un contenu qu'on vient de créer pour l'athlète, sa fiche
+     * comme retour. Sans titre saisi, l'éditeur ouvre le sien tout de suite
+     * (`rename`), comme « Nouvelle séance » chez soi.
+     */
+    private function redirectToEditor(string $route, int $id, User $athlete, bool $rename): Response
+    {
+        return $this->redirectToRoute($route, [
+            'id' => $id,
+            'from' => BackTarget::token(BackTarget::ATHLETE_PROGRAM, (int) $athlete->getId()),
+        ] + ($rename ? ['rename' => 1] : []));
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\Entity\User;
+use App\Enum\AthleteTab;
 use App\Http\BackTarget;
 use App\Repository\PlanTemplateRepository;
 use App\Repository\UserRepository;
@@ -139,6 +140,8 @@ final class BackLink
                 'name' => null,
             ],
             BackTarget::ATHLETE => $this->athlete($target->value, 'app_coach_athlete', 'Athlète'),
+            BackTarget::ATHLETE_PROGRAM => $this->athlete($target->value, 'app_coach_athlete', 'Athlète', ['tab' => AthleteTab::PROGRAM->value]),
+            BackTarget::ATHLETE_WEEK => $this->athleteWeek($target),
             BackTarget::ATHLETE_LOG => $this->athlete($target->value, 'app_coach_athlete_log', 'Son journal'),
             BackTarget::ATHLETE_CAL => $this->athleteCalendar($target),
             BackTarget::CAL_WEEK => $this->calendarWeek($target->value),
@@ -175,9 +178,11 @@ final class BackLink
      * athlète. Un refus se lit comme une absence de jeton, jamais comme une
      * erreur.
      *
+     * @param array<string, string> $params à ajouter à l'adresse (onglet, semaine)
+     *
      * @return array{url: string, kicker: string, name: string|null}|null
      */
-    private function athlete(string $id, string $route, string $kicker): ?array
+    private function athlete(string $id, string $route, string $kicker, array $params = []): ?array
     {
         $athlete = $this->userRepository->find((int) $id);
         $coach = $this->security->getUser();
@@ -187,10 +192,25 @@ final class BackLink
         }
 
         return [
-            'url' => $this->urlGenerator->generate($route, ['id' => $athlete->getId()]),
+            'url' => $this->urlGenerator->generate($route, ['id' => $athlete->getId()] + $params),
             'kicker' => $kicker,
             'name' => $athlete->getDisplayName(),
         ];
+    }
+
+    /**
+     * Retour vers la semaine affichée sur la fiche d'un athlète, à ne pas
+     * confondre avec son agenda : on revient là où l'on a cliqué.
+     *
+     * @return array{url: string, kicker: string, name: string|null}|null
+     */
+    private function athleteWeek(BackTarget $target): ?array
+    {
+        $keys = $target->athleteWeek();
+
+        return null === $keys
+            ? null
+            : $this->athlete((string) $keys[0], 'app_coach_athlete', 'Athlète', ['week' => $keys[1], '_fragment' => 'agenda']);
     }
 
     /**

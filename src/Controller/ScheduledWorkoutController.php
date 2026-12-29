@@ -517,7 +517,7 @@ final class ScheduledWorkoutController extends AbstractController
             return $this->redirectToRoute('app_scheduled_workout_show', ['id' => $scheduled->getId()]);
         }
 
-        return $this->redirectToCalendarOf($scheduled->getOwner(), $date);
+        return $this->redirectToCalendarOf($request, $scheduled->getOwner(), $date);
     }
 
     /**
@@ -557,7 +557,7 @@ final class ScheduledWorkoutController extends AbstractController
             }
         }
 
-        return $this->redirectToCalendarOf($scheduled->getOwner(), $scheduled->getScheduledDate());
+        return $this->redirectToCalendarOf($request, $scheduled->getOwner(), $scheduled->getScheduledDate());
     }
 
     /**
@@ -594,6 +594,10 @@ final class ScheduledWorkoutController extends AbstractController
         $detailed = (bool) $request->getPayload()->getInt('detailed');
         $owner = $scheduled->getOwner();
 
+        // Sur la fiche d'un athlète, un statut change aussi « Dernières séances »,
+        // « Prochaines séances » et l'en-tête : la page se relit et se morphe.
+        $onSheet = BackTarget::ATHLETE_WEEK === BackTarget::parse($request->getPayload()->getString('from'))?->kind;
+
         return $this->render('calendar/stream/cal_event.stream.html.twig', [
             'scheduled' => $scheduled,
             // null pour une séance sans source : la pastille retombe sur son titre.
@@ -615,7 +619,7 @@ final class ScheduledWorkoutController extends AbstractController
             // lecture, et un jeton illisible s'y lit comme une absence.
             'backFrom' => $request->getPayload()->getString('from') ?: null,
             // Séance ramenée à aujourd'hui : la page entière se morphe ensuite.
-            'refresh' => $refresh,
+            'refresh' => $refresh || $onSheet,
         ]);
     }
 
@@ -726,7 +730,7 @@ final class ScheduledWorkoutController extends AbstractController
             }
         }
 
-        return $this->redirectToCalendarOf($owner, $date);
+        return $this->redirectToCalendarOf($request, $owner, $date);
     }
 
     /**
@@ -785,11 +789,21 @@ final class ScheduledWorkoutController extends AbstractController
      *
      * Comparaison par `id` : `owner` peut être un proxy Doctrine.
      */
-    private function redirectToCalendarOf(?User $owner, \DateTimeImmutable $date): Response
+    private function redirectToCalendarOf(Request $request, ?User $owner, \DateTimeImmutable $date): Response
     {
         $viewer = $this->getUser();
 
         if ($owner instanceof User && $viewer instanceof User && $owner->getId() !== $viewer->getId()) {
+            // Geste fait sur la semaine de sa fiche : on y reste, sur la semaine
+            // d'arrivée. L'athlète vient de la séance, jamais du jeton.
+            if (BackTarget::ATHLETE_WEEK === BackTarget::parse($request->getPayload()->getString('from'))?->kind) {
+                return $this->redirectToRoute('app_coach_athlete', [
+                    'id' => $owner->getId(),
+                    'week' => $date->format('Y-m-d'),
+                    '_fragment' => 'agenda',
+                ]);
+            }
+
             return $this->redirectToRoute('app_coach_athlete_calendar', [
                 'id' => $owner->getId(),
                 'date' => $date->format('Y-m-d'),

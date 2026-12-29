@@ -99,6 +99,38 @@ vide dit **pourquoi** (`components/_filter_empty.html.twig` : recherche, puces,
 ou « rien à toi » avec un lien vers chaque athlète qui a du contenu) — sans quoi
 un coach croit que ce qu'il vient de créer pour son athlète a disparu.
 
+## La fiche athlète (`/coach/athlete/{id}`)
+
+On l'ouvre pour **lire** ce que l'athlète vient de faire, et on programme
+ensuite, le plus souvent dans son plan. Elle a donc la forme du profil : un
+en-tête (`AthleteHeadline`, quelques agrégats), puis quatre onglets
+(`AthleteTab`, liens `?tab=`), dont chacun ne charge que ce qu'il montre.
+
+- **Suivi** (par défaut). Trois cartes, les trois dernières séances **faites**
+  quelle que soit leur date (`SessionRecaps`) ; le reste des quatre dernières
+  semaines en lignes, manquées et pas cochées comprises (`RecentSessions`) ; sa
+  semaine ; les prochaines séances et échéances. Une séance n'est jamais montrée
+  à la fois en carte et en ligne.
+- **Programmation**. Ses plans et ses séances, avec « Placer » et « Poser » sur la
+  ligne. `?plan=` (page d'un plan, « Placer dans son agenda ») y ouvre la bonne.
+- **Fiche** et **Stats** : les fragments du profil, en `own: false`.
+
+Une carte ne calcule rien : volume par `LogMetrics`, écart au prévu par
+`LogComparator`, sortie de la montre par `ImportedActivityPresenter`, phrase d'un
+exercice par `LoggedExerciseSummary` (partagée avec le flux d'amis). Une séance
+cochée sans détail le dit, elle ne se remplit pas avec le prescrit.
+
+**La semaine est la grille du calendrier** (`calendar/_week_grid`), avec ses
+gestes. Son jeton de retour est `athlete-week-<id>-<date>`, distinct
+d'`athlete-cal` (l'agenda entier) : déplacer une séance hors de la semaine ramène
+sur la fiche, à la semaine d'arrivée. Un statut changé d'ici demande en plus la
+relecture de la page, parce que les cartes et l'en-tête en dépendent.
+Changer de semaine ne remplace que le `<turbo-frame>` `semaine-athlete` : la page
+ne défile pas, l'adresse suit sans empiler l'historique (`replace`).
+« Modifier cette semaine » ouvre l'éditeur du plan en cours à l'ancre
+`#semaine-N` ; le numéro vient de l'ancre du plan (`AthleteHeadline::weekOf()`).
+Les liens de Programmation portent `athlete-program-<id>`, pour y revenir.
+
 ## Historique : de qui parle-t-on
 
 **Dans le compositeur, l'historique suit le PROPRIÉTAIRE de la séance ; sur la

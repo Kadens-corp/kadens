@@ -1,0 +1,21 @@
+{# Une séance datée en une ligne : son activité, son titre, son jour, puis ce
+   qu'elle a pesé ou son statut. Les listes « avant » et « à venir » de l'onglet
+   Suivi.
+
+   Paramètres : id, title, date, nature (ActivityType|null), back, off (bool :
+   n'a pas eu lieu, l'icône perd son aplat), meta (liste de textes ajoutés au
+   jour), value (texte|null), badge ({tone, label}|null). #}
+{% import 'components/_activity.html.twig' as activity %}
+
+<li>
+    <a class="kd-sline{{ nature ? ' ' ~ activity.surface([nature]) }}{{ off|default(false) ? ' is-off' }}"
+       href="{{ path('app_scheduled_workout_show', {id: id}|merge(back)) }}">
+        <span class="kd-sline__ico">{{ ux_icon(activity.icon(nature)|trim) }}</span>
+        <span class="kd-sline__txt">
+            <span class="kd-sline__title">{{ title }}</span>
+            <small>{{ [date]|merge(meta|default([]))|join(' · ') }}</small>
+        </span>
+        {% if value|default(null) %}<span class="kd-sline__val">{{ value }}</span>{% endif %}
+        {% if badge|default(null) %}<span class="kd-badge kd-badge--{{ badge.tone }}">{{ badge.label }}</span>{% endif %}
+    </a>
+</li>
