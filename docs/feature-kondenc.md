@@ -87,7 +87,8 @@ Les seuils sont des réglages, posés sur peu de comptes : à revoir sur la prod
 - **La durée d'une carte (8 s) n'est écrite que dans `kondenc.css`** : c'est la fin
   de l'animation du segment qui fait avancer. Appui long, bouton pause et onglet
   masqué arrêtent cette animation, donc le défilement. Mouvement réduit : pas
-  d'animation, donc rien n'avance seul. Le récap ne se quitte pas seul non plus.
+  d'animation, donc rien n'avance seul. Le récap ne se quitte pas seul non plus :
+  c'est toucher sa droite qui ferme le KondenC.
 - **`--k`** est un pixel de la maquette (390 de large) ramené à l'écran réel, borné
   par la largeur ET la hauteur : la barre d'adresse d'un téléphone fait rapetisser
   la carte au lieu de la faire déborder. Un gros texte se règle sur son nombre de
