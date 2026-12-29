@@ -14,10 +14,10 @@ use App\Enum\BodySilhouette;
  * le même dessin que le volume d'une séance (`components/_body_map.html.twig`).
  *
  * Pas de règle propre : les zones passent par `BodyLoad`, comme si l'exercice
- * était une séance d'une série. Le corps entier n'y est donc pas peint (il
+ * était une séance d'une série (`AreaSets`) : le principal prend la teinte
+ * pleine, le secondaire celle du dessous. Le corps entier n'y est pas peint (il
  * allumerait tout), et la correspondance zone → muscle reste celle du jumeau
- * mobile. Une seule série par zone, donc un seul palier : un exercice ne dit pas
- * quelle zone il charge le plus, et le dessin n'a pas à l'inventer.
+ * mobile.
  *
  * La silhouette suit **celui qui regarde**, comme partout (c'est un réglage
  * d'affichage, cf. `VolumePanel`) : un coach sur la fiche de son athlète voit la
@@ -28,6 +28,7 @@ use App\Enum\BodySilhouette;
 final class ExerciseBodyMap
 {
     public function __construct(
+        private readonly AreaSets $areaSets,
         private readonly BodyLoad $bodyLoad,
         private readonly BodyPlates $bodyPlates,
     ) {
@@ -42,17 +43,7 @@ final class ExerciseBodyMap
      */
     public function for(Exercise $exercise, ?User $viewer): ?array
     {
-        // Deux contre un : le principal prend la teinte pleine, le secondaire
-        // celle du dessous.
-        $setsByArea = [];
-        foreach ($exercise->getPrimaryAreas() as $area) {
-            $setsByArea[$area->value] = 2;
-        }
-        foreach ($exercise->getSecondaryAreas() as $area) {
-            $setsByArea[$area->value] = 1;
-        }
-
-        $levels = $this->bodyLoad->for($setsByArea)['levels'];
+        $levels = $this->bodyLoad->for($this->areaSets->weights($exercise))['levels'];
         if ([] === $levels) {
             return null;
         }

@@ -78,8 +78,9 @@ Intervals.icu ; celui de la muscu, lui, se logue série par série — cf. §3.
 - **Muscles principaux et secondaires** : `primaryAreas` est un sous-ensemble de
   `targetAreas`, avec au moins un principal et parfois plusieurs. Toujours lire
   par `getPrimaryAreas()` / `getSecondaryAreas()` : une colonne vide vaut « tous
-  principaux ». Les comptages de séries n'en tiennent pas encore compte (une
-  série vaut 1 pour chaque zone).
+  principaux ». **Une série vaut 1 pour un principal, 0,5 pour un secondaire**
+  (#151) : `AreaSets` en est la seule écriture côté site, avec deux jumeaux qui
+  bougent avec elle, `tallyBodyLoad()` (mobile) et `muscleSets()` (Kadens Plan).
 - **Les paramètres vivent sur `PrescribedExercise`** (le lien bloc↔exercice).
   C'est ce qui rend un exercice réutilisable avec des paramètres différents.
   **Extension (séries détaillées) :** un exercice de force peut, en option, éclater
@@ -160,7 +161,8 @@ Intervals.icu ; celui de la muscu, lui, se logue série par série — cf. §3.
   (`findDoneInLineage`, poses directes au calendrier comprises). **La pose depuis la
   palette part du dernier réalisé** (`LineageSeed`) : structure de la dernière
   séance faite, réalisé logué reporté en prescrit (force uniquement, séries
-  chiffrées, échauffement gardé), et la carte l'annonce. Duplication de semaine ou
+  chiffrées, échauffement gardé, **exercice remplacé à la salle compris** : c'est
+  celui qui a été fait qui revient), et la carte l'annonce. Duplication de semaine ou
   de plan et pose calendrier gardent le clone simple.
   **Les exercices faits hors programme ne sont pas reportés** (un ajout ponctuel de
   l'athlète ne devient pas une prescription sans le coach) : ils sont **signalés**
@@ -207,7 +209,7 @@ Intervals.icu ; celui de la muscu, lui, se logue série par série — cf. §3.
   empêcherait l'auteur de supprimer son exercice. Entre coach et athlète en
   relation acceptée, le voter dit oui : la référence reste, comme au compositeur.
   **Les plans suivent la même règle** (`SharedPlanCopier` : copie publique,
-  « Un de mes plans » sur la fiche coach) et une de plus : chaque case se
+  « Donner un des miens » sur la fiche coach) et une de plus : chaque case se
   **re-racine** dans la bibliothèque du destinataire (une copie par racine). Un
   plan peut aussi être **donné** depuis son éditeur (« Transférer ce plan à »,
   `PlanTransfer`) : il change de propriétaire, le coach reste co-éditeur. Gardes :

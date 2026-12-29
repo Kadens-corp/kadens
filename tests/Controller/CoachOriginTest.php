@@ -46,22 +46,23 @@ final class CoachOriginTest extends WebTestCase
     {
         [$coach, $athlete] = $this->coachAndAthlete();
         $this->client->loginUser($coach);
-        $sheet = $this->client->request('GET', '/coach/athlete/'.$athlete->getId());
+        $sheet = $this->client->request('GET', '/coach/athlete/'.$athlete->getId().'?tab=program');
 
-        $form = $sheet->filter('form[action$="/workout/new"]')->form();
-        $form['title'] = 'Seuil 3x8';
-        $this->client->submit($form);
+        $this->client->submit($sheet->filter('form[action$="/workout/new"]')->form());
 
-        $form = $sheet->filter('form[action$="/plan/new"]')->form();
-        $form['title'] = 'Prépa semi';
-        $this->client->submit($form);
+        $this->client->submit($sheet->filter('form[action$="/plan/new"]')->form());
 
-        $workout = $this->em->getRepository(Workout::class)->findOneBy(['title' => 'Seuil 3x8']);
-        $plan = $this->em->getRepository(PlanTemplate::class)->findOneBy(['title' => 'Prépa semi']);
+        $workout = $this->em->getRepository(Workout::class)->findOneBy(['owner' => $athlete]);
+        $plan = $this->em->getRepository(PlanTemplate::class)->findOneBy(['owner' => $athlete]);
         self::assertSame($coach->getId(), $workout?->getAddedBy()?->getId());
         self::assertSame($coach->getId(), $plan?->getAddedBy()?->getId());
 
-        $sheet = $this->client->request('GET', '/coach/athlete/'.$athlete->getId());
+        // Restée vide sous son titre par défaut, elle serait un brouillon abandonné,
+        // absent des listes (#115).
+        $workout?->setTitle('Seuil 3x8');
+        $this->em->flush();
+
+        $sheet = $this->client->request('GET', '/coach/athlete/'.$athlete->getId().'?tab=program');
         $form = $sheet->filter('form[action$="/schedule"]')->form();
         $form['workoutId'] = (string) $workout?->getId();
         $form['date'] = (new \DateTimeImmutable('+2 days'))->format('Y-m-d');

@@ -31,13 +31,17 @@ use Doctrine\ORM\EntityManagerInterface;
  * - les séries qui ont une valeur (au moins une rep ou une seconde). Une série
  *   cochée « ? » a eu lieu mais ne dit rien à reprendre. Sans aucune série
  *   chiffrée, le prescrit de la séance faite reste tel quel ;
+ * - l'exercice FAIT, quand il a remplacé celui de la ligne : le leg extension
+ *   prend la place du squat, avec ses séries. Les charges de l'un ne vont jamais
+ *   sur l'autre ;
  * - l'échauffement est GARDÉ, contrairement au volume : il fait partie de ce
  *   qu'on refera, et il reste hors décompte de travail côté prescrit aussi.
  *
  * Forme du report : des séries de travail toutes identiques reviennent en mode
  * simple (3 × 8 à 80 kg reste lisible comme tel) ; dès que les séries diffèrent
  * ou qu'il y a un échauffement, mode détaillé, une ligne par série. Repos, RPE
- * et notes prescrits ne bougent pas : le réalisé ne les décrit pas.
+ * et notes prescrits ne bougent pas : le réalisé ne les décrit pas. Sauf la note
+ * d'un exercice remplacé : elle parle de l'autre.
  */
 final class LineageSeed
 {
@@ -107,14 +111,9 @@ final class LineageSeed
             return null;
         }
 
-        // Des durées sans répétitions : une planche, un gainage. Le reste se compte.
-        $sets = $logged->getLoggedSets();
-        $hasReps = $sets->exists(static fn (int $i, LoggedSet $set): bool => ($set->getReps() ?? 0) > 0);
-        $hasTime = $sets->exists(static fn (int $i, LoggedSet $set): bool => ($set->getDurationSeconds() ?? 0) > 0);
-
         $prescribed = (new PrescribedExercise())
             ->setExercise($exercise)
-            ->setPrescriptionType(!$hasReps && $hasTime ? PrescriptionType::SETS_TIME : PrescriptionType::SETS_REPS);
+            ->setPrescriptionType($this->typeOf($logged));
         $this->applyLogged($prescribed, $logged);
 
         // Aucune série chiffrée : on garde au moins le nombre de séries faites.
@@ -131,11 +130,32 @@ final class LineageSeed
      * est identique). Public pour la copie d'une séance d'ami (#126,
      * `FriendSessionCopier`), qui part de la même séance faite : une seule
      * écriture de « reprendre ce qui a été fait ».
+     *
+     * Rend `false` quand la ligne a été remplacée sans qu'on puisse reprendre le
+     * remplaçant (aucune série, ou exercice supprimé depuis) : elle garde alors
+     * son prescrit, que personne n'a fait.
      */
-    public function applyLogged(PrescribedExercise $target, LoggedExercise $logged): void
+    public function applyLogged(PrescribedExercise $target, LoggedExercise $logged): bool
     {
         if ($logged->isSkipped() || !\in_array($target->getPrescriptionType(), self::LOGGABLE, true)) {
-            return;
+            return true;
+        }
+
+        if ($logged->replaces($target->getExercise())) {
+            if (null === $logged->getExercise() || $logged->getLoggedSets()->isEmpty()) {
+                return false;
+            }
+
+            // Rien du prévu ne vaut pour un autre exercice, sauf le repos et le RPE.
+            $this->clearDetailedSets($target);
+            $target
+                ->setExercise($logged->getExercise())
+                ->setPrescriptionType($this->typeOf($logged))
+                ->setSets($logged->getLoggedSets()->count())
+                ->setReps(null)
+                ->setWeightKg(null)
+                ->setDurationSeconds(null)
+                ->setNotes(null);
         }
 
         $sets = array_values(array_filter(
@@ -143,16 +163,11 @@ final class LineageSeed
             static fn (LoggedSet $set) => ($set->getReps() ?? 0) > 0 || ($set->getDurationSeconds() ?? 0) > 0,
         ));
         if ([] === $sets) {
-            return;
+            return true;
         }
         usort($sets, static fn (LoggedSet $a, LoggedSet $b) => $a->getPosition() <=> $b->getPosition());
 
-        // La copie est déjà persistée : une série retirée doit être désinscrite
-        // explicitement, l'orphanRemoval ne vaut que pour une entité déjà en base.
-        foreach ($target->getDetailedSets()->toArray() as $old) {
-            $target->removeDetailedSet($old);
-            $this->entityManager->remove($old);
-        }
+        $this->clearDetailedSets($target);
 
         if ($this->isUniform($sets)) {
             $target
@@ -161,7 +176,7 @@ final class LineageSeed
                 ->setWeightKg($sets[0]->getWeightKg())
                 ->setDurationSeconds($sets[0]->getDurationSeconds());
 
-            return;
+            return true;
         }
 
         foreach ($sets as $position => $set) {
@@ -176,6 +191,30 @@ final class LineageSeed
         }
 
         $this->setSynchronizer->syncScalarFromDetailed($target);
+
+        return true;
+    }
+
+    /**
+     * La copie est déjà persistée : une série retirée doit être désinscrite
+     * explicitement, l'orphanRemoval ne vaut que pour une entité déjà en base.
+     */
+    private function clearDetailedSets(PrescribedExercise $target): void
+    {
+        foreach ($target->getDetailedSets()->toArray() as $old) {
+            $target->removeDetailedSet($old);
+            $this->entityManager->remove($old);
+        }
+    }
+
+    /** Des durées sans répétitions : une planche, un gainage. Le reste se compte. */
+    private function typeOf(LoggedExercise $logged): PrescriptionType
+    {
+        $sets = $logged->getLoggedSets();
+        $hasReps = $sets->exists(static fn (int $i, LoggedSet $set): bool => ($set->getReps() ?? 0) > 0);
+        $hasTime = $sets->exists(static fn (int $i, LoggedSet $set): bool => ($set->getDurationSeconds() ?? 0) > 0);
+
+        return !$hasReps && $hasTime ? PrescriptionType::SETS_TIME : PrescriptionType::SETS_REPS;
     }
 
     /**

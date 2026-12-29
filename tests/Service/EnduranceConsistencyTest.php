@@ -13,6 +13,7 @@ use App\Entity\Workout;
 use App\Enum\ActivityType;
 use App\Enum\BlockRole;
 use App\Enum\PrescriptionType;
+use App\Service\AreaSets;
 use App\Service\BodyLoad;
 use App\Service\BodyPlates;
 use App\Service\EnduranceMeasure;
@@ -53,9 +54,9 @@ final class EnduranceConsistencyTest extends TestCase
         $measure = new EnduranceMeasure($units);
 
         $this->estimator = new WorkoutEstimator($supersets);
-        $this->metrics = new WorkoutMetrics($this->estimator, $supersets, $regions);
+        $this->metrics = new WorkoutMetrics($this->estimator, $supersets, $regions, new AreaSets());
         $this->week = new PlanVolumeAggregator($this->metrics, $units, $measure);
-        $this->ramp = new ProgressionAggregator($units, $this->metrics, new LogMetrics($regions), $measure);
+        $this->ramp = new ProgressionAggregator($units, $this->metrics, new LogMetrics($regions, new AreaSets()), $measure);
     }
 
     public function testTimeSpentOnTheRunIsTheSessionDuration(): void

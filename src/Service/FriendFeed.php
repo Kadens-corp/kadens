@@ -6,7 +6,6 @@ namespace App\Service;
 
 use App\Entity\Exercise;
 use App\Entity\LoggedExercise;
-use App\Entity\LoggedSet;
 use App\Entity\ScheduledWorkout;
 use App\Entity\User;
 use App\Entity\Workout;
@@ -61,9 +60,6 @@ final readonly class FriendFeed
     /** Exercices montrés avant « Voir les N autres exercices ». */
     public const PREVIEW_EXERCISES = 3;
 
-    private const DAYS = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
-    private const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-
     public function __construct(
         private FriendshipRepository $friendships,
         private ScheduledWorkoutRepository $sessions,
@@ -74,6 +70,7 @@ final readonly class FriendFeed
         private Security $security,
         private BodyLoad $bodyLoad,
         private BodyPlates $bodyPlates,
+        private LoggedExerciseSummary $summary,
     ) {
     }
 
@@ -230,7 +227,7 @@ final readonly class FriendFeed
                 'name' => (string) $logged->getExerciseName(),
                 'perso' => $perso,
                 'addedToMine' => $addedToMine,
-                'summary' => $this->summarize($logged),
+                'summary' => $this->summary->line($logged),
                 'rpe' => $this->rpe($logged),
                 'record' => null !== $record,
             ];
@@ -270,7 +267,7 @@ final readonly class FriendFeed
             'mine' => $mine,
             'hidden' => $mine && $session->isHiddenFromFriends(),
             'dayKey' => $date->format('Y-m-d'),
-            'dayLabel' => $this->dayLabel($date),
+            'dayLabel' => DayLabel::full($date, new \DateTimeImmutable('today')),
             'title' => $session->getDisplayTitle(),
             'durationMinutes' => null !== $duration ? (int) round($duration / 60) : null,
             'tonnageKg' => $summary['tonnageKg'] ?? 0.0,
@@ -293,7 +290,7 @@ final readonly class FriendFeed
      * zone déclarée, ou rien que du « corps entier ») : une silhouette nue sur
      * une carte de flux n'apprendrait rien.
      *
-     * @param array{setsByArea: array<string, int>, unmappedSets: int}|null $summary
+     * @param array{setsByArea: array<string, float>, unmappedSets: int}|null $summary
      *
      * @return FeedBody|null
      */
@@ -343,60 +340,6 @@ final readonly class FriendFeed
         ];
     }
 
-    /**
-     * Ce qui a été fait, en une ligne : « 4 × 6 · 92,5 kg », « 3 × 8 · PDC »,
-     * « 2 × 45 s », ou « 4 séries · jusqu'à 92,5 kg » quand les séries
-     * diffèrent. Lu sur les séries de TRAVAIL chiffrées, la définition du volume
-     * (`LoggedSet::countsAsWorking()`) ; un exercice qui n'a que de
-     * l'échauffement ou des séries sans valeur dit seulement son nombre de séries.
-     */
-    private function summarize(LoggedExercise $logged): string
-    {
-        $sets = array_values(array_filter(
-            $logged->getLoggedSets()->toArray(),
-            static fn (LoggedSet $set): bool => $set->countsAsWorking(),
-        ));
-
-        if ([] === $sets) {
-            $count = $logged->getLoggedSets()->count();
-
-            return sprintf('%d série%s', $count, $count > 1 ? 's' : '');
-        }
-
-        $count = \count($sets);
-        $reps = array_filter(array_map(static fn (LoggedSet $s): int => $s->getReps() ?? 0, $sets));
-        $durations = array_filter(array_map(static fn (LoggedSet $s): int => $s->getDurationSeconds() ?? 0, $sets));
-        $weights = array_map(static fn (LoggedSet $s): float => $s->getWeightKg() ?? 0.0, $sets);
-        $hasReps = [] !== $reps;
-
-        // Des séries inégales se lisent en fourchette (« 4 × 9-12 »), pas en
-        // simple compte : on voit ce qui a été fait sans détailler chaque série.
-        if ($hasReps) {
-            $low = min($reps);
-            $high = max($reps);
-            $head = $low === $high ? sprintf('%d × %d', $count, $low) : sprintf('%d × %d-%d', $count, $low, $high);
-        } elseif ([] === $durations) {
-            $head = sprintf('%d séries', $count);
-        } else {
-            $low = min($durations);
-            $high = max($durations);
-            $head = match (true) {
-                $low === $high => sprintf('%d × %s', $count, $this->seconds($low)),
-                $high < 60 => sprintf('%d × %d-%d s', $count, $low, $high),
-                default => sprintf('%d × %s-%s', $count, $this->seconds($low), $this->seconds($high)),
-            };
-        }
-
-        $top = max($weights);
-        if ($top <= 0) {
-            return $hasReps ? $head.' · PDC' : $head;
-        }
-
-        return 1 === \count(array_unique(array_map('strval', $weights)))
-            ? $head.' · '.$this->units->weight($top)
-            : $head.' · jusqu\'à '.$this->units->weight($top);
-    }
-
     /** Le RPE moyen des séries de travail qui en portent un, s'il y en a. */
     private function rpe(LoggedExercise $logged): ?string
     {
@@ -414,31 +357,6 @@ final readonly class FriendFeed
         $average = round(array_sum($values) / \count($values), 1);
 
         return 'RPE '.str_replace('.', ',', (string) $average);
-    }
-
-    private function seconds(int $seconds): string
-    {
-        return $seconds < 60 ? $seconds.' s' : $this->units->duration($seconds);
-    }
-
-    /** « Aujourd'hui · ven. 20 nov. », « Hier · jeu. 19 nov. », « mer. 18 nov. ». */
-    private function dayLabel(\DateTimeImmutable $date): string
-    {
-        $short = sprintf(
-            '%s %d %s',
-            self::DAYS[(int) $date->format('N') - 1],
-            (int) $date->format('j'),
-            self::MONTHS[(int) $date->format('n') - 1],
-        );
-
-        $today = new \DateTimeImmutable('today');
-        $day = $date->format('Y-m-d');
-
-        return match ($day) {
-            $today->format('Y-m-d') => 'Aujourd\'hui · '.$short,
-            $today->modify('-1 day')->format('Y-m-d') => 'Hier · '.$short,
-            default => $short,
-        };
     }
 
     /** Le premier mot d'un nom affiché : « Léa » pour « Léa Martin ». */

@@ -1,0 +1,178 @@
+{# Onglet « Suivi » de la fiche athlète : ce qu'il a fait, sa semaine, la suite.
+
+   LECTURE du réalisé, stricte : chaque carte et chaque ligne mènent à la page de
+   séance datée, dont le bloc de suppression est gardé par LOG, réservé au
+   propriétaire. Son bloc-notes privé (`Workout.notes`) n'apparaît ni ici ni
+   là-bas.
+
+   Paramètres : athlete, headline, et CoachController::overviewContext(). #}
+{% import 'calendar/_week_summary.html.twig' as weekSummary %}
+{% set back = back_to('athlete', athlete.id) %}
+{# Lignes montrées d'emblée : même nombre que `.kd-fold` en CSS. #}
+{% set shown = 6 %}
+
+<div class="kd-cf__sections">
+    {# ------------------------- SES DERNIÈRES SÉANCES ------------------------- #}
+    <section id="dernieres-seances" aria-labelledby="titre-dernieres">
+        <div class="kd-cf__head">
+            <h2 id="titre-dernieres">Dernières séances</h2>
+            {% if loggedTotal > 0 %}
+                <a href="{{ path('app_coach_athlete_log', {id: athlete.id}) }}" class="kd-pfile__more">
+                    Son journal ({{ loggedTotal }}) {{ ux_icon('lucide:arrow-right') }}
+                </a>
+            {% endif %}
+        </div>
+
+        {% if recaps is empty %}
+            <div class="kd-card">
+                <div class="kd-empty">
+                    {{ ux_icon('lucide:history') }}
+                    <div>Aucune séance faite pour l'instant. La première s'affichera ici dès qu'elle sera cochée.</div>
+                    {{ include('components/_log_in_app.html.twig', {third: true}, with_context = false) }}
+                </div>
+            </div>
+        {% else %}
+            <div class="kd-recaps">
+                {% for recap in recaps %}
+                    {{ include('coach/_recap.html.twig', {recap: recap, back: back}, with_context = false) }}
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {# Le reste des quatre dernières semaines, manquées et pas cochées
+           comprises (#76) : une séance qui n'a pas eu lieu se lit aussi. #}
+        {% if recent is not empty %}
+            <div class="kd-cf__subhead">
+                <h3>{{ recaps is empty ? '' : 'Les autres, sur ' }}{{ recentWeeks }} {{ recaps is empty ? 'dernières ' }}semaines</h3>
+                {% if unchecked > 0 %}
+                    <span class="kd-cf__meta">{{ unchecked }} passée{{ unchecked > 1 ? 's' }} sans être cochée{{ unchecked > 1 ? 's' }}</span>
+                {% endif %}
+            </div>
+            <div class="kd-fold">
+                <ul class="kd-slines kd-fold__list">
+                    {% for row in recent %}
+                        {% set done = row.status.value == 'done' %}
+                        {% set figures = [
+                            row.workingSets > 0 ? row.workingSets ~ ' série' ~ (row.workingSets > 1 ? 's'),
+                            row.tonnageKg > 0 ? row.tonnageKg|tonnage,
+                        ]|filter(v => v) %}
+                        {{ include('coach/_session_row.html.twig', {
+                            id: row.id, title: row.title, date: row.date|day_short, back: back,
+                            nature: natures[row.id] ?? null,
+                            off: not done,
+                            meta: [
+                                row.rating and row.rating.feeling ? 'forme ' ~ row.rating.feeling ~ '/5',
+                                row.rating and row.rating.sessionRpe ? 'difficulté ' ~ row.rating.sessionRpe ~ '/10',
+                                row.skipped > 0 ? row.skipped ~ ' sauté' ~ (row.skipped > 1 ? 's'),
+                                row.note,
+                            ]|filter(v => v),
+                            value: figures|join(' · '),
+                            badge: figures is empty or not done ? {tone: row.status.value, label: row.status.label} : null,
+                        }, with_context = false) }}
+                    {% endfor %}
+                </ul>
+                {% if recent|length > shown %}
+                    <details class="kd-fold__more"><summary>Voir les {{ recent|length - shown }} autres</summary></details>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        {# Ses séances de force cochées sans réalisé : elles comptent « faites »
+           et ne portent aucun chiffre. La phrase dit où ils se saisissent (#63). #}
+        {% if unloggedStrength > 0 %}
+            {{ include('components/_log_in_app.html.twig', {count: unloggedStrength, third: true}, with_context = false) }}
+        {% endif %}
+    </section>
+
+    {# ------------------------------- SA SEMAINE ------------------------------ #}
+    {# La grille du calendrier, avec ses gestes. Le jeton `athlete-week` ramène
+       ici, sur cette semaine, et non dans l'agenda entier.
+
+       Changer de semaine ne remplace que ce <turbo-frame> : la page ne défile
+       pas (`keep-scroll` s'en charge en bas de page). `target="_top"` : il ne
+       capture que les trois liens de navigation, le reste (séances, statuts,
+       plan) vise la page entière. `replace` tient l'adresse à jour, dont dépend
+       la relecture après un geste, sans empiler les semaines : le retour arrière
+       quitte la fiche. Sans JS, les liens ouvrent la page à l'ancre. #}
+    <section id="agenda" aria-labelledby="titre-semaine">
+        <turbo-frame id="semaine-athlete" class="kd-cf__week" target="_top" data-turbo-action="replace"
+                     data-controller="keep-scroll" data-action="turbo:before-frame-render->keep-scroll#hold turbo:load@document->keep-scroll#remember">
+            <div class="kd-cf__head">
+                <h2 id="titre-semaine">{{ week.weekLabel }}</h2>
+                <div class="kd-cf__nav">
+                    <span class="kd-cf__meta">{{ weekSummary.line(week.summary) }}</span>
+                    <a class="kd-btn kd-btn--secondary kd-btn--sm" aria-label="Semaine précédente" data-turbo-frame="semaine-athlete"
+                       href="{{ path('app_coach_athlete', {id: athlete.id, week: week.prevDate, _fragment: 'agenda'}) }}">{{ ux_icon('lucide:arrow-left') }}</a>
+                    <a class="kd-btn kd-btn--ghost kd-btn--sm" data-turbo-frame="semaine-athlete"
+                       href="{{ path('app_coach_athlete', {id: athlete.id, _fragment: 'agenda'}) }}">Cette semaine</a>
+                    <a class="kd-btn kd-btn--secondary kd-btn--sm" aria-label="Semaine suivante" data-turbo-frame="semaine-athlete"
+                       href="{{ path('app_coach_athlete', {id: athlete.id, week: week.nextDate, _fragment: 'agenda'}) }}">{{ ux_icon('lucide:arrow-right') }}</a>
+                </div>
+            </div>
+
+            {% if planWeek %}
+                {% set run = headline.run %}
+                <div class="kd-run">
+                    <span class="kd-run__name">{{ run.template.title }}<small>semaine {{ planWeek }} sur {{ run.weeks }}</small></span>
+                    {{ include('coach/_run_bar.html.twig', {week: planWeek, weeks: run.weeks}, with_context = false) }}
+                    <a class="kd-btn kd-btn--secondary kd-btn--sm"
+                       href="{{ path('app_plan_template_edit', {id: run.template.id, _fragment: 'semaine-' ~ planWeek}|merge(back)) }}">
+                        {{ ux_icon('lucide:square-pen') }} Modifier cette semaine
+                    </a>
+                </div>
+            {% endif %}
+
+            {{ include('calendar/_week_grid.html.twig', {
+                days: week.days, flattened: week.flattened, instructions: week.instructions, ratings: week.ratings,
+                statuses: statuses, backFrom: back_token('athlete-week', athlete.id ~ '-' ~ week.monday|date('Y-m-d')),
+            }, with_context = false) }}
+        </turbo-frame>
+    </section>
+
+    {# -------------------------------- LA SUITE ------------------------------- #}
+    <div class="kd-next">
+        <section aria-labelledby="titre-prochaines">
+            <div class="kd-cf__head">
+                <h2 id="titre-prochaines">Prochaines séances</h2>
+                <a href="{{ path('app_coach_athlete_calendar', {id: athlete.id}) }}" class="kd-pfile__more">
+                    Son agenda {{ ux_icon('lucide:arrow-right') }}
+                </a>
+            </div>
+            {% if upcoming is empty %}
+                <p class="kd-cf__none">Rien de prévu dans les 8 prochaines semaines.
+                    <a href="{{ path('app_coach_athlete', {id: athlete.id, tab: 'program'}) }}">Programmer</a></p>
+            {% else %}
+                <ul class="kd-slines kd-slines--one">
+                    {% for scheduled in upcoming %}
+                        {{ include('coach/_session_row.html.twig', {
+                            id: scheduled.id, title: scheduled.displayTitle, back: back,
+                            date: scheduled.scheduledDate|date('Y-m-d') == 'today'|date('Y-m-d') ? "aujourd'hui" : scheduled.scheduledDate|day_short,
+                            nature: natures[scheduled.id] ?? null,
+                        }, with_context = false) }}
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </section>
+
+        <section aria-labelledby="titre-echeances">
+            <div class="kd-cf__head"><h2 id="titre-echeances">Prochaines échéances</h2></div>
+            {% if goals is empty %}
+                <p class="kd-cf__none">Aucun objectif daté pour l'instant.</p>
+            {% else %}
+                <ul class="kd-slines kd-slines--one">
+                    {% for goal in goals %}
+                        <li>
+                            <a class="kd-sline" href="{{ path('app_goal_show', {id: goal.id}) }}">
+                                <span class="kd-sline__days">{{ goal.daysUntil == 0 ? 'Jour J' : 'J-' ~ goal.daysUntil }}</span>
+                                <span class="kd-sline__txt">
+                                    <span class="kd-sline__title">{{ goal.title }}</span>
+                                    <small>{{ [goal.targetDate|date('d/m/Y'), goal.priority.label, goal.targetValue]|filter(v => v)|join(' · ') }}</small>
+                                </span>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </section>
+    </div>
+</div>

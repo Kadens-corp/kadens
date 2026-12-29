@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Entity\ScheduledWorkout;
 use App\Entity\User;
 use App\Enum\ActivityType;
+use App\Enum\ScheduledStatus;
 use App\Repository\ImportedActivityRepository;
 use App\Repository\ScheduledWorkoutRepository;
 
@@ -87,6 +89,39 @@ final class SessionNature
         // le prescrit prime, l'importé puis le réalisé ne comblent que les
         // séances que les sources précédentes ignorent.
         return $prescribed + $imported + $logged;
+    }
+
+    /**
+     * L'activité dominante de séances datées données, quel que soit leur statut :
+     * les listes de la fiche athlète mêlent faites, manquées et prévues. Même
+     * règle : le prescrit d'abord ; les sources du réalisé ne complètent que les
+     * séances faites.
+     *
+     * @param list<ScheduledWorkout> $sessions
+     *
+     * @return array<int, ActivityType> indexé par id de séance datée
+     */
+    public function forSessions(User $owner, array $sessions): array
+    {
+        if ([] === $sessions) {
+            return [];
+        }
+
+        $ids = array_map(static fn (ScheduledWorkout $s): int => (int) $s->getId(), $sessions);
+        $natures = $this->pickDominant($this->scheduled->prescribedActivityCountsFor($ids));
+
+        $missing = array_filter($sessions, static fn (ScheduledWorkout $s): bool => ScheduledStatus::DONE === $s->getStatus()
+            && !isset($natures[(int) $s->getId()]));
+        if ([] === $missing) {
+            return $natures;
+        }
+
+        $days = array_map(static fn (ScheduledWorkout $s): \DateTimeImmutable => $s->getScheduledDate(), $missing);
+
+        return $natures + array_intersect_key(
+            $this->dominantByScheduled($owner, min($days), max($days)),
+            array_flip($ids),
+        );
     }
 
     /**

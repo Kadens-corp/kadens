@@ -206,7 +206,95 @@ final class LineageSeedTest extends KernelTestCase
         self::assertSame(95.0, $this->prescribedOf($copy, $this->squat)->getWeightKg());
     }
 
+    /**
+     * Squat remplacé par un leg extension à la salle : c'est lui qui revient, avec
+     * ses séries. Avant, ses charges atterrissaient sur le squat.
+     */
+    public function testAReplacedExerciseComesBackAsTheOneThatWasDone(): void
+    {
+        $library = $this->libraryWorkout();
+        $fork = $this->cloner->cloneWorkout($library, $this->user, null, true);
+        $this->prescribedOf($fork, $this->squat)->setNotes('Descends sous la parallèle')->setRestSeconds(120);
+        $scheduled = $this->schedule($fork, '2026-10-10', ScheduledStatus::DONE);
+        $legExtension = $this->exercise('Leg extension');
+        $this->log($scheduled, $this->prescribedOf($fork, $this->squat), [
+            [SetType::NORMAL, 12, 40.0],
+            [SetType::NORMAL, 12, 40.0],
+        ])->setExercise($legExtension)->setExerciseName('Leg extension');
+        $this->em->flush();
+
+        $copy = $this->seed->seed($library, $this->user);
+        $this->em->flush();
+        $this->em->clear();
+
+        $copy = $this->mustFind(Workout::class, $copy->getId());
+        $done = $this->prescribedOf($copy, $legExtension);
+        self::assertSame([2, 12, 40.0], [$done->getSets(), $done->getReps(), $done->getWeightKg()]);
+        self::assertSame(120, $done->getRestSeconds());
+        self::assertNull($done->getNotes(), 'La consigne parlait du squat.');
+        self::assertSame(['Leg extension', 'Course'], $this->exerciseNames($copy));
+        // La séance de bibliothèque, elle, garde son squat.
+        self::assertSame(['Squat', 'Course'], $this->exerciseNames($this->mustFind(Workout::class, $library->getId())));
+    }
+
+    /** Des séries cochées sans valeur : l'exercice fait revient, sans les charges du squat. */
+    public function testAReplacedExerciseWithoutValuesNeverInheritsThePlannedLoad(): void
+    {
+        $library = $this->libraryWorkout();
+        $scheduled = $this->schedule($library, '2026-10-10', ScheduledStatus::DONE);
+        $legExtension = $this->exercise('Leg extension');
+        $this->log($scheduled, $this->prescribedOf($library, $this->squat), [
+            [SetType::NORMAL, null, null],
+            [SetType::NORMAL, null, null],
+        ])->setExercise($legExtension)->setExerciseName('Leg extension');
+        $this->em->flush();
+
+        $done = $this->prescribedOf($this->seed->seed($library, $this->user), $legExtension);
+
+        self::assertSame([2, null, null], [$done->getSets(), $done->getReps(), $done->getWeightKg()]);
+    }
+
+    /** Remplaçant sans aucune série, ou supprimé depuis : rien à reprendre, le squat reste tel que prévu. */
+    public function testAReplacementThatCannotBeTakenLeavesThePlannedExercise(): void
+    {
+        $library = $this->libraryWorkout();
+        $scheduled = $this->schedule($library, '2026-10-10', ScheduledStatus::DONE);
+        $logged = $this->log($scheduled, $this->prescribedOf($library, $this->squat), [])
+            ->setExercise($this->exercise('Leg extension'))->setExerciseName('Leg extension');
+        $this->em->flush();
+
+        $squat = $this->prescribedOf($this->seed->seed($library, $this->user), $this->squat);
+        self::assertSame([3, 8, 80.0], [$squat->getSets(), $squat->getReps(), $squat->getWeightKg()]);
+
+        $logged->setExercise(null)->addLoggedSet((new LoggedSet())->setPosition(1)->setSetType(SetType::NORMAL)->setReps(12)->setWeightKg(40.0));
+        $this->em->flush();
+
+        $squat = $this->prescribedOf($this->seed->seed($library, $this->user), $this->squat);
+        self::assertSame([3, 8, 80.0], [$squat->getSets(), $squat->getReps(), $squat->getWeightKg()]);
+    }
+
     // ---- Fixtures -----------------------------------------------------------
+
+    private function exercise(string $name): Exercise
+    {
+        $exercise = (new Exercise())->setName($name)->setActivity(ActivityType::GYM);
+        $this->em->persist($exercise);
+
+        return $exercise;
+    }
+
+    /** @return list<string> */
+    private function exerciseNames(Workout $workout): array
+    {
+        $names = [];
+        foreach ($workout->getBlocks() as $block) {
+            foreach ($block->getPrescribedExercises() as $prescribed) {
+                $names[] = (string) $prescribed->getExercise()?->getName();
+            }
+        }
+
+        return $names;
+    }
 
     /** « Upper A » : squat 3 × 8 à 80 kg, puis 5 km de course. */
     private function libraryWorkout(): Workout

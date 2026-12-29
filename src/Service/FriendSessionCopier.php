@@ -19,7 +19,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * d'un ami devient une séance de bibliothèque chez soi, **telle qu'il l'a
  * faite** — séries, répétitions et charges du réalisé, pas de son prescrit.
  *
- * Trois règles, toutes héritées :
+ * Quatre règles, toutes héritées :
  *
  * - **Le réalisé devient du prescrit comme partout ailleurs.** La structure de
  *   la séance d'origine est clonée (`WorkoutCloner`), puis chaque exercice fait
@@ -28,6 +28,8 @@ use Doctrine\ORM\EntityManagerInterface;
  *   séance. Une séance libre, sans séance d'origine, devient un bloc principal
  *   de ses exercices faits. Une seule définition de « reprendre ce qui a été
  *   fait », celle de la reprogrammation.
+ * - **Un exercice remplacé pendant la séance part à la place du prévu**, avec
+ *   ses séries : même règle, même méthode que la reprogrammation.
  * - **Ce qui n'a pas été fait ne part pas.** Un exercice de force passé ou
  *   jamais consigné sort de la copie (« telle qu'il l'a faite »). Ce qui ne se
  *   logue pas (un footing d'échauffement, une mobilité en durée libre) reste
@@ -73,8 +75,7 @@ final readonly class FriendSessionCopier
             foreach ($source->getLoggedExercises() as $logged) {
                 $prescribed = $logged->getSourcePrescribedExercise();
                 if (null !== $prescribed && $map->offsetExists($prescribed)) {
-                    if (!$logged->isSkipped()) {
-                        $this->lineageSeed->applyLogged($map[$prescribed], $logged);
+                    if (!$logged->isSkipped() && $this->lineageSeed->applyLogged($map[$prescribed], $logged)) {
                         $done[$map[$prescribed]] = true;
                     }
                 } elseif (!$logged->isSkipped()) {

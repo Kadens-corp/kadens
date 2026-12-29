@@ -1,0 +1,56 @@
+{# En-tête de la fiche athlète, commun à ses onglets : l'aplat encre du profil,
+   avec ce qu'un coach veut savoir avant de lire le reste. Quand il s'est
+   entraîné, s'il suit son plan, vers quoi il va.
+
+   Paramètres : athlete, coaching (sa note privée), headline
+   (AthleteHeadline::for). #}
+{% set months = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'] %}
+{% set run = headline.run %}
+{% set goal = headline.goal %}
+{% set vitals = [
+    athlete.age is not null ? athlete.age ~ ' ans',
+    athlete.sex ? athlete.sex.label,
+    athlete.weightKg is not null ? athlete.weightKg|weight,
+    athlete.mainGoal ? 'Objectif ' ~ athlete.mainGoal.label|lower,
+    athlete.trainingYears is not null ? athlete.trainingYears ~ ' an' ~ (athlete.trainingYears > 1 ? 's') ~ ' de pratique',
+]|filter(v => v) %}
+
+<header class="kd-pfile__hero">
+    <div class="kd-pfile__id">
+        <span class="kd-pfile__avatar" aria-hidden="true">{{ athlete.displayName|first|upper }}</span>
+        <div class="kd-pfile__who">
+            <p class="kd-eyebrow kd-pfile__eyebrow">Athlète suivi</p>
+            <h1 class="kd-pfile__name">{{ athlete.displayName }}</h1>
+            {% if vitals is not empty %}<p class="kd-pfile__vitals">{{ vitals|join(' · ') }}</p>{% endif %}
+        </div>
+        {% if run %}
+            <a href="{{ path('app_plan_template_edit', {id: run.template.id, _fragment: 'semaine-' ~ run.week}|merge(back_to('athlete', athlete.id))) }}"
+               class="kd-btn kd-btn--onink kd-pfile__action">
+                {{ ux_icon('lucide:layers') }} Ouvrir son plan
+            </a>
+        {% endif %}
+    </div>
+
+    <dl class="kd-pfile__records">
+        <div class="kd-pfile__record">
+            <dt>Dernière séance</dt>
+            <dd>{{ headline.lastDone ?? '—' }}</dd>
+        </div>
+        <div class="kd-pfile__record">
+            <dt>7 derniers jours</dt>
+            <dd>{{ headline.weekDone }} faite{{ headline.weekDone > 1 ? 's' }}</dd>
+        </div>
+        <div class="kd-pfile__record">
+            <dt>Assiduité, {{ months['now'|date('n') - 1] }}</dt>
+            <dd>{{ headline.adherence is null ? '—' : (headline.adherence * 100)|round ~ ' %' }}</dd>
+        </div>
+        {% if goal %}
+            <div class="kd-pfile__record">
+                <dt class="kd-cf__goalname">{{ goal.title }}</dt>
+                <dd class="is-derived">{{ goal.daysUntil == 0 ? 'Jour J' : 'J-' ~ goal.daysUntil }}</dd>
+            </div>
+        {% endif %}
+    </dl>
+
+    {{ include('components/_coach_notes.html.twig', {coaching: coaching, inline: true}, with_context = false) }}
+</header>

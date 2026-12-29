@@ -13,6 +13,7 @@ use App\Enum\PrescriptionType;
 use App\Enum\SetType;
 use App\Enum\TargetArea;
 use App\Enum\TargetRegion;
+use App\Service\AreaSets;
 use App\Service\RegionBreakdown;
 use App\Service\SupersetGrouper;
 use App\Service\WorkoutEstimator;
@@ -25,7 +26,7 @@ final class WorkoutMetricsTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->metrics = new WorkoutMetrics(new WorkoutEstimator(new SupersetGrouper()), new SupersetGrouper(), new RegionBreakdown());
+        $this->metrics = new WorkoutMetrics(new WorkoutEstimator(new SupersetGrouper()), new SupersetGrouper(), new RegionBreakdown(), new AreaSets());
     }
 
     public function testDistinctActivitiesPutTheDominantFirst(): void
@@ -68,14 +69,16 @@ final class WorkoutMetricsTest extends TestCase
     {
         // Bloc à 2 tours : un exercice 3×10 @ 50 kg ciblant pectoraux + triceps.
         $pe = $this->prescribed(ActivityType::GYM, PrescriptionType::SETS_REPS, [TargetArea::CHEST, TargetArea::TRICEPS]);
+        $pe->getExercise()?->setPrimaryAreas([TargetArea::CHEST]);
         $pe->setSets(3)->setReps(10)->setWeightKg(50.0);
 
         $workout = $this->workout([$this->block(BlockRole::MAIN, 2, [$pe])]);
         $vol = $this->metrics->volume($workout);
 
-        // 3 séries × 2 tours = 6 séries, attribuées à chaque groupe ciblé.
-        self::assertSame(6, $vol['gym']['setsByArea']['chest']);
-        self::assertSame(6, $vol['gym']['setsByArea']['triceps']);
+        // 3 séries × 2 tours = 6 séries : entières pour le principal, moitié
+        // pour le secondaire (#151). Le compte de séries, lui, ne bouge pas.
+        self::assertSame(6.0, $vol['gym']['setsByArea']['chest']);
+        self::assertSame(3.0, $vol['gym']['setsByArea']['triceps']);
         self::assertSame(6, $vol['gym']['totalSets']);
         // Tonnage = 6 séries × 10 reps × 50 kg.
         self::assertSame(3000.0, $vol['gym']['tonnageKg']);
@@ -202,7 +205,7 @@ final class WorkoutMetricsTest extends TestCase
 
         self::assertSame(6, $vol['gym']['unmappedSets']);
         self::assertSame(14, $vol['gym']['totalSets']);
-        self::assertSame(8, $vol['gym']['setsByArea']['chest']);
+        self::assertSame(8.0, $vol['gym']['setsByArea']['chest']);
     }
 
     public function testDetailedSetsCountWorkingSetsAndTonnagePerRow(): void
@@ -221,7 +224,7 @@ final class WorkoutMetricsTest extends TestCase
 
         // 3 séries de travail (hors échauffement) × 2 tours = 6.
         self::assertSame(6, $vol['gym']['totalSets']);
-        self::assertSame(6, $vol['gym']['setsByArea']['chest']);
+        self::assertSame(6.0, $vol['gym']['setsByArea']['chest']);
         // Tonnage hors échauffement : (8×100 + 8×100 + 6×80) = 2080, × 2 tours = 4160.
         self::assertSame(4160.0, $vol['gym']['tonnageKg']);
     }
@@ -289,7 +292,7 @@ final class WorkoutMetricsTest extends TestCase
         self::assertCount(2, $regions);
         // Trié par volume décroissant.
         self::assertSame(TargetRegion::LOWER_BODY, $regions[0]['region']);
-        self::assertSame(8, $regions[0]['sets']);
+        self::assertSame(8.0, $regions[0]['sets']);
         self::assertSame(80.0, $regions[0]['percent']);
         self::assertSame(TargetRegion::UPPER_BODY, $regions[1]['region']);
         self::assertSame(20.0, $regions[1]['percent']);

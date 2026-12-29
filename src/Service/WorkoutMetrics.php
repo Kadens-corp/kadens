@@ -22,7 +22,7 @@ use App\Enum\ActivityType;
  *
  * @phpstan-import-type RegionShare from RegionBreakdown
  *
- * @phpstan-type GymVolume array{setsByArea: array<string, int>, tonnageKg: float, totalSets: int, unmappedSets: int}
+ * @phpstan-type GymVolume array{setsByArea: array<string, float>, tonnageKg: float, totalSets: int, unmappedSets: int}
  * @phpstan-type EnduranceVolume array{meters: int, seconds: int, derivedMeters: int, derivedSeconds: int, estimatedSeconds: int, efforts: int, withoutDistance: int, withoutDuration: int}
  * @phpstan-type WorkoutVolume array{gym: GymVolume, running: EnduranceVolume, cycling: EnduranceVolume, swimming: EnduranceVolume}
  * @phpstan-type TopLift array{exercise: string, weightKg: float, sets: int}
@@ -35,6 +35,7 @@ final class WorkoutMetrics
         private readonly WorkoutEstimator $estimator,
         private readonly SupersetGrouper $supersets,
         private readonly RegionBreakdown $regions,
+        private readonly AreaSets $areaSets,
     ) {
     }
 
@@ -184,9 +185,9 @@ final class WorkoutMetrics
 
     /**
      * Volume ventilé par activité pour UNE séance :
-     * - salle : séries attribuées à CHAQUE groupe musculaire ciblé (métrique
-     *   standard « séries par groupe musculaire »), + tonnage (séries × reps ×
-     *   charge) quand une charge est présente ;
+     * - salle : séries par muscle, 1 pour un principal et 0,5 pour un secondaire
+     *   (`AreaSets`), + tonnage (séries × reps × charge) quand une charge est
+     *   présente ;
      * - course / vélo / natation : distance (m) et durée (s) cumulées.
      *
      * Les tours de bloc (rounds) multiplient le volume : un exercice dans un bloc
@@ -227,10 +228,9 @@ final class WorkoutMetrics
      */
     public function volume(Workout $workout): array
     {
-        $gymSetsByArea = [];
+        $gymEntries = [];
         $gymTonnage = 0.0;
         $gymTotalSets = 0;
-        $gymUnmappedSets = 0;
         $empty = ['meters' => 0, 'seconds' => 0, 'derivedMeters' => 0, 'derivedSeconds' => 0, 'estimatedSeconds' => 0, 'efforts' => 0, 'withoutDistance' => 0, 'withoutDuration' => 0];
         $endurance = ['running' => $empty, 'cycling' => $empty, 'swimming' => $empty];
 
@@ -255,15 +255,7 @@ final class WorkoutMetrics
                         $sets = $pe->getWorkingSetCount() * $rounds;
                         if ($sets > 0) {
                             $gymTotalSets += $sets;
-                            $areas = $exercise->getTargetAreas() ?? [];
-
-                            if ([] === $areas) {
-                                $gymUnmappedSets += $sets;
-                            }
-
-                            foreach ($areas as $area) {
-                                $gymSetsByArea[$area->value] = ($gymSetsByArea[$area->value] ?? 0) + $sets;
-                            }
+                            $gymEntries[] = [$exercise, $sets];
                         }
 
                         $gymTonnage += $pe->getTonnageKg() * $rounds;
@@ -318,12 +310,14 @@ final class WorkoutMetrics
             }
         }
 
+        $byArea = $this->areaSets->tally($gymEntries);
+
         return [
             'gym' => [
-                'setsByArea' => $gymSetsByArea,
+                'setsByArea' => $byArea['setsByArea'],
                 'tonnageKg' => $gymTonnage,
                 'totalSets' => $gymTotalSets,
-                'unmappedSets' => $gymUnmappedSets,
+                'unmappedSets' => $byArea['unmappedSets'],
             ],
             'running' => $endurance['running'],
             'cycling' => $endurance['cycling'],

@@ -13,12 +13,12 @@ use App\Enum\TargetArea;
  * mobile lit le RÉALISÉ à la clôture d'une séance et que celui-ci lit le
  * PRESCRIT pendant qu'on la compose. Les deux consomment la même ventilation
  * `setsByArea` (`WorkoutMetrics::volume()` ici, le déroulé là-bas), et ce n'est
- * pas un hasard : les règles de comptage sont celles de `RegionBreakdown`, et
- * elles ne se rediscutent pas ici.
+ * pas un hasard : la règle de comptage est celle d'`AreaSets`, et elle ne se
+ * rediscute pas ici.
  *
- * 1. **Une série compte pour CHAQUE zone de l'exercice.** Un développé couché
- *    charge les pectoraux, les triceps et les épaules ; le total attribué dépasse
- *    donc le nombre de séries réelles, et c'est voulu.
+ * 1. **Une série vaut 1 pour un muscle principal, 0,5 pour un secondaire.** Un
+ *    développé couché charge les pectoraux, et moitié moins les triceps et les
+ *    épaules. Le total attribué n'est donc pas le nombre de séries réelles.
  * 2. **Le pourcentage se calcule sur ce total attribué**, jamais sur le nombre de
  *    séries. Sans ça les parts dépasseraient 100 dès le premier exercice
  *    polyarticulaire.
@@ -29,8 +29,8 @@ use App\Enum\TargetArea;
  * Le service ne lit aucune entité et n'a aucune dépendance : il transforme un
  * tableau en un autre. C'est ce qui le rend testable sans base.
  *
- * @phpstan-type AreaLoad array{area: TargetArea, sets: int, percent: float, level: int}
- * @phpstan-type BodyLoadResult array{areas: list<AreaLoad>, levels: array<string, int>, attributed: int, fullBody: int, unmapped: int}
+ * @phpstan-type AreaLoad array{area: TargetArea, sets: float, percent: float, level: int}
+ * @phpstan-type BodyLoadResult array{areas: list<AreaLoad>, levels: array<string, int>, attributed: float, fullBody: float, unmapped: int}
  */
 final class BodyLoad
 {
@@ -67,7 +67,7 @@ final class BodyLoad
     /**
      * La charge par zone, à partir de la ventilation d'une séance.
      *
-     * @param array<string, int> $setsByArea   séries attribuées par valeur de TargetArea,
+     * @param array<string, float> $setsByArea  séries attribuées par valeur de TargetArea,
      *                                         tel que le rend `WorkoutMetrics::volume()['gym']['setsByArea']`
      * @param int                $unmappedSets séries d'un exercice sans zone déclarée
      *                                         (`…['gym']['unmappedSets']`) : elles ne peuvent
@@ -80,8 +80,8 @@ final class BodyLoad
     public function for(array $setsByArea, int $unmappedSets = 0): array
     {
         $byArea = [];
-        $attributed = 0;
-        $fullBody = 0;
+        $attributed = 0.0;
+        $fullBody = 0.0;
 
         foreach ($setsByArea as $value => $sets) {
             if ($sets <= 0) {
@@ -103,11 +103,11 @@ final class BodyLoad
                 continue;
             }
 
-            $byArea[$area->value] = ($byArea[$area->value] ?? 0) + $sets;
+            $byArea[$area->value] = ($byArea[$area->value] ?? 0.0) + $sets;
             $attributed += $sets;
         }
 
-        $peak = [] === $byArea ? 0 : max($byArea);
+        $peak = [] === $byArea ? 0.0 : max($byArea);
 
         $areas = [];
         $levels = [];
@@ -151,7 +151,7 @@ final class BodyLoad
      * Trois paliers et pas plus : ce sont trois teintes distinguables d'un coup
      * d'œil, et le chiffre exact est de toute façon dans la légende.
      */
-    private function levelOf(int $sets, int $peak): int
+    private function levelOf(float $sets, float $peak): int
     {
         if ($peak <= 0) {
             return 1;

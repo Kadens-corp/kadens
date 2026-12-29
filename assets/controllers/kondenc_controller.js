@@ -4,7 +4,8 @@ import { Controller } from '@hotwired/stimulus';
  * Le KondenC (#142). Les mêmes cartes, deux façons de les parcourir.
  *
  * ## Téléphone (`is-story`) : une carte à la fois, comme sur Instagram
- * - Toucher la droite avance, la gauche recule ; les flèches aussi.
+ * - Toucher la droite avance, la gauche recule ; les flèches aussi. Toucher la
+ *   droite sur la dernière carte quitte le KondenC.
  * - Le segment de la carte se remplit en CSS, et c'est la FIN de son animation
  *   qui fait avancer : la durée n'est écrite qu'une fois, dans kondenc.css.
  *   Mettre l'animation en pause suffit donc à arrêter le défilement.
@@ -80,8 +81,9 @@ export default class extends Controller {
 
     next() {
         if (this.wasHeld()) return;
-        // Après le récap, on revient à la une.
-        this.show((this.index + 1) % this.cardTargets.length);
+        // Après le récap, il n'y a plus rien à voir : on quitte, comme une story.
+        if (this.index === this.cardTargets.length - 1) this.closeTarget.click();
+        else this.show(this.index + 1);
     }
 
     previous() {

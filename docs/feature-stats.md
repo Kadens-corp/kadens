@@ -42,6 +42,30 @@ chiffrée — au moins une répétition ou au moins une seconde. Une série coch
 sans valeur (« ? ») a eu lieu mais ne mesure rien ; la charge seule ne la sauve
 pas (140 kg × 0 rep n'est pas un record).
 
+## Ce qu'une série vaut pour chaque muscle (#151)
+
+**1 pour chaque muscle principal, 0,5 pour chaque secondaire.** Avant, une série
+valait 1 partout : quatre séries de développé couché donnaient autant de travail
+aux triceps qu'aux pectoraux.
+
+- `AreaSets` en est **la seule écriture côté site**. `WorkoutMetrics` (prescrit),
+  `LogMetrics`, `LastSevenDays`, `TrainingStats` (réalisé), `TrainingHistory` et
+  `ExerciseBodyMap` passent par lui. Deux jumeaux hors du dépôt :
+  `tallyBodyLoad()` (`kadens-mobile`) et `muscleSets()` (`kadens-android`).
+- Un exercice dont les rôles n'ont jamais été précisés compte 1 partout : c'est
+  la règle de `Exercise::getPrimaryAreas()`.
+- **Les séries faites ne changent pas.** `workingSets` et `totalSets` restent des
+  entiers ; seules les séries **attribuées** à un muscle ou une région portent des
+  demies. Elles s'affichent par `|sets` et `|set_count`.
+- `TrainingHistory` crédite un **groupe** une seule fois par exercice, au poids de
+  son muscle le plus sollicité.
+- Les badges n'en dépendent pas : « Corps complet » (`WeekCoverageRule`) regarde
+  les zones touchées, principales ou secondaires, pas leur nombre de séries.
+- Rien n'est stocké : l'historique entier se relit avec la règle du jour. Changer
+  un poids ou le rôle d'un muscle change donc aussi les anciennes statistiques.
+
+## La série cochée sans valeur
+
 Frontière assumée, des deux côtés : `LogComparator` et son pendant mobile
 `exerciseOutcome()` la comptent quand même, parce qu'ils comparent ce qui a été
 fait à ce qui était prévu, et l'en retirer ferait passer une séance tenue pour

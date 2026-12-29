@@ -15,6 +15,7 @@ use App\Enum\BlockRole;
 use App\Enum\ExerciseLanguage;
 use App\Enum\PrescriptionType;
 use App\Enum\ScheduledStatus;
+use App\Service\AreaSets;
 use App\Service\ActivityPalette;
 use App\Service\ExcelExporter;
 use App\Service\ExerciseNaming;
@@ -271,7 +272,7 @@ final class ExcelExporterTest extends TestCase
 
         $flattener = new PlanFlattener(
             new UnitFormatter(),
-            new WorkoutMetrics(new WorkoutEstimator(new SupersetGrouper()), new SupersetGrouper(), new RegionBreakdown()),
+            new WorkoutMetrics(new WorkoutEstimator(new SupersetGrouper()), new SupersetGrouper(), new RegionBreakdown(), new AreaSets()),
             new SupersetGrouper(),
         );
 

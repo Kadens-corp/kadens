@@ -557,6 +557,98 @@ class ScheduledWorkoutRepository extends ServiceEntityRepository
     }
 
     /**
+     * Les dernières séances faites, prescrit et réalisé chargés, la plus récente
+     * d'abord : les cartes de la fiche athlète. Sans borne de temps, parce que
+     * « la dernière séance faite » existe même quand rien n'a été coché depuis
+     * un mois ; bornée en nombre, donc hydratable.
+     *
+     * Les identifiants d'abord : une limite posée sur une requête jointe
+     * compterait des lignes, pas des séances.
+     *
+     * @return list<ScheduledWorkout>
+     */
+    public function findLatestDoneWithContentAndLog(User $owner, int $limit): array
+    {
+        $ids = array_map('intval', $this->createQueryBuilder('s')
+            ->select('s.id')
+            ->andWhere('s.owner = :owner')
+            ->andWhere('s.status = :done')
+            ->setParameter('owner', $owner)
+            ->setParameter('done', ScheduledStatus::DONE)
+            ->orderBy('s.scheduledDate', 'DESC')
+            ->addOrderBy('s.id', 'DESC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getSingleColumnResult());
+
+        if ([] === $ids) {
+            return [];
+        }
+
+        $byIds = fn (): QueryBuilder => $this->createQueryBuilder('s')
+            ->andWhere('s.id IN (:ids)')
+            ->setParameter('ids', $ids)
+            ->orderBy('s.scheduledDate', 'DESC')
+            ->addOrderBy('s.id', 'DESC');
+
+        // Deux requêtes, pour la raison de findWindowWithContentAndLog().
+        $sessions = $this->withPrescribed($byIds())->getQuery()->getResult();
+        $this->withLog($byIds())->getQuery()->getResult();
+
+        return $sessions;
+    }
+
+    /** Le jour de la dernière séance faite, null s'il n'y en a aucune. */
+    public function lastDoneDate(User $owner): ?\DateTimeImmutable
+    {
+        return self::asDate($this->createQueryBuilder('s')
+            ->select('MAX(s.scheduledDate)')
+            ->andWhere('s.owner = :owner')
+            ->andWhere('s.status = :done')
+            ->setParameter('owner', $owner)
+            ->setParameter('done', ScheduledStatus::DONE)
+            ->getQuery()
+            ->getSingleScalarResult());
+    }
+
+    /**
+     * Les activités PRESCRITES de séances datées données, quel que soit leur
+     * statut : le pendant par identifiants de `doneActivityCountsForOwner()`,
+     * pour des listes qui mêlent faites, manquées et prévues.
+     *
+     * @param list<int> $ids
+     *
+     * @return list<array{scheduledId: int, activity: ActivityType, exercises: int}>
+     */
+    public function prescribedActivityCountsFor(array $ids): array
+    {
+        if ([] === $ids) {
+            return [];
+        }
+
+        $rows = $this->createQueryBuilder('s')
+            ->select('s.id AS scheduledId', 'e.activity AS activity', 'COUNT(pe.id) AS exercises')
+            ->join('s.workout', 'w')
+            ->join('w.blocks', 'b')
+            ->join('b.prescribedExercises', 'pe')
+            ->join('pe.exercise', 'e')
+            ->andWhere('s.id IN (:ids)')
+            ->setParameter('ids', $ids)
+            ->groupBy('s.id')
+            ->addGroupBy('e.activity')
+            ->getQuery()
+            ->getArrayResult();
+
+        return array_values(array_map(static fn (array $row): array => [
+            'scheduledId' => (int) $row['scheduledId'],
+            'activity' => $row['activity'] instanceof ActivityType
+                ? $row['activity']
+                : ActivityType::from((string) $row['activity']),
+            'exercises' => (int) $row['exercises'],
+        ], $rows));
+    }
+
+    /**
      * Le pendant de la méthode ci-dessus sur le RÉALISÉ : les activités des
      * exercices réellement logués dans chaque séance faite.
      *
@@ -1168,7 +1260,9 @@ class ScheduledWorkoutRepository extends ServiceEntityRepository
      * Ses bornes sont celles de ses séances datées, pas une durée recalculée
      * depuis la trame, qui a pu changer depuis.
      *
-     * @return array{template: PlanTemplate, start: \DateTimeImmutable, end: \DateTimeImmutable}|null
+     * `anchor` est le lundi de la semaine 1 (null sur une pose d'avant l'ancre).
+     *
+     * @return array{template: PlanTemplate, start: \DateTimeImmutable, end: \DateTimeImmutable, anchor: \DateTimeImmutable|null}|null
      */
     public function findCurrentPlanRun(User $owner, \DateTimeImmutable $today): ?array
     {
@@ -1177,6 +1271,7 @@ class ScheduledWorkoutRepository extends ServiceEntityRepository
                 'IDENTITY(s.sourcePlanTemplate) AS templateId',
                 'MIN(s.scheduledDate) AS firstDate',
                 'MAX(s.scheduledDate) AS lastDate',
+                's.planAnchorDate AS anchor',
             )
             ->andWhere('s.owner = :owner')
             ->andWhere('s.sourcePlanTemplate IS NOT NULL')
@@ -1203,7 +1298,7 @@ class ScheduledWorkoutRepository extends ServiceEntityRepository
             return null;
         }
 
-        return ['template' => $template, 'start' => $start, 'end' => $end];
+        return ['template' => $template, 'start' => $start, 'end' => $end, 'anchor' => self::asDate($rows[0]['anchor'])];
     }
 
     /**

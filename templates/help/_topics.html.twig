@@ -34,7 +34,7 @@
     <p>Choisis une séance dans la liste, puis clique sur les jours où tu veux la faire.</p>
     <p>Chaque case est une copie de la séance : l'ajuster ne change ni la séance d'origine ni les autres semaines. C'est ce qui permet de faire progresser une charge d'une semaine à l'autre. Comme dans l'éditeur de séance, chaque modification s'enregistre seule. Une case identique à la fois d'avant de la même séance porte un repère, par exemple « = S11 » : il disparaît dès que tu l'ajustes. Tu peux aussi renommer une case en haut de sa fenêtre, pour que son titre dise ce qu'elle contient (« 8 x 400 m ») : c'est lui qu'on lit dans l'agenda.</p>
     <p>Pour faire monter une charge ou des répétitions sur plusieurs semaines d'un coup, « Faire progresser un exercice » règle toutes les cases d'une même séance, avec un aperçu avant d'appliquer. Les séances déjà faites gardent ce qui était prévu.</p>
-    <p>En muscu, une séance déjà faite repart de ce que tu as réellement fait la dernière fois. Si le plan est déjà dans l'agenda, une case ajoutée y apparaît aussi, et les séances faites ne bougent jamais.</p>
+    <p>En muscu, une séance déjà faite repart de ce que tu as réellement fait la dernière fois, exercices remplacés compris. Si le plan est déjà dans l'agenda, une case ajoutée y apparaît aussi, et les séances faites ne bougent jamais.</p>
 {% endmacro %}
 
 {% macro calendar() %}
@@ -56,9 +56,9 @@
 {% macro athlete(athlete = null) %}
     {% set name = athlete ? athlete.displayName : 'ton athlète' %}
     <p>Cette fiche est ton poste de travail pour {{ name }}. Ce que tu crées ici <strong>lui appartient</strong>, et il le voit.</p>
-    <p>« Nouvelle séance » et « Nouveau plan » ouvrent les éditeurs habituels. « Une de mes séances » lui en donne une copie : ton original ne bouge pas.</p>
-    <p>Pose ensuite sur son calendrier une séance précise ou un plan entier.</p>
-    <p>Il saisit lui-même sa forme, et ses séries dans <a href="{{ path('app_install') }}">l'app Kadens</a>. Tu les lis dans « Ses dernières séances », avec ses séances manquées. Tes notes sur lui ne sont visibles que de toi.</p>
+    <p><strong>Suivi</strong> montre ses dernières séances faites, sa semaine, puis ce qui vient. Sur sa semaine, tu changes un statut ou tu déplaces une séance comme dans ton calendrier. « Modifier cette semaine » ouvre son plan au bon endroit.</p>
+    <p><strong>Programmation</strong> liste ses plans et ses séances. « Placer » et « Poser » les mettent dans son agenda. « Donner une des miennes » lui en fait une copie : ton original ne bouge pas.</p>
+    <p>Sa forme et ses séries ne se saisissent que de son côté, dans <a href="{{ path('app_install') }}">l'app Kadens</a>. Ta note en haut de la fiche n'est visible que de toi.</p>
 {% endmacro %}
 
 {# Le mini-guide coach : les quatre moments d'une relation. #}

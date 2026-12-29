@@ -44,26 +44,7 @@
         </div>
     {% endif %}
 
-    {# Zones cardio : n'ont de sens qu'avec une FC max renseignée (bornes BPM). #}
-    {% if hasZones %}
-        <section class="kd-card">
-            <div class="kd-pfile__zonehead">
-                <h3 class="kd-card__title kd-profile__grouphead">{{ ux_icon('lucide:heart-pulse') }} Zones cardio</h3>
-                <span class="kd-pfile__zonemeta">
-                    FC max {{ athlete.maxHeartRate }}{% if athlete.restingHeartRate %} · repos {{ athlete.restingHeartRate }}{% endif %}
-                    {%- if own %} · <a href="{{ path('app_profile_edit') }}">Ajuster</a>{% endif %}
-                </span>
-            </div>
-            <ul class="kd-pfile__zones">
-                {% for band in hrZones %}
-                    <li class="kd-pfile__zone kd-pfile__zone--{{ band.zone.value }}">
-                        <span class="kd-pfile__zonetag">{{ band.zone.value|upper }} <span class="kd-pfile__zonename">{{ band.zone.label }}</span></span>
-                        <span class="kd-pfile__zonebpm">{{ band.min }}–{{ band.max }}</span>
-                    </li>
-                {% endfor %}
-            </ul>
-        </section>
-    {% endif %}
+    {{ include('profile/_zones.html.twig', {hrZones: hrZones, athlete: athlete, own: own}, with_context = false) }}
 
     {% if card.bio %}
         <p class="kd-pfile__bio">« {{ card.bio }} »</p>

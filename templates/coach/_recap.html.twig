@@ -1,0 +1,48 @@
+{# Une séance FAITE, résumée en carte : en-tête à la couleur de l'activité comme
+   au calendrier, les chiffres, ce qui a été fait, ce qu'en dit l'athlète. La
+   carte entière ouvre la séance datée, en lecture seule pour le coach.
+
+   Paramètres : recap (une entrée de SessionRecaps::latest), back (contexte de
+   retour, `back_to(...)`). #}
+{% import 'components/_activity.html.twig' as activity %}
+
+<a class="kd-recap{{ recap.activity ? ' ' ~ activity.surface([recap.activity]) }}"
+   href="{{ path('app_scheduled_workout_show', {id: recap.id}|merge(back)) }}">
+    <div class="kd-recap__head">
+        <span class="kd-recap__date">{{ recap.dayLabel }} {{ ux_icon(activity.icon(recap.activity)|trim) }}</span>
+        <h3 class="kd-recap__title">{{ recap.title }}</h3>
+    </div>
+
+    {% if recap.figures is not empty %}
+        <dl class="kd-recap__figs">
+            {% for figure in recap.figures %}
+                <div><dt>{{ figure.label }}</dt><dd>{{ figure.value }}</dd></div>
+            {% endfor %}
+        </dl>
+    {% endif %}
+
+    {% if recap.lines is not empty %}
+        <ul class="kd-recap__lines">
+            {% for line in recap.lines %}
+                <li{{ line.muted ? ' class="is-muted"' }}>
+                    <span>{{ line.exercise ? exercise_name(line.exercise, line.name) : line.name }}</span>
+                    <span>{{ line.value }}{% if line.note %}<small>{{ line.note }}</small>{% endif %}</span>
+                </li>
+            {% endfor %}
+            {% if recap.more > 0 %}
+                <li class="is-muted"><span>et {{ recap.more }} autre{{ recap.more > 1 ? 's' }}</span></li>
+            {% endif %}
+        </ul>
+    {% elseif recap.bare %}
+        <p class="kd-recap__bare">Cochée faite, sans détail.</p>
+    {% endif %}
+
+    {% if recap.comment %}<p class="kd-recap__say">«&nbsp;{{ recap.comment }}&nbsp;»</p>{% endif %}
+
+    {% if recap.rating %}
+        <div class="kd-recap__foot">
+            {% if recap.rating.feeling %}<span>Forme <b>{{ recap.rating.feeling }}/5</b></span>{% endif %}
+            {% if recap.rating.sessionRpe %}<span>Difficulté <b>{{ recap.rating.sessionRpe }}/10</b></span>{% endif %}
+        </div>
+    {% endif %}
+</a>

@@ -128,7 +128,7 @@ final class ProfileStats
 
     /**
      * Met le volume de TrainingStats à la forme attendue par
-     * `profile/_stats.html.twig` (tonnage à plat, endurance par activité).
+     * `profile/_summary.html.twig` (tonnage à plat, endurance par activité).
      *
      * Les clés `tonnageKg` / `gymSets` sont conservées telles quelles : elles
      * datent de la page d'origine et ce fragment est aussi rendu sur la fiche

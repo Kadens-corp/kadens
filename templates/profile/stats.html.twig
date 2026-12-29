@@ -330,7 +330,7 @@
             {% if stats.regions is not empty %}
                 <section class="kd-card kd-section__block">
                     <h3 class="kd-card__title kd-profile__grouphead">{{ ux_icon('lucide:pie-chart') }} Où part le volume</h3>
-                    <p class="kd-card__note">Part des séries de travail attribuées à chaque région. Une série compte pour chaque zone qu'elle cible.</p>
+                    <p class="kd-card__note">Part des séries de travail attribuées à chaque région. Une série compte 1 pour un muscle principal, 0,5 pour un secondaire.</p>
 
                     <div class="kd-stack" role="img"
                          aria-label="{% for r in stats.regions %}{{ r.region.label }} {{ r.percent|number_format(0) }} %{{ not loop.last ? ', ' }}{% endfor %}">
@@ -344,7 +344,7 @@
                             <li class="kd-legend__item">
                                 <span class="kd-legend__key kd-cat--{{ r.region.rank }}" aria-hidden="true"></span>
                                 {{ r.region.label }}
-                                <span class="kd-legend__val">{{ r.sets }} série{{ r.sets > 1 ? 's' }} · {{ r.percent|number_format(0) }} %</span>
+                                <span class="kd-legend__val">{{ r.sets|sets }} · {{ r.percent|number_format(0) }} %</span>
                             </li>
                         {% endfor %}
                     </ul>

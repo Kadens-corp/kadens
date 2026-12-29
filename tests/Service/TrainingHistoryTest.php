@@ -158,6 +158,27 @@ final class TrainingHistoryTest extends KernelTestCase
     }
 
     /**
+     * Un muscle secondaire vaut une demi-série (#151) : trois séries de tirage
+     * (dos, biceps en secondaire) ne font pas passer les bras devant deux séries
+     * de squat, alors qu'à une série pleine ils y seraient.
+     */
+    public function testASecondaryMuscleWeighsHalfInTheOrder(): void
+    {
+        $pull = $this->exercise('Tirage', ActivityType::GYM, [TargetArea::BICEPS, TargetArea::BACK])->setPrimaryAreas([TargetArea::BACK]);
+        $squat = $this->exercise('Squat', ActivityType::GYM, [TargetArea::QUADRICEPS]);
+
+        $scheduled = $this->schedule($this->workout($pull, 'Mixte'), '2026-08-05', ScheduledStatus::DONE);
+        $this->log($scheduled, $pull, array_fill(0, 3, [SetType::NORMAL, 10, 60.0]));
+        $this->log($scheduled, $squat, array_fill(0, 2, [SetType::NORMAL, 5, 100.0]), 1);
+        $this->em->flush();
+
+        $day = $this->day($this->history->calendar($this->user, $this->now), '2026-08-05');
+
+        self::assertSame([MuscleGroup::BACK, MuscleGroup::LEGS, MuscleGroup::ARMS], $day['sessions'][0]['groups']);
+        self::assertSame(5, $day['sessions'][0]['workingSets']);
+    }
+
+    /**
      * Le périmètre du volume est celui du reste des statistiques :
      * l'échauffement n'en est pas, et une série cochée sans valeur non plus
      * (140 kg × 0 rep n'est pas du travail). Un jour qui n'aurait QUE ça

@@ -16,8 +16,30 @@
    de programmer, pas après avoir pensé à déplier.
 
    Jamais dans `PlanFlattener`, l'export Excel, l'ICS ni une page publique : rien
-   de tout ça ne lit la relation. Effacé à la fin de la relation. #}
-{% if coaching %}
+   de tout ça ne lit la relation. Effacé à la fin de la relation.
+
+   `inline` (défaut false) : une ligne sans pli, pour l'en-tête de sa fiche. #}
+{% macro text(coaching, placeholder) %}
+    <p class="kd-notes__text kd-inlineedit kd-inlineedit--note{{ coaching.coachNotes ? '' : ' kd-inlineedit--empty' }}"
+       data-controller="inline-edit"
+       data-inline-edit-url-value="{{ path('app_coach_athlete_notes', {id: coaching.athlete.id}) }}"
+       data-inline-edit-token-value="{{ csrf_token('coach_notes' ~ coaching.athlete.id) }}"
+       data-inline-edit-field-value="notes"
+       data-inline-edit-type-value="textarea"
+       data-inline-edit-placeholder-value="{{ placeholder }}"
+       data-inline-edit-target="display"
+       data-value="{{ coaching.coachNotes }}"
+       data-action="click->inline-edit#start"
+       title="Cliquer pour modifier">{{ coaching.coachNotes ?: placeholder }}</p>
+{% endmacro %}
+{% import _self as notes %}
+{% if coaching and inline|default(false) %}
+    <div class="kd-notes--coach kd-notes--inline">
+        {{ ux_icon('lucide:lock') }}
+        {{ notes.text(coaching, 'Ajouter une note privée : santé, contexte, ce qu\'il faut surveiller…') }}
+        <span class="kd-notes__scope">visible de toi seul</span>
+    </div>
+{% elseif coaching %}
     {% set athlete = coaching.athlete %}
     <details class="kd-notes kd-notes--coach"{{ coaching.coachNotes ? ' open' : '' }}>
         <summary class="kd-notes__head">
@@ -28,17 +50,7 @@
 
         {% set placeholder = "Santé, contexte, ce qu'il faut surveiller : ce que tu gardes pour toi sur " ~ athlete.displayName ~ "…" %}
         <div class="kd-notes__body">
-            <p class="kd-notes__text kd-inlineedit kd-inlineedit--note{{ coaching.coachNotes ? '' : ' kd-inlineedit--empty' }}"
-               data-controller="inline-edit"
-               data-inline-edit-url-value="{{ path('app_coach_athlete_notes', {id: athlete.id}) }}"
-               data-inline-edit-token-value="{{ csrf_token('coach_notes' ~ athlete.id) }}"
-               data-inline-edit-field-value="notes"
-               data-inline-edit-type-value="textarea"
-               data-inline-edit-placeholder-value="{{ placeholder }}"
-               data-inline-edit-target="display"
-               data-value="{{ coaching.coachNotes }}"
-               data-action="click->inline-edit#start"
-               title="Cliquer pour modifier">{{ coaching.coachNotes ?: placeholder }}</p>
+            {{ notes.text(coaching, placeholder) }}
         </div>
     </details>
 {% endif %}

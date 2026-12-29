@@ -18,6 +18,7 @@ use App\Enum\ActivityType;
 use App\Enum\CoachingStatus;
 use App\Enum\ScheduledStatus;
 use App\Enum\SetType;
+use App\Service\PlanScheduler;
 use App\Tests\FindsEntities;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -103,7 +104,7 @@ final class CoachControllerTest extends WebTestCase
         $this->createWorkout($athlete, 'Fractionné 30/30');
 
         $this->client->loginUser($coach);
-        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId());
+        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId().'?tab=program');
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Fractionné 30/30', $crawler->html());
@@ -122,15 +123,15 @@ final class CoachControllerTest extends WebTestCase
         $this->createCoaching($coach, $athlete, CoachingStatus::ACCEPTED);
 
         $this->client->loginUser($coach);
-        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId());
+        foreach (['sheet' => '140', 'stats' => 'Volume réalisé'] as $tab => $expected) {
+            $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId().'?tab='.$tab);
 
-        self::assertResponseIsSuccessful();
-        $html = $crawler->html();
-        self::assertStringContainsString('Mesures et records', $html);
-        self::assertStringContainsString('Statistiques', $html);
-        self::assertStringContainsString('140', $html);
-        // La fiche appartient à l'athlète : aucun lien d'édition côté coach.
-        self::assertStringNotContainsString('/profile/edit', $html);
+            self::assertResponseIsSuccessful();
+            $html = $crawler->html();
+            self::assertStringContainsString($expected, $html);
+            // La fiche appartient à l'athlète : aucun lien d'édition côté coach.
+            self::assertStringNotContainsString('/profile/edit', $html);
+        }
     }
 
     /**
@@ -148,11 +149,10 @@ final class CoachControllerTest extends WebTestCase
         $this->createExercise($athlete, 'Squat pause');
 
         $this->client->loginUser($coach);
-        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId());
+        $this->client->request('GET', '/coach/athlete/'.$athlete->getId().'?tab=stats');
 
         self::assertResponseIsSuccessful();
-        $metrics = $crawler->filter('.kd-metric')->each(fn ($m) => preg_replace('/\s+/', ' ', trim($m->text())));
-        self::assertContains('1 Exercices perso', $metrics);
+        self::assertSelectorTextContains('.kd-pfile__counts', '1 exercice perso');
     }
 
     /**
@@ -171,13 +171,12 @@ final class CoachControllerTest extends WebTestCase
         $this->createScheduled($athlete, 'À venir', (new \DateTimeImmutable('+40 days'))->format('Y-m-d'), ScheduledStatus::PLANNED);
 
         $this->client->loginUser($coach);
-        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId());
+        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId().'?tab=stats');
 
         self::assertResponseIsSuccessful();
-        $allTime = $crawler->filter('.kd-card')->reduce(fn ($c) => str_contains($c->filter('h3')->count() ? $c->filter('h3')->text() : '', 'Depuis le début'));
+        $allTime = $crawler->filter('.kd-pfile__statcard')->reduce(fn ($c) => str_contains($c->text(), "jusqu'à aujourd'hui"));
         self::assertCount(1, $allTime);
         $text = $allTime->text();
-        self::assertStringContainsString("Jusqu'à aujourd'hui", $text);
         self::assertStringContainsString('1 à cocher', $text);
         self::assertStringContainsString('1 faite', $text);
         self::assertStringNotContainsString('prévue', $text);
@@ -217,18 +216,19 @@ final class CoachControllerTest extends WebTestCase
         $this->createCoaching($coach, $athlete, CoachingStatus::ACCEPTED);
 
         $this->client->loginUser($coach);
-        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId());
-        $form = $crawler->filter('form[action$="/workout/new"]')->form();
-        $form['title'] = 'Sortie longue Z2';
-        $this->client->submit($form);
+        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId().'?tab=program');
+        $this->client->submit($crawler->filter('form[action$="/workout/new"]')->form());
 
         self::assertResponseRedirects();
 
-        $workout = $this->em->getRepository(Workout::class)->findOneBy(['title' => 'Sortie longue Z2']);
+        $workout = $this->em->getRepository(Workout::class)->findOneBy(['owner' => $athlete]);
         self::assertNotNull($workout);
         self::assertSame($athlete->getId(), $workout->getOwner()?->getId());
-        // Redirection vers le compositeur normal : pas d'éditeur dédié au coach.
-        self::assertResponseRedirects('/workout/'.$workout->getId().'/edit');
+        // Redirection vers le compositeur normal : pas d'éditeur dédié au coach. Il
+        // ouvre le titre à renommer, et ramène à la Programmation de l'athlète.
+        self::assertResponseRedirects('/workout/'.$workout->getId().'/edit?from=athlete-program-'.$athlete->getId().'&rename=1');
+        $this->client->followRedirect();
+        self::assertSelectorExists('a[href="/coach/athlete/'.$athlete->getId().'?tab=program"]');
     }
 
     public function testCoachCreatesPlanOwnedByAthlete(): void
@@ -238,16 +238,15 @@ final class CoachControllerTest extends WebTestCase
         $this->createCoaching($coach, $athlete, CoachingStatus::ACCEPTED);
 
         $this->client->loginUser($coach);
-        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId());
+        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId().'?tab=program');
         $form = $crawler->filter('form[action$="/plan/new"]')->form();
-        $form['title'] = 'Prépa semi';
-        $form['durationWeeks'] = '6';
         $this->client->submit($form);
 
-        $plan = $this->em->getRepository(PlanTemplate::class)->findOneBy(['title' => 'Prépa semi']);
+        $plan = $this->em->getRepository(PlanTemplate::class)->findOneBy(['owner' => $athlete]);
         self::assertNotNull($plan);
         self::assertSame($athlete->getId(), $plan->getOwner()?->getId());
-        self::assertSame(6, $plan->getDurationWeeks());
+        self::assertSame(4, $plan->getDurationWeeks());
+        self::assertResponseRedirects('/plan-template/'.$plan->getId().'/edit?from=athlete-program-'.$athlete->getId().'&rename=1');
     }
 
     /**
@@ -263,7 +262,7 @@ final class CoachControllerTest extends WebTestCase
         $source = $this->createWorkout($coach, 'Upper A');
 
         $this->client->loginUser($coach);
-        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId());
+        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId().'?tab=program');
         $form = $crawler->filter('form[action$="/workout/copy"]')->form();
         $form['workout'] = (string) $source->getId();
         $this->client->submit($form);
@@ -271,7 +270,7 @@ final class CoachControllerTest extends WebTestCase
         $copies = $this->em->getRepository(Workout::class)->findBy(['owner' => $athlete]);
         self::assertCount(1, $copies);
         self::assertSame('Upper A', $copies[0]->getTitle());
-        self::assertResponseRedirects('/coach/athlete/'.$athlete->getId().'#une-de-mes-seances');
+        self::assertResponseRedirects('/coach/athlete/'.$athlete->getId().'?tab=program#une-de-mes-seances');
         // L'original reste au coach, intact.
         self::assertSame($coach->getId(), $this->mustFind(Workout::class, $source->getId())->getOwner()?->getId());
 
@@ -305,9 +304,9 @@ final class CoachControllerTest extends WebTestCase
         $this->em->clear();
 
         $this->client->loginUser($coach);
-        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId());
+        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId().'?tab=program');
 
-        self::assertSelectorTextContains('.kd-coachform__hint', 'Une copie indépendante sera créée chez');
+        self::assertSelectorTextContains('form[action$="/workout/copy"] .kd-coachform__hint', 'Une copie indépendante sera créée chez');
         $form = $crawler->filter('form[action$="/workout/copy"]');
         /** @var array<int, array{count: int, title: string, modifiedAt: string, url: string}> $copies */
         $copies = json_decode((string) $form->attr('data-copy-notice-copies-value'), true, flags: \JSON_THROW_ON_ERROR);
@@ -318,7 +317,7 @@ final class CoachControllerTest extends WebTestCase
         self::assertSame(2, $copy['count']);
         self::assertSame('Côtes adaptées', $copy['title']);
         self::assertSame('12/11/2026', $copy['modifiedAt']);
-        self::assertSame('/workout/'.$latest->getId().'/edit?from=athlete-'.$athlete->getId(), $copy['url']);
+        self::assertSame('/workout/'.$latest->getId().'/edit?from=athlete-program-'.$athlete->getId(), $copy['url']);
         self::assertArrayNotHasKey((int) $upper->getId(), $copies);
     }
 
@@ -336,7 +335,7 @@ final class CoachControllerTest extends WebTestCase
         $foreign = $this->createWorkout($stranger, 'Séance d\'un tiers');
 
         $this->client->loginUser($coach);
-        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId());
+        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId().'?tab=program');
         $token = $crawler->filter('form[action$="/workout/copy"] input[name="_token"]')->attr('value');
 
         $this->client->request('POST', '/coach/athlete/'.$athlete->getId().'/workout/copy', [
@@ -344,7 +343,7 @@ final class CoachControllerTest extends WebTestCase
             'workout' => (string) $foreign->getId(),
         ]);
 
-        self::assertResponseRedirects('/coach/athlete/'.$athlete->getId().'#une-de-mes-seances');
+        self::assertResponseRedirects('/coach/athlete/'.$athlete->getId().'?tab=program#une-de-mes-seances');
         self::assertCount(0, $this->em->getRepository(Workout::class)->findBy(['owner' => $athlete]));
         $this->client->followRedirect();
         self::assertSelectorTextContains('.kd-toasts .kd-flash--error', 'Choisis une séance de ta bibliothèque.');
@@ -376,7 +375,7 @@ final class CoachControllerTest extends WebTestCase
         $date = (new \DateTimeImmutable('+3 days'))->format('Y-m-d');
 
         $this->client->loginUser($coach);
-        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId());
+        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId().'?tab=program');
         $form = $crawler->filter('form[action$="/schedule"]')->form();
         $form['workoutId'] = (string) $workout->getId();
         $form['date'] = $date;
@@ -390,7 +389,7 @@ final class CoachControllerTest extends WebTestCase
 
         // #125 : sans JS, retour à l'ancre de la section, et le message en toast
         // plutôt qu'en tête de page.
-        self::assertResponseRedirects('/coach/athlete/'.$athlete->getId().'#poser-une-seance');
+        self::assertResponseRedirects('/coach/athlete/'.$athlete->getId().'?tab=program#poser-une-seance');
         $this->client->followRedirect();
         self::assertSelectorTextContains('.kd-toasts .kd-flash', 'Séance posée au');
     }
@@ -408,7 +407,7 @@ final class CoachControllerTest extends WebTestCase
         $workout = $this->createWorkout($athlete, 'Seuil 3x8');
 
         $this->client->loginUser($coach);
-        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId());
+        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId().'?tab=program');
         $token = $crawler->filter('form[action$="/schedule"] input[name="_token"]')->attr('value');
 
         $this->client->request('POST', '/coach/athlete/'.$athlete->getId().'/schedule', [
@@ -423,7 +422,7 @@ final class CoachControllerTest extends WebTestCase
         self::assertStringContainsString('action="refresh" method="morph" scroll="preserve"', $stream);
         self::assertCount(1, $this->em->getRepository(ScheduledWorkout::class)->findAll());
 
-        $this->client->request('GET', '/coach/athlete/'.$athlete->getId());
+        $this->client->request('GET', '/coach/athlete/'.$athlete->getId().'?tab=program');
         self::assertSelectorTextContains('.kd-toasts .kd-flash', 'Séance posée au');
     }
 
@@ -437,7 +436,7 @@ final class CoachControllerTest extends WebTestCase
         $coachWorkout = $this->createWorkout($coach, 'Ma séance perso');
 
         $this->client->loginUser($coach);
-        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId());
+        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId().'?tab=program');
         $token = $crawler->filter('form[action$="/schedule"] input[name="_token"]')->attr('value');
 
         $this->client->request('POST', '/coach/athlete/'.$athlete->getId().'/schedule', [
@@ -466,7 +465,7 @@ final class CoachControllerTest extends WebTestCase
         $monday = new \DateTimeImmutable('monday next week');
 
         $this->client->loginUser($coach);
-        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId());
+        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId().'?tab=program');
         $form = $crawler->filter('form[action$="/instantiate"]')->form();
         $form['planId'] = (string) $plan->getId();
         $form['startDate'] = $monday->format('Y-m-d');
@@ -478,7 +477,7 @@ final class CoachControllerTest extends WebTestCase
         self::assertSame($monday->format('Y-m-d'), $scheduled[0]->getScheduledDate()->format('Y-m-d'));
 
         // #68 : le verbe simple, et l'aperçu sait désormais que le plan est placé.
-        self::assertResponseRedirects('/coach/athlete/'.$athlete->getId().'#placer-un-plan');
+        self::assertResponseRedirects('/coach/athlete/'.$athlete->getId().'?tab=program#placer-un-plan');
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.kd-toasts .kd-flash', 'Plan « Bloc 2 semaines » placé dans l\'agenda de');
         $plans = json_decode((string) $crawler->filter('form[action$="/instantiate"]')->attr('data-plan-preview-plans-value'), true);
@@ -510,7 +509,8 @@ final class CoachControllerTest extends WebTestCase
         self::assertSame(sprintf('/coach/athlete/%d?plan=%d#placer-un-plan', $athlete->getId(), $id), $href);
 
         $crawler = $this->client->request('GET', strtok($href, '#'));
-        self::assertSame((string) $id, $crawler->filter('#coach_instantiate_plan option[selected]')->attr('value'));
+        // Une seule ligne dépliée, celle du plan demandé.
+        self::assertSame([(string) $id], $crawler->filter('details[open] form[action$="/instantiate"] input[name="planId"]')->extract(['value']));
     }
 
     // ------------------------------------------------- extension des voters
@@ -1211,8 +1211,9 @@ final class CoachControllerTest extends WebTestCase
         // la fiche de l'athlète, pas au calendrier du coach.
         self::assertSelectorExists('#dernieres-seances a[href="/schedule/'.$logged->getId().'?from=athlete-'.$athlete->getId().'"]');
         // Deux séries de travail, 1000 kg : l'échauffement ne compte pas.
-        self::assertSelectorTextContains('#dernieres-seances', '2 séries');
-        self::assertSelectorTextContains('#dernieres-seances', '1 000 kg');
+        self::assertSelectorTextContains('.kd-recap__figs', 'Séries2');
+        self::assertSelectorTextContains('.kd-recap__figs', '1 000 kg');
+        self::assertSelectorTextContains('.kd-recap__lines', '2 × 5 · 100 kg');
     }
 
     /**
@@ -1249,15 +1250,17 @@ final class CoachControllerTest extends WebTestCase
 
         self::assertSelectorTextContains($line($missed), 'Fractionné 6 x 400 m');
         self::assertSelectorTextContains($line($missed), 'Manquée');
-        self::assertSelectorTextContains($line($bare), 'Faite');
+        self::assertSelectorTextContains($line($bare), 'Cochée faite');
         self::assertSelectorTextContains($line($bare), 'sans détail');
         self::assertSelectorTextContains($line($unchecked), 'pas cochée');
         self::assertStringNotContainsString('sans détail', $crawler->filter($line($imported))->text());
         self::assertSelectorNotExists('#dernieres-seances a[href^="/schedule/'.$old->getId().'"]');
 
-        // La plus récente d'abord, comme le journal.
-        $titles = $crawler->filter('#dernieres-seances .kd-logline__title')->each(static fn ($n): string => $n->text());
-        self::assertSame(['Fractionné 6 x 400 m', 'Haut du corps', 'Mobilité', 'Footing'], $titles);
+        // Les séances faites en cartes, les autres en lignes, la plus récente
+        // d'abord ; aucune n'est montrée deux fois.
+        $titles = static fn (string $selector): array => $crawler->filter('#dernieres-seances '.$selector)->each(static fn ($n): string => $n->text());
+        self::assertSame(['Haut du corps', 'Footing'], $titles('.kd-recap__title'));
+        self::assertSame(['Fractionné 6 x 400 m', 'Mobilité'], $titles('.kd-sline__title'));
     }
 
     /**
@@ -1282,12 +1285,12 @@ final class CoachControllerTest extends WebTestCase
         $recent = $crawler->filter('#dernieres-seances')->text();
         self::assertStringContainsString('Faite ce matin', $recent);
         self::assertStringNotContainsString('Prévue ce soir', $recent);
-        $agenda = $crawler->filter('.kd-coachitem__name')->each(static fn ($n): string => $n->text());
+        $agenda = $crawler->filter('.kd-next .kd-sline__title')->each(static fn ($n): string => $n->text());
         self::assertContains('Prévue ce soir', $agenda);
         self::assertNotContains('Faite ce matin', $agenda);
     }
 
-    /** Rien d'échu sur la fenêtre : la section le dit au lieu de disparaître. */
+    /** Aucune séance faite : la section le dit au lieu de disparaître. */
     public function testAthletePageSaysWhenNothingIsRecent(): void
     {
         $coach = $this->createUser('coach@example.com', ['ROLE_COACH']);
@@ -1298,7 +1301,7 @@ final class CoachControllerTest extends WebTestCase
         $this->client->request('GET', '/coach/athlete/'.$athlete->getId());
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('#dernieres-seances', 'Aucune séance datée sur ses 4 dernières semaines.');
+        self::assertSelectorTextContains('#dernieres-seances', 'Aucune séance faite pour l\'instant.');
     }
 
     /**
@@ -1468,13 +1471,15 @@ final class CoachControllerTest extends WebTestCase
         ]);
         $from = '?from=athlete-'.$athlete->getId();
 
-        $this->client->loginUser($coach);
-        $this->client->request('GET', '/coach/athlete/'.$athlete->getId());
+        $program = '?from=athlete-program-'.$athlete->getId();
 
-        self::assertSelectorExists('a[href="/workout/'.$workout->getId().$from.'"]');
-        self::assertSelectorExists('a[href="/workout/'.$workout->getId().'/edit'.$from.'"]');
-        self::assertSelectorExists('a[href="/plan-template/'.$plan->getId().$from.'"]');
-        self::assertSelectorExists('a[href="/plan-template/'.$plan->getId().'/edit'.$from.'"]');
+        $this->client->loginUser($coach);
+        $this->client->request('GET', '/coach/athlete/'.$athlete->getId().'?tab=program');
+
+        self::assertSelectorExists('a[href="/workout/'.$workout->getId().$program.'"]');
+        self::assertSelectorExists('a[href="/workout/'.$workout->getId().'/edit'.$program.'"]');
+        self::assertSelectorExists('a[href="/plan-template/'.$plan->getId().$program.'"]');
+        self::assertSelectorExists('a[href="/plan-template/'.$plan->getId().'/edit'.$program.'"]');
 
         $this->client->request('GET', '/coach/athlete/'.$athlete->getId().'/history');
         self::assertSelectorExists('a[href="/schedule/'.$scheduled->getId().$from.'"]');
@@ -1488,12 +1493,8 @@ final class CoachControllerTest extends WebTestCase
 
     // ------------------------------------------------ agenda de l'athlète (#77)
 
-    /**
-     * « Ses 8 prochaines semaines » n'était que du texte (C-14). Le titre ouvre
-     * la séance datée avec le retour vers la fiche, la date ouvre sa semaine
-     * dans l'agenda de l'athlète, et un bouton mène à l'agenda.
-     */
-    public function testUpcomingRowsOpenTheSessionAndItsWeek(): void
+    /** #77 : une séance à venir s'ouvre depuis la fiche, qui mène aussi à l'agenda. */
+    public function testUpcomingRowsOpenTheSession(): void
     {
         $coach = $this->createUser('coach@example.com', ['ROLE_COACH']);
         $athlete = $this->createUser('athlete@example.com');
@@ -1504,9 +1505,169 @@ final class CoachControllerTest extends WebTestCase
         $this->client->loginUser($coach);
         $this->client->request('GET', '/coach/athlete/'.$athlete->getId());
 
-        self::assertSelectorExists('a[href="/schedule/'.$scheduled->getId().'?from=athlete-'.$athlete->getId().'"]');
-        self::assertSelectorExists('a[href="/coach/athlete/'.$athlete->getId().'/calendar/'.$date.'"]');
+        self::assertSelectorExists('.kd-next a[href="/schedule/'.$scheduled->getId().'?from=athlete-'.$athlete->getId().'"]');
         self::assertSelectorExists('a[href="/coach/athlete/'.$athlete->getId().'/calendar"]');
+    }
+
+    /**
+     * La semaine de la fiche est celle du calendrier, gestes compris : elle se
+     * parcourt d'une semaine à l'autre, et ses liens ramènent sur cette semaine
+     * de la fiche, pas dans l'agenda entier.
+     */
+    public function testTheSheetShowsAWeekWithTheCalendarGestures(): void
+    {
+        $coach = $this->createUser('coach@example.com', ['ROLE_COACH']);
+        $athlete = $this->createUser('athlete@example.com');
+        $this->createCoaching($coach, $athlete, CoachingStatus::ACCEPTED);
+        $scheduled = $this->createScheduled($athlete, 'Sortie longue', '2026-12-03', ScheduledStatus::PLANNED);
+        $this->createScheduled($coach, 'Séance du coach', '2026-12-03', ScheduledStatus::PLANNED);
+        $sheet = '/coach/athlete/'.$athlete->getId();
+        $token = 'athlete-week-'.$athlete->getId().'-2026-11-30';
+
+        $this->client->loginUser($coach);
+        $crawler = $this->client->request('GET', $sheet.'?week=2026-12-03');
+
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('Séance du coach', $crawler->html());
+        self::assertSelectorExists('#agenda a[href="/schedule/'.$scheduled->getId().'?from='.$token.'"]');
+        self::assertSelectorExists('#agenda form[action="/schedule/'.$scheduled->getId().'/quick-status"] input[name="from"][value="'.$token.'"]');
+        self::assertSelectorExists('#agenda a[href="'.$sheet.'?week=2026-11-23#agenda"]');
+        self::assertSelectorExists('#agenda a[href="'.$sheet.'?week=2026-12-07#agenda"]');
+        // Changer de semaine ne remplace que la semaine ; tout le reste, gestes
+        // compris, sort du frame.
+        self::assertSame(
+            ['Semaine précédente', 'Cette semaine', 'Semaine suivante'],
+            $crawler->filter('turbo-frame#semaine-athlete[target="_top"] [data-turbo-frame="semaine-athlete"]')
+                ->each(static fn ($link): string => (string) ($link->attr('aria-label') ?? $link->text())),
+        );
+        // Rien qui puise dans la bibliothèque du lecteur, rien à consigner.
+        self::assertSelectorNotExists('[data-action="caladd#openWorkout"]');
+        self::assertSelectorNotExists('.kd-modal__rating');
+
+        // Le retour de la séance ramène à cette semaine de la fiche.
+        $this->client->request('GET', '/schedule/'.$scheduled->getId().'?from='.$token);
+        self::assertSelectorExists('a[href="'.$sheet.'?week=2026-11-30#agenda"]');
+
+        // Déplacée hors de la semaine affichée, on la suit, toujours sur la fiche.
+        $form = $crawler->filter('form[action="/schedule/'.$scheduled->getId().'/move"]')->form();
+        $form['scheduledDate'] = '2026-12-10';
+        $this->client->submit($form);
+        self::assertResponseRedirects($sheet.'?week=2026-12-10#agenda');
+
+        // Une semaine illisible n'est pas une erreur : la semaine en cours.
+        $this->client->request('GET', $sheet.'?week=pas-une-date');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('.kd-weekday--today');
+    }
+
+    /**
+     * Un statut changé sur la semaine de la fiche change aussi « Dernières
+     * séances » et l'en-tête : le flux demande la relecture de la page. Sur
+     * l'agenda entier, la pastille et le bandeau suffisent.
+     */
+    public function testAStatusChangedOnTheSheetRefreshesTheRest(): void
+    {
+        $coach = $this->createUser('coach@example.com', ['ROLE_COACH']);
+        $athlete = $this->createUser('athlete@example.com');
+        $this->createCoaching($coach, $athlete, CoachingStatus::ACCEPTED);
+        $scheduled = $this->createScheduled($athlete, 'Haut du corps', $this->daysAgo(0), ScheduledStatus::PLANNED);
+
+        $this->client->loginUser($coach);
+        foreach (['' => true, '/calendar' => false] as $page => $refreshed) {
+            $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId().$page);
+            $form = $crawler->filter('form[action="/schedule/'.$scheduled->getId().'/quick-status"]')->first();
+            $this->client->request('POST', '/schedule/'.$scheduled->getId().'/quick-status', [
+                '_token' => $form->filter('input[name="_token"]')->attr('value'),
+                'from' => $form->filter('input[name="from"]')->attr('value'),
+                'detailed' => '1',
+                'status' => 'done',
+            ], [], ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml']);
+
+            self::assertResponseIsSuccessful();
+            self::assertSame($refreshed, str_contains((string) $this->client->getResponse()->getContent(), 'action="refresh"'));
+        }
+
+        $this->client->request('GET', '/coach/athlete/'.$athlete->getId());
+        self::assertSelectorTextContains('.kd-recap__title', 'Haut du corps');
+        self::assertSelectorTextContains('.kd-pfile__records', 'Aujourd\'hui');
+    }
+
+    /**
+     * Les cartes : les trois dernières séances FAITES, même anciennes, avec ce
+     * que l'athlète en dit. L'exercice sauté se voit, une séance libre ne répète
+     * pas « hors programme », une sortie de la montre donne ses chiffres.
+     */
+    public function testTheCardsTellTheLastDoneSessions(): void
+    {
+        $coach = $this->createUser('coach@example.com', ['ROLE_COACH']);
+        $athlete = $this->createUser('athlete@example.com');
+        $this->createCoaching($coach, $athlete, CoachingStatus::ACCEPTED);
+        $squat = $this->createExercise($athlete, 'Squat');
+
+        $this->logSession($athlete, $squat, $this->daysAgo(90), [[SetType::NORMAL, 5, 60.0]]);
+        $this->createScheduled($athlete, 'Très ancienne', $this->daysAgo(80), ScheduledStatus::DONE);
+        $run = $this->createScheduled($athlete, 'Footing', $this->daysAgo(60), ScheduledStatus::DONE);
+        $day = new \DateTimeImmutable($this->daysAgo(60));
+        $this->em->persist((new ImportedActivity($athlete, ActivitySource::INTERVALS, 'r1', 'Run', $day->setTime(7, 0), $day))
+            ->setActivity(ActivityType::RUNNING)
+            ->setDistanceMeters(10000)
+            ->setMovingSeconds(3000)
+            ->setScheduledWorkout($run));
+        $last = $this->logSession($athlete, $squat, $this->daysAgo(50), [[SetType::NORMAL, 5, 100.0]]);
+        $last->setCompletionNotes('Genou un peu raide.')->setFeeling(4)->setSessionRpe(8);
+        $last->addLoggedExercise((new LoggedExercise())->setExercise($squat)->setExerciseName('Dips')->setPosition(2)->setSkipped(true));
+        $this->createScheduled($athlete, 'Manquée hier', $this->daysAgo(1), ScheduledStatus::MISSED);
+        $this->em->flush();
+
+        $this->client->loginUser($coach);
+        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId());
+
+        self::assertResponseIsSuccessful();
+        $cards = $crawler->filter('.kd-recap');
+        self::assertCount(3, $cards);
+        $first = $cards->eq(0)->text();
+        self::assertStringContainsString('Genou un peu raide.', $first);
+        self::assertStringContainsString('Forme 4/5', $first);
+        self::assertStringContainsString('Difficulté 8/10', $first);
+        self::assertStringContainsString('sauté', $first);
+        self::assertStringNotContainsString('hors programme', $first);
+        $second = $cards->eq(1)->text();
+        self::assertStringContainsString('10 km', $second);
+        self::assertStringContainsString('5:00', $second);
+        self::assertStringContainsString('Très ancienne', $cards->eq(2)->text());
+    }
+
+    /** La semaine affichée se situe dans le plan en cours, et l'éditeur s'ouvre dessus. */
+    public function testTheSheetSituatesTheWeekInTheCurrentPlan(): void
+    {
+        $coach = $this->createUser('coach@example.com', ['ROLE_COACH']);
+        $athlete = $this->createUser('athlete@example.com');
+        $this->createCoaching($coach, $athlete, CoachingStatus::ACCEPTED);
+        $plan = $this->createPlanTemplate($athlete, 'Bloc force', 3);
+        foreach ([1, 2, 3] as $week) {
+            $this->createPlanItem($plan, $this->createWorkout($athlete, 'Séance S'.$week), $week, 1);
+        }
+        $this->em->refresh($plan);
+        $monday = new \DateTimeImmutable('monday this week');
+        static::getContainer()->get(PlanScheduler::class)->instantiate($plan, $athlete, $monday->modify('-7 days'));
+        $this->em->flush();
+        $sheet = '/coach/athlete/'.$athlete->getId();
+        $edit = '/plan-template/'.$plan->getId().'/edit?from=athlete-'.$athlete->getId();
+
+        $this->client->loginUser($coach);
+        $this->client->request('GET', $sheet);
+        self::assertSelectorTextContains('.kd-run', 'semaine 2 sur 3');
+        self::assertSelectorExists('.kd-run a[href="'.$edit.'#semaine-2"]');
+
+        $this->client->request('GET', $sheet.'?week='.$monday->modify('+7 days')->format('Y-m-d'));
+        self::assertSelectorTextContains('.kd-run', 'semaine 3 sur 3');
+
+        // Passé la dernière semaine du plan, il n'a plus rien à dire.
+        $this->client->request('GET', $sheet.'?week='.$monday->modify('+14 days')->format('Y-m-d'));
+        self::assertSelectorNotExists('.kd-run');
+
+        $this->client->request('GET', '/plan-template/'.$plan->getId().'/edit');
+        self::assertSelectorExists('#semaine-2');
     }
 
     /**
@@ -1769,7 +1930,7 @@ final class CoachControllerTest extends WebTestCase
         self::assertSelectorExists('a[href="/coach/athlete/'.$athlete->getId().'/stats"]');
 
         // Et la fiche athlète mène aux deux.
-        $this->client->request('GET', '/coach/athlete/'.$athlete->getId());
+        $this->client->request('GET', '/coach/athlete/'.$athlete->getId().'?tab=stats');
         self::assertSelectorExists('a[href="/coach/athlete/'.$athlete->getId().'/stats"]');
         self::assertSelectorExists('a[href="/coach/athlete/'.$athlete->getId().'/history"]');
     }

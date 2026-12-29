@@ -33,6 +33,8 @@ final class BackTargetTest extends TestCase
         yield 'journal d\'un athlète' => ['athlete-log-7', BackTarget::ATHLETE_LOG, '7'];
         // L'agenda d'un athlète porte deux clés, gardées ensemble dans la valeur.
         yield 'agenda d\'un athlète' => ['athlete-cal-7-2026-08-10', BackTarget::ATHLETE_CAL, '7-2026-08-10'];
+        yield 'semaine de sa fiche' => ['athlete-week-7-2026-08-10', BackTarget::ATHLETE_WEEK, '7-2026-08-10'];
+        yield 'programmation d\'un athlète' => ['athlete-program-7', BackTarget::ATHLETE_PROGRAM, '7'];
         // Le seul contexte sans identifiant : mon journal, il n'y en a qu'un.
         yield 'mon journal' => ['log', BackTarget::LOG, ''];
         yield 'mois' => ['cal-month-2026-08', BackTarget::CAL_MONTH, '2026-08'];
@@ -95,6 +97,8 @@ final class BackTargetTest extends TestCase
             [BackTarget::CAL_MONTH, '2026-08'],
             [BackTarget::ATHLETE, 7],
             [BackTarget::ATHLETE_LOG, 7],
+            [BackTarget::ATHLETE_PROGRAM, 7],
+            [BackTarget::ATHLETE_WEEK, '7-2026-08-10'],
             // Sans valeur : `token()` doit rendre le type nu, pas « log- », que
             // `parse()` rejetterait.
             [BackTarget::LOG, ''],
@@ -119,6 +123,7 @@ final class BackTargetTest extends TestCase
         yield 'semaine, depuis son lundi' => ['cal-week-2026-03-09', '2026-03-09', '2026-03-15'];
         yield 'semaine, depuis un autre jour' => ['cal-week-2026-03-11', '2026-03-09', '2026-03-15'];
         yield 'agenda d\'athlète' => ['athlete-cal-7-2026-03-11', '2026-03-09', '2026-03-15'];
+        yield 'semaine de la fiche' => ['athlete-week-7-2026-03-11', '2026-03-09', '2026-03-15'];
         yield 'mois de février' => ['cal-month-2026-02', '2026-02-01', '2026-02-28'];
         yield 'hors calendrier' => ['plan-12', null, null];
     }

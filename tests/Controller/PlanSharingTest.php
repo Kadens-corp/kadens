@@ -425,7 +425,7 @@ final class PlanSharingTest extends WebTestCase
         $this->placeDirectly($plan, $this->workout($coach, 'Upper A'), 1, 1);
 
         $this->client->loginUser($coach);
-        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId());
+        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId().'?tab=program');
         $form = $crawler->filter('form[action$="/plan/copy"]')->form();
         $form['plan'] = (string) $plan->getId();
         $this->client->submit($form);
@@ -435,7 +435,7 @@ final class PlanSharingTest extends WebTestCase
         self::assertNotNull($copy);
         // #125 : on reste sur la fiche, à la section du geste ; le plan apparaît
         // dans « Ses plans » et le message arrive en toast.
-        self::assertResponseRedirects('/coach/athlete/'.$athlete->getId().'#un-de-mes-plans');
+        self::assertResponseRedirects('/coach/athlete/'.$athlete->getId().'?tab=program#un-de-mes-plans');
         self::assertSame('Bloc force', $copy->getTitle());
         // Le modèle reste au coach.
         self::assertSame($coach->getId(), $this->mustFind(PlanTemplate::class, $plan->getId())->getOwner()?->getId());
@@ -452,14 +452,14 @@ final class PlanSharingTest extends WebTestCase
         $this->plan($coach, 'Bloc force');
 
         $this->client->loginUser($coach);
-        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId());
+        $crawler = $this->client->request('GET', '/coach/athlete/'.$athlete->getId().'?tab=program');
         $token = $crawler->filter('form[action$="/plan/copy"] input[name="_token"]')->attr('value');
         $this->client->request('POST', '/coach/athlete/'.$athlete->getId().'/plan/copy', [
             '_token' => $token,
             'plan' => (string) $foreign->getId(),
         ]);
 
-        self::assertResponseRedirects('/coach/athlete/'.$athlete->getId().'#un-de-mes-plans');
+        self::assertResponseRedirects('/coach/athlete/'.$athlete->getId().'?tab=program#un-de-mes-plans');
         self::assertCount(0, $this->em->getRepository(PlanTemplate::class)->findBy(['owner' => $athlete]));
     }
 

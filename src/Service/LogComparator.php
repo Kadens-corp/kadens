@@ -38,6 +38,10 @@ use App\Enum\LogDeviation;
  *    corps. Le tonnage passe en premier parce que c'est la grandeur du projet :
  *    6 × 82,5 kg là où 8 × 80 kg étaient prévus, c'est plus lourd mais moins de
  *    travail, et c'est « allégé ».
+ * 4. **Un exercice remplacé ne se mesure pas.** Le mobile garde le lien vers la
+ *    ligne prévue quand on fait un autre exercice à la place : les deux restent
+ *    face à face (`replaced`), mais 40 kg au leg extension ne sont pas un squat
+ *    « allégé ». L'écart n'est pas mesurable, donc HELD, comme ailleurs.
  *
  * **Ce service est la frontière de la règle « série non chiffrée ».** Ailleurs,
  * une série cochée sans aucune valeur (ni répétition ni durée) est écartée du
@@ -52,7 +56,7 @@ use App\Enum\LogDeviation;
  *
  * @phpstan-type LoggedLine array{set: LoggedSet, type: \App\Enum\SetType, typeLabel: string|null, effort: string, weightKg: float|null, reps: int|null, durationSeconds: int|null, rpe: int|null}
  * @phpstan-type ComparedLine array{index: int, planned: FlatSetLine|null, logged: LoggedLine|null, status: LogDeviation}
- * @phpstan-type ComparedExercise array{name: string, exercise: Exercise|null, prescribedId: int|null, planned: FlatPrescribed|null, logged: LoggedExercise|null, status: LogDeviation, lines: list<ComparedLine>}
+ * @phpstan-type ComparedExercise array{name: string, exercise: Exercise|null, prescribedId: int|null, planned: FlatPrescribed|null, logged: LoggedExercise|null, replaced: bool, status: LogDeviation, lines: list<ComparedLine>}
  * @phpstan-type Axes array{tonnageKg: float|null, weightKg: float|null, reps: int|null, durationSeconds: int|null, workingSets: int|null}
  */
 final class LogComparator
@@ -252,7 +256,8 @@ final class LogComparator
      */
     private function entry(?array $flat, ?LoggedExercise $logged): array
     {
-        $lines = $this->compareLines($flat['setLines'] ?? null, $logged);
+        $replaced = $logged?->replaces($flat['exercise'] ?? null) ?? false;
+        $lines = $this->compareLines($flat['setLines'] ?? null, $logged, $replaced);
 
         return [
             // Le snapshot du nom, qui survit à une suppression en bibliothèque.
@@ -269,7 +274,9 @@ final class LogComparator
             'prescribedId' => null !== $flat ? $flat['prescribed']->getId() : null,
             'planned' => $flat,
             'logged' => $logged,
-            'status' => $this->exerciseStatus($flat, $logged, $lines),
+            // Un autre exercice que celui de la ligne : la vue nomme alors les deux.
+            'replaced' => $replaced,
+            'status' => $this->exerciseStatus($flat, $logged, $lines, $replaced),
             'lines' => $lines,
         ];
     }
@@ -278,7 +285,7 @@ final class LogComparator
      * @param FlatPrescribed|null  $flat
      * @param list<ComparedLine>   $lines
      */
-    private function exerciseStatus(?array $flat, ?LoggedExercise $logged, array $lines): LogDeviation
+    private function exerciseStatus(?array $flat, ?LoggedExercise $logged, array $lines, bool $replaced): LogDeviation
     {
         if (null === $flat) {
             return LogDeviation::UNPLANNED;
@@ -296,8 +303,9 @@ final class LogComparator
         }
 
         // Prescrit sans séries à apparier (cardio, AMRAP, for time) : l'exercice
-        // a été fait, l'écart n'est pas mesurable. On ne l'invente pas.
-        if (null === ($flat['setLines'] ?? null)) {
+        // a été fait, l'écart n'est pas mesurable. On ne l'invente pas. Un
+        // exercice remplacé non plus.
+        if ($replaced || null === ($flat['setLines'] ?? null)) {
             return LogDeviation::HELD;
         }
 
@@ -312,7 +320,7 @@ final class LogComparator
      *
      * @return list<ComparedLine>
      */
-    private function compareLines(?array $plannedLines, ?LoggedExercise $logged): array
+    private function compareLines(?array $plannedLines, ?LoggedExercise $logged, bool $replaced): array
     {
         $loggedSets = null !== $logged ? array_values($logged->getLoggedSets()->toArray()) : [];
 
@@ -356,9 +364,11 @@ final class LogComparator
                 'index' => ++$index,
                 'planned' => $planned,
                 'logged' => null !== $set ? $this->loggedLine($set) : null,
-                'status' => null !== $set
-                    ? $this->deviation($this->plannedAxes($planned), $this->loggedAxes($set))
-                    : LogDeviation::NOT_LOGGED,
+                'status' => match (true) {
+                    null === $set => LogDeviation::NOT_LOGGED,
+                    $replaced => LogDeviation::HELD,
+                    default => $this->deviation($this->plannedAxes($planned), $this->loggedAxes($set)),
+                },
             ];
         }
 

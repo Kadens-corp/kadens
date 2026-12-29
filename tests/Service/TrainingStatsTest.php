@@ -508,7 +508,7 @@ final class TrainingStatsTest extends KernelTestCase
 
         self::assertCount(1, $regions);
         self::assertSame(TargetRegion::UPPER_BODY, $regions[0]['region']);
-        self::assertSame(2, $regions[0]['sets']);
+        self::assertSame(2.0, $regions[0]['sets']);
     }
 
     /** L'observance se ventile par plan, le « hors plan » compris. */

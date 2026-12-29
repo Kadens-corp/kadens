@@ -40,6 +40,8 @@ réalisé de chaque exercice fait devient son prescrit par
 `LineageSeed::applyLogged()` (la règle de la reprogrammation : séries chiffrées,
 échauffement gardé, mode simple si tout est identique). Ensuite :
 
+- un exercice **remplacé** pendant la séance part à la place du prévu, avec ses
+  séries (même règle qu'à la reprogrammation) ;
 - un exercice de force **sauté ou jamais consigné** sort de la copie ; ce qui ne
   se logue pas (footing, mobilité) reste tel que prescrit ;
 - un exercice fait **hors programme** s'ajoute au dernier bloc principal, par
@@ -66,8 +68,8 @@ Chaque carte dessine face et dos avec les zones chargées, et les reprend en
 toutes lettres à côté (zone, séries), comme la carte de l'accueil.
 
 - **Lu sur le réalisé**, par `LogMetrics::summary()` (`setsByArea`,
-  `unmappedSets`) : séries de travail chiffrées, une série compte pour chaque
-  zone de son exercice, peint par `BodyLoad`. Le palier est relatif à la séance.
+  `unmappedSets`) : séries de travail chiffrées, réparties par `AreaSets` (1 pour
+  un muscle principal, 0,5 pour un secondaire), peintes par `BodyLoad`. Le palier est relatif à la séance.
   Une séance dont rien ne se peint (aucune zone déclarée, que du « corps
   entier ») n'a pas de silhouette : un corps nu n'apprendrait rien.
 - **La silhouette est celle de l'auteur**, et c'est la seule exception à « la

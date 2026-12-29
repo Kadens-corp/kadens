@@ -40,6 +40,10 @@ final class BackTarget
     public const ATHLETE = 'athlete';
     public const ATHLETE_LOG = 'athlete-log';
     public const ATHLETE_CAL = 'athlete-cal';
+    /** L'onglet Programmation de sa fiche : `athlete` seul ramène au suivi. */
+    public const ATHLETE_PROGRAM = 'athlete-program';
+    /** La semaine affichée SUR sa fiche, à distinguer de l'agenda entier. */
+    public const ATHLETE_WEEK = 'athlete-week';
 
     private function __construct(
         public readonly string $kind,
@@ -64,14 +68,14 @@ final class BackTarget
         }
 
         // Même précaution d'ordre que ci-dessus : `athlete-log` avant `athlete`.
-        if (1 === preg_match('/^(athlete-log|athlete)-(\d+)$/', $raw, $m)) {
+        if (1 === preg_match('/^(athlete-log|athlete-program|athlete)-(\d+)$/', $raw, $m)) {
             return new self($m[1], $m[2]);
         }
 
-        // L'agenda d'un athlète porte deux clés : qui, et quelle semaine. La
+        // L'agenda d'un athlète, et la semaine de sa fiche, portent deux clés : qui, et quelle semaine. La
         // valeur les garde ensemble (`<id>-<Y-m-d>`), `athleteWeek()` les sépare.
-        if (1 === preg_match('/^athlete-cal-(\d+)-(\d{4}-\d{2}-\d{2})$/', $raw, $m)) {
-            return self::isRealDate($m[2], 'Y-m-d') ? new self(self::ATHLETE_CAL, $m[1].'-'.$m[2]) : null;
+        if (1 === preg_match('/^(athlete-cal|athlete-week)-(\d+)-(\d{4}-\d{2}-\d{2})$/', $raw, $m)) {
+            return self::isRealDate($m[3], 'Y-m-d') ? new self($m[1], $m[2].'-'.$m[3]) : null;
         }
 
         // Le journal de son propre réalisé n'a pas d'identifiant : il n'y en a
@@ -104,14 +108,14 @@ final class BackTarget
     }
 
     /**
-     * Les deux clés d'un jeton `athlete-cal` : l'athlète et le jour de la
+     * Les deux clés d'un jeton `athlete-cal` ou `athlete-week` : l'athlète et le jour de la
      * semaine affichée. `null` sur tout autre type.
      *
      * @return array{int, string}|null
      */
     public function athleteWeek(): ?array
     {
-        if (self::ATHLETE_CAL !== $this->kind || 1 !== preg_match('/^(\d+)-(\d{4}-\d{2}-\d{2})$/', $this->value, $m)) {
+        if (!\in_array($this->kind, [self::ATHLETE_CAL, self::ATHLETE_WEEK], true) || 1 !== preg_match('/^(\d+)-(\d{4}-\d{2}-\d{2})$/', $this->value, $m)) {
             return null;
         }
 
@@ -120,7 +124,7 @@ final class BackTarget
 
     /**
      * Les jours que montre une vue calendrier : la semaine (lundi → dimanche)
-     * d'un jeton `cal-week` ou `athlete-cal`, le mois d'un jeton `cal-month`.
+     * d'un jeton `cal-week`, `athlete-cal` ou `athlete-week`, le mois d'un jeton `cal-month`.
      * `null` sur tout autre type. Sert à savoir si un geste fait dans cette vue
      * (déplacer, placer un plan) y reste visible : sinon, il faut aller voir
      * ailleurs. Le mois s'arrête à ses propres jours, pas aux débords de la
@@ -132,7 +136,7 @@ final class BackTarget
     {
         $day = match ($this->kind) {
             self::CAL_WEEK => $this->value,
-            self::ATHLETE_CAL => $this->athleteWeek()[1] ?? null,
+            self::ATHLETE_CAL, self::ATHLETE_WEEK => $this->athleteWeek()[1] ?? null,
             default => null,
         };
 

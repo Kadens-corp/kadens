@@ -13,6 +13,7 @@ use App\Enum\ActivityType;
 use App\Enum\BlockRole;
 use App\Enum\PrescriptionType;
 use App\Enum\SetType;
+use App\Service\AreaSets;
 use App\Service\PlanFlattener;
 use App\Service\RegionBreakdown;
 use App\Service\SupersetGrouper;
@@ -28,7 +29,7 @@ final class PlanFlattenerTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->flattener = new PlanFlattener(new UnitFormatter(), new WorkoutMetrics(new WorkoutEstimator(new SupersetGrouper()), new SupersetGrouper(), new RegionBreakdown()), new SupersetGrouper());
+        $this->flattener = new PlanFlattener(new UnitFormatter(), new WorkoutMetrics(new WorkoutEstimator(new SupersetGrouper()), new SupersetGrouper(), new RegionBreakdown(), new AreaSets()), new SupersetGrouper());
     }
 
     #[DataProvider('summaryCases')]

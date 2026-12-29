@@ -1,0 +1,7 @@
+{# Où l'on en est dans un plan : une case par semaine. Décoratif, le texte à côté
+   dit « semaine 5 sur 14 ». Paramètres : week, weeks. #}
+<span class="kd-run__bar" aria-hidden="true">
+    {%- for i in 1..weeks -%}
+        <i{{ i == week ? ' class="is-now"' : (i < week ? ' class="is-on"') }}></i>
+    {%- endfor -%}
+</span>
