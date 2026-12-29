@@ -184,8 +184,8 @@
         "nameEn": "Dumbbell shrug",
         "description": "Debout, haltères dans chaque main, hausser les épaules vers les oreilles pour cibler les trapèzes supérieurs.",
         "activity": "gym",
-        "targetAreas": ["back", "shoulders"],
-        "primaryAreas": ["back"],
+        "targetAreas": ["traps", "back", "shoulders"],
+        "primaryAreas": ["traps"],
         "mediaUrl": null
     },
     {
@@ -798,7 +798,7 @@
         "nameEn": "Sumo deadlift",
         "description": "Pieds très écartés, mains à l'intérieur des genoux, redresser la barre pour cibler le dos, les adducteurs et les fessiers.",
         "activity": "gym",
-        "targetAreas": ["back", "glutes", "hamstrings", "lower_back"],
+        "targetAreas": ["back", "glutes", "hamstrings", "lower_back", "adductors"],
         "primaryAreas": ["back", "lower_back"],
         "mediaUrl": null
     },
@@ -808,8 +808,8 @@
         "nameEn": "Barbell shrug",
         "description": "Barre tenue devant le bassin, hausser les épaules vers le haut sans fléchir les coudes pour développer les trapèzes.",
         "activity": "gym",
-        "targetAreas": ["back", "shoulders"],
-        "primaryAreas": ["back"],
+        "targetAreas": ["traps", "back", "shoulders"],
+        "primaryAreas": ["traps"],
         "mediaUrl": null
     },
     {
@@ -818,8 +818,8 @@
         "nameEn": "Cable shrug",
         "description": "Tirer les poignées de la poulie basse vers le haut en haussant les épaules pour une tension continue du trapèze.",
         "activity": "gym",
-        "targetAreas": ["back", "shoulders"],
-        "primaryAreas": ["back"],
+        "targetAreas": ["traps", "back", "shoulders"],
+        "primaryAreas": ["traps"],
         "mediaUrl": null
     },
     {
@@ -1286,8 +1286,8 @@
         "formerNames": ["Marche du fermier (Farmer's walk)"],
         "description": "Marcher sur une distance donnée en tenant deux charges lourdes dans les mains pour la poigne et le gainage.",
         "activity": "gym",
-        "targetAreas": ["abs", "shoulders", "back"],
-        "primaryAreas": ["abs"],
+        "targetAreas": ["forearms", "traps", "abs", "shoulders", "back"],
+        "primaryAreas": ["forearms", "traps"],
         "mediaUrl": null
     },
     {
@@ -1347,7 +1347,7 @@
         "nameEn": "Barbell wrist curl",
         "description": "Avant-bras posés sur les cuisses, fléchir les poignets vers le haut pour cibler les fléchisseurs des doigts.",
         "activity": "gym",
-        "targetAreas": ["biceps"],
+        "targetAreas": ["forearms"],
         "mediaUrl": null
     },
     {
@@ -1356,7 +1356,7 @@
         "nameEn": "Barbell reverse wrist curl",
         "description": "Avant-bras posés sur les cuisses en pronation, lever le dos de la main pour développer les extenseurs du poignet.",
         "activity": "gym",
-        "targetAreas": ["biceps"],
+        "targetAreas": ["forearms"],
         "mediaUrl": null
     },
     {
@@ -2173,8 +2173,8 @@
         "nameEn": "Parallel bar scapular dip",
         "description": "En suspension sur les bras tendus aux dips, repousser les épaules vers le bas pour engager le petit pectoral et le dentelé.",
         "activity": "gym",
-        "targetAreas": ["back", "chest"],
-        "primaryAreas": ["back"],
+        "targetAreas": ["traps", "back", "chest"],
+        "primaryAreas": ["traps"],
         "mediaUrl": null
     },
     {
@@ -2315,7 +2315,7 @@
         "nameEn": "Mobility: floor wrist flexor stretch",
         "description": "Mains au sol doigts pointant vers les genoux, reculer doucement le poids du corps pour étirer les avant-bras.",
         "activity": "mobility",
-        "targetAreas": ["biceps"],
+        "targetAreas": ["forearms"],
         "mediaUrl": null
     },
     {
