@@ -479,6 +479,51 @@ final class FriendControllerTest extends WebTestCase
         self::assertStringContainsString('Copiée par Antonin le', $crawler->filter('.kd-copiedby')->text());
     }
 
+    /**
+     * Un exercice remplacé à la salle se copie comme il a été fait. Un remplaçant
+     * sans aucune série n'a pas été fait : ni lui ni le prévu ne partent.
+     */
+    public function testCopyTakesTheExerciseDoneInsteadOfThePlannedOne(): void
+    {
+        $me = $this->createUser('me@example.com', 'Antonin');
+        $lea = $this->createUser('lea@example.com', 'Léa Martin');
+        $this->befriend($me, $lea);
+
+        $workout = (new Workout())->setOwner($lea)->setTitle('Jambes')->setSlug('jambes-'.uniqid());
+        $block = (new Block())->setRole(BlockRole::MAIN)->setRounds(1)->setPosition(0);
+        $prescribed = [];
+        foreach (['Squat', 'Fentes'] as $position => $name) {
+            $prescribed[] = $pe = (new PrescribedExercise())
+                ->setExercise($this->createExercise(null, $name))
+                ->setPrescriptionType(PrescriptionType::SETS_REPS)
+                ->setPosition($position)->setSets(3)->setReps(5)->setWeightKg(100.0);
+            $block->addPrescribedExercise($pe);
+        }
+        $workout->addBlock($block);
+        $this->em->persist($workout);
+        $this->em->flush();
+
+        $session = $this->logSession($lea, null, 'today', [
+            [$this->createExercise($lea, 'Leg extension'), [[12, 40.0], [12, 40.0]], $prescribed[0]],
+            [$this->createExercise(null, 'Presse'), [], $prescribed[1]],
+        ], workout: $workout);
+
+        $this->client->loginUser($me);
+        $url = '/friends/feed/'.$session->getId().'/copy';
+        $this->client->request('POST', $url, ['title' => 'Jambes', '_token' => $this->tokenFrom('/friends/feed', $url)]);
+
+        $this->em->clear();
+        $copy = $this->em->getRepository(Workout::class)->findOneBy(['owner' => $me]);
+        self::assertNotNull($copy);
+        $rows = [];
+        foreach ($copy->getBlocks() as $copyBlock) {
+            foreach ($copyBlock->getPrescribedExercises() as $pe) {
+                $rows[] = [$pe->getExercise()?->getName(), $pe->getExercise()?->getOwner()?->getId(), $pe->getSets(), $pe->getReps(), $pe->getWeightKg()];
+            }
+        }
+        self::assertSame([['Leg extension', $me->getId(), 2, 12, 40.0]], $rows);
+    }
+
     /** Une séance libre (sans séance d'origine) se copie en un bloc principal. */
     public function testCopyOfAFreeSessionMakesOneMainBlock(): void
     {

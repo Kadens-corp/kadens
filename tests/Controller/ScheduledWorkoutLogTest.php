@@ -256,6 +256,33 @@ final class ScheduledWorkoutLogTest extends WebTestCase
         self::assertSelectorTextContains('.kd-dev--skipped', 'Sauté');
     }
 
+    /**
+     * Exercice remplacé à la salle : le coach lit le nom de ce qui a été FAIT
+     * au-dessus de ses séries, et ce qui était prévu à côté.
+     */
+    public function testReplacedExerciseShowsWhatWasDone(): void
+    {
+        $athlete = $this->createUser('athlete@example.com');
+        $coach = $this->createUser('coach@example.com');
+        $this->accept($coach, $athlete);
+
+        $legExtension = (new Exercise())->setOwner($athlete)->setName('Leg extension')->setActivity(ActivityType::GYM);
+        $this->em->persist($legExtension);
+        [$scheduled, $prescribed] = $this->createLoggedSession($athlete, []);
+        $scheduled->addLoggedExercise($this->logged('Leg extension', [[SetType::NORMAL, 12, 40.0]], $prescribed, $legExtension));
+        $this->em->flush();
+
+        $this->client->loginUser($coach);
+        $crawler = $this->client->request('GET', '/schedule/'.$scheduled->getId());
+
+        self::assertResponseIsSuccessful();
+        $row = $crawler->filter('.kd-exrow--logged');
+        self::assertCount(1, $row);
+        self::assertSame('Leg extension', $row->filter('.kd-exrow__name')->text());
+        self::assertSame('à la place de Développé couché', $row->filter('.kd-exrow__instead')->text());
+        self::assertCount(0, $row->filter('.kd-dev--lightened'), 'Deux exercices différents ne se comparent pas.');
+    }
+
     // -------------------------------------------- Suppression du réalisé
 
     /**

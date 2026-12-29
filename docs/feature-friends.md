@@ -40,6 +40,8 @@ réalisé de chaque exercice fait devient son prescrit par
 `LineageSeed::applyLogged()` (la règle de la reprogrammation : séries chiffrées,
 échauffement gardé, mode simple si tout est identique). Ensuite :
 
+- un exercice **remplacé** pendant la séance part à la place du prévu, avec ses
+  séries (même règle qu'à la reprogrammation) ;
 - un exercice de force **sauté ou jamais consigné** sort de la copie ; ce qui ne
   se logue pas (footing, mobilité) reste tel que prescrit ;
 - un exercice fait **hors programme** s'ajoute au dernier bloc principal, par

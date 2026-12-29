@@ -119,6 +119,27 @@ class LoggedExercise
         return $this;
     }
 
+    /**
+     * A-t-on fait un AUTRE exercice que celui qui était prévu ? Le mobile garde
+     * le lien vers la ligne du programme quand on remplace un exercice : ce lien
+     * seul ne prouve donc pas qu'on a fait le prévu.
+     *
+     * Si l'exercice fait a été supprimé depuis, il ne reste que son nom figé : on
+     * le compare aux deux noms du prévu, le mobile envoyant celui de sa langue.
+     */
+    public function replaces(?Exercise $planned): bool
+    {
+        if (null === $planned || $planned === $this->exercise) {
+            return false;
+        }
+
+        if (null !== $this->exercise) {
+            return null === $planned->getId() || $planned->getId() !== $this->exercise->getId();
+        }
+
+        return !\in_array($this->exerciseName, [$planned->getName(), $planned->getNameEn()], true);
+    }
+
     public function getExerciseName(): ?string
     {
         return $this->exerciseName;

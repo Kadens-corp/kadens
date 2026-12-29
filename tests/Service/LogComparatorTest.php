@@ -260,6 +260,38 @@ final class LogComparatorTest extends TestCase
         self::assertSame($onLight, $comparison[1]['logged']);
     }
 
+    public function testReplacedExerciseIsNamedAndNotMeasuredAgainstThePlannedOne(): void
+    {
+        // Le mobile garde le lien vers la ligne du squat : les deux exercices
+        // restent face à face, mais leurs charges ne se comparent pas.
+        $squat = $this->prescribed('Squat', 3, 5, 100.0);
+        $logged = $this->logged('Leg extension', [
+            [SetType::NORMAL, 12, 40.0],
+            [SetType::NORMAL, 12, 40.0],
+        ], $squat);
+        $logged->setExercise((new Exercise())->setName('Leg extension')->setActivity(ActivityType::GYM));
+
+        $comparison = $this->comparator->compare($this->scheduled($this->workout([$squat]), [$logged]));
+
+        self::assertCount(1, $comparison);
+        self::assertTrue($comparison[0]['replaced']);
+        self::assertSame('Leg extension', $comparison[0]['name']);
+        self::assertSame(LogDeviation::HELD, $comparison[0]['status']);
+        self::assertSame(LogDeviation::HELD, $comparison[0]['lines'][0]['status']);
+        // La série en moins, elle, reste un fait.
+        self::assertSame(LogDeviation::NOT_LOGGED, $comparison[0]['lines'][2]['status']);
+    }
+
+    public function testReplacementSurvivesTheDeletionOfTheExerciseDone(): void
+    {
+        $squat = $this->prescribed('Squat', 1, 5, 100.0);
+        $replaced = $this->logged('Leg extension', [[SetType::NORMAL, 12, 40.0]], $squat)->setExercise(null);
+        $same = $this->logged('Squat', [[SetType::NORMAL, 5, 100.0]], $squat)->setExercise(null);
+
+        self::assertTrue($this->comparator->compare($this->scheduled($this->workout([$squat]), [$replaced]))[0]['replaced']);
+        self::assertFalse($this->comparator->compare($this->scheduled($this->workout([$squat]), [$same]))[0]['replaced']);
+    }
+
     public function testFreeWorkoutHasEverythingOutOfProgram(): void
     {
         // Séance datée sans source : il n'y a pas de programme, donc pas de

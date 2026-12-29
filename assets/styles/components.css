@@ -3529,6 +3529,13 @@ a.kd-scope--link:hover {
     border-color: var(--color-border);
 }
 
+/* Exercice remplacé pendant la séance : ce qui était prévu, à côté de ce qui a
+   été fait. Atténué comme le reste du prescrit. */
+.kd-exrow__instead {
+    font-size: 13px;
+    color: var(--color-text-secondary);
+}
+
 /* Note écrite à la salle. Filet à l'encre, là où la consigne du programme
    (`kd-exrow__notes`) porte le filet rouge : l'une prescrit, l'autre raconte. */
 .kd-exrow__lognotes {

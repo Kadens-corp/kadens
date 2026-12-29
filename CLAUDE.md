@@ -160,7 +160,8 @@ Intervals.icu ; celui de la muscu, lui, se logue série par série — cf. §3.
   (`findDoneInLineage`, poses directes au calendrier comprises). **La pose depuis la
   palette part du dernier réalisé** (`LineageSeed`) : structure de la dernière
   séance faite, réalisé logué reporté en prescrit (force uniquement, séries
-  chiffrées, échauffement gardé), et la carte l'annonce. Duplication de semaine ou
+  chiffrées, échauffement gardé, **exercice remplacé à la salle compris** : c'est
+  celui qui a été fait qui revient), et la carte l'annonce. Duplication de semaine ou
   de plan et pose calendrier gardent le clone simple.
   **Les exercices faits hors programme ne sont pas reportés** (un ajout ponctuel de
   l'athlète ne devient pas une prescription sans le coach) : ils sont **signalés**
