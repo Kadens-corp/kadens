@@ -92,6 +92,7 @@ final class TrainingStats
         private readonly ExerciseRepository $exercises,
         private readonly WorkoutMetrics $metrics,
         private readonly RegionBreakdown $regions,
+        private readonly AreaSets $areaSets,
         private readonly UnitFormatter $units,
         private readonly ExerciseNaming $naming,
         private readonly ImportedActivityRepository $importedActivities,
@@ -605,25 +606,14 @@ final class TrainingStats
      * @param list<array{exerciseId: int|null, name: string, workingSets: int, tonnageKg: float, topWeightKg: float|null, sessions: int}> $byExercise
      * @param array<int, Exercise>                                                                                                        $lifted
      *
-     * @return array<string, int> séries attribuées, indexées par valeur de TargetArea
+     * @return array<string, float> séries attribuées (`AreaSets`), indexées par valeur de TargetArea
      */
     private function setsByArea(array $byExercise, array $lifted): array
     {
-        $setsByExercise = [];
-        foreach ($byExercise as $row) {
-            if (null !== $row['exerciseId']) {
-                $setsByExercise[$row['exerciseId']] = ($setsByExercise[$row['exerciseId']] ?? 0) + $row['workingSets'];
-            }
-        }
-
-        $setsByArea = [];
-        foreach ($setsByExercise as $id => $sets) {
-            foreach (($lifted[$id] ?? null)?->getTargetAreas() ?? [] as $area) {
-                $setsByArea[$area->value] = ($setsByArea[$area->value] ?? 0) + $sets;
-            }
-        }
-
-        return $setsByArea;
+        return $this->areaSets->tally(array_map(
+            static fn (array $row): array => [$lifted[$row['exerciseId'] ?? 0] ?? null, $row['workingSets']],
+            $byExercise,
+        ))['setsByArea'];
     }
 
     /**

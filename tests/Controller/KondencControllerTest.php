@@ -256,7 +256,7 @@ final class KondencControllerTest extends WebTestCase
         self::assertSame(['2026-05-04'], array_map(static fn (array $r): string => $r['date']->format('Y-m-d'), $facts->records), '100 kg bat les 90 de 2025, 95 ne bat rien.');
         self::assertSame([45 * 60], array_values($facts->gymSeconds));
         self::assertSame(['Squat' => 1], $facts->skipped);
-        self::assertSame(['quadriceps' => 2], $facts->setsByArea);
+        self::assertSame(['quadriceps' => 2.0], $facts->setsByArea);
         self::assertSame(0, $facts->plan['sessions'], 'Une séance sans programme n\'a rien tenu ni dépassé.');
     }
 

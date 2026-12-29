@@ -109,7 +109,7 @@
                             <summary>Séries par groupe</summary>
                             <ul class="kd-weekvol__areas">
                                 {% for a in vol.gymAreas %}
-                                    <li>{{ a.label }}<span>{{ a.sets }}</span></li>
+                                    <li>{{ a.label }}<span>{{ a.sets|set_count }}</span></li>
                                 {% endfor %}
                             </ul>
                             {% if vol.tonnage %}<p class="kd-weekvol__tonnage">Tonnage salle : {{ vol.tonnage }}</p>{% endif %}

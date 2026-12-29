@@ -47,6 +47,21 @@ final class UnitFormatter
         return rtrim(rtrim(number_format($kg / 1000, 1, ',', ' '), '0'), ',').' t';
     }
 
+    /**
+     * Un nombre de séries attribuées à un muscle, demi-séries comprises (#151) :
+     * « 4 », « 2,5 ».
+     */
+    public function setCount(float $sets): string
+    {
+        return rtrim(rtrim(number_format($sets, 1, ',', ' '), '0'), ',');
+    }
+
+    /** Le même, avec son mot. Le pluriel commence à deux : « 1,5 série ». */
+    public function sets(float $sets): string
+    {
+        return $this->setCount($sets).' série'.($sets >= 2 ? 's' : '');
+    }
+
     public function distance(?int $meters): string
     {
         if (null === $meters) {

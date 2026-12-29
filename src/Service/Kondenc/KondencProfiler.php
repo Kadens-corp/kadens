@@ -104,14 +104,14 @@ final readonly class KondencProfiler
     /** @return Trait|null */
     private function bodyShare(KondencFacts $facts, TargetRegion $region, float $threshold, float $ceiling, string $label): ?array
     {
-        $mine = 0;
-        $total = 0;
+        $mine = 0.0;
+        $total = 0.0;
         foreach ($facts->setsByArea as $area => $count) {
             $of = TargetRegion::of(TargetArea::from($area));
             // Haut contre bas : le tronc et le corps entier ne départagent rien.
             if (TargetRegion::UPPER_BODY === $of || TargetRegion::LOWER_BODY === $of) {
                 $total += $count;
-                $mine += $of === $region ? $count : 0;
+                $mine += $of === $region ? $count : 0.0;
             }
         }
 

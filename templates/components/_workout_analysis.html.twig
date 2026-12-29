@@ -33,9 +33,9 @@
     {% if summary.regions is not empty %}
         <section class="kd-analysis__card">
             <h3 class="kd-analysis__title">Répartition du volume</h3>
-            {# Le total des séries attribuées dépasse le nombre de séries réelles
-               (une série compte pour chaque zone ciblée) : on parle donc bien de
-               part du volume attribué, pas de part des séries. #}
+            {# Le total des séries attribuées n'est pas le nombre de séries réelles
+               (1 par muscle principal, 0,5 par secondaire) : on parle donc bien
+               de part du volume attribué, pas de part des séries. #}
             <p class="kd-analysis__hint">Part des séries attribuées à chaque région.</p>
 
             <div class="kd-stack" role="img"

@@ -30,7 +30,7 @@ final readonly class KondencFacts
      * @param array<int, int>                                                            $gymSeconds       durée active par séance de salle suivie en direct
      * @param list<ExerciseSession>                                                      $exerciseSessions une ligne par (séance, exercice)
      * @param array<int, string>                                                         $exerciseNames
-     * @param array<string, int>                                                         $setsByArea
+     * @param array<string, float>                                                       $setsByArea
      * @param list<SportVolume>                                                          $sports           sports d'endurance pratiqués
      * @param list<array{scheduledId: int, date: \DateTimeImmutable, exerciseId: int}>   $records
      * @param PlanTally                                                                  $plan             exercices des séances qui avaient un programme

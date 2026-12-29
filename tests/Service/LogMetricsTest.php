@@ -10,6 +10,7 @@ use App\Enum\ActivityType;
 use App\Enum\SetType;
 use App\Enum\TargetArea;
 use App\Enum\TargetRegion;
+use App\Service\AreaSets;
 use App\Service\LogMetrics;
 use App\Service\RegionBreakdown;
 use PHPUnit\Framework\TestCase;
@@ -23,7 +24,7 @@ final class LogMetricsTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->metrics = new LogMetrics(new RegionBreakdown());
+        $this->metrics = new LogMetrics(new RegionBreakdown(), new AreaSets());
     }
 
     public function testSummaryIsNullWithoutAnyLoggedExercise(): void
@@ -54,7 +55,7 @@ final class LogMetricsTest extends TestCase
         // 8×100 + 8×100 + 6×80 = 2080, l'échauffement (400) est hors volume.
         self::assertSame(2080.0, $summary['tonnageKg']);
         self::assertSame(1, $summary['exerciseCount']);
-        self::assertSame(3, $summary['regions'][0]['sets']);
+        self::assertSame(3.0, $summary['regions'][0]['sets']);
     }
 
     public function testWarmupNeverBecomesTheTopLift(): void
@@ -114,7 +115,7 @@ final class LogMetricsTest extends TestCase
         self::assertNotNull($summary);
         self::assertSame(2, $summary['workingSets']);
         self::assertSame(1000.0, $summary['tonnageKg']);
-        self::assertSame(2, $summary['regions'][0]['sets']);
+        self::assertSame(2.0, $summary['regions'][0]['sets']);
         self::assertNotNull($summary['topLift']);
         self::assertSame(100.0, $summary['topLift']['weightKg']);
         // Le RPE d'une série qui ne compte pas ne pèse pas non plus dans la
@@ -136,7 +137,7 @@ final class LogMetricsTest extends TestCase
         self::assertNotNull($summary);
         self::assertSame(2, $summary['workingSets']);
         self::assertSame(0.0, $summary['tonnageKg']);
-        self::assertSame(2, $summary['regions'][0]['sets']);
+        self::assertSame(2.0, $summary['regions'][0]['sets']);
     }
 
     public function testSkippedExerciseIsCountedApartAndBringsNoVolume(): void
@@ -199,7 +200,7 @@ final class LogMetricsTest extends TestCase
 
         self::assertCount(2, $regions);
         self::assertSame(TargetRegion::LOWER_BODY, $regions[0]['region']);
-        self::assertSame(8, $regions[0]['sets']);
+        self::assertSame(8.0, $regions[0]['sets']);
         self::assertSame(80.0, $regions[0]['percent']);
         self::assertSame(TargetRegion::UPPER_BODY, $regions[1]['region']);
         self::assertSame(20.0, $regions[1]['percent']);
@@ -207,7 +208,7 @@ final class LogMetricsTest extends TestCase
 
     /**
      * Ce que la carte musculaire du flux peint (#135) : une série de travail
-     * compte pour chaque zone de son exercice, et celles qu'aucune zone ne
+     * vaut 1 pour le principal, 0,5 pour le secondaire (#151), et celles qu'aucune zone ne
      * reçoit se comptent à part au lieu de disparaître.
      */
     public function testSetsByAreaAttributesWorkingSetsAndCountsTheUnmapped(): void
@@ -217,6 +218,7 @@ final class LogMetricsTest extends TestCase
             [SetType::NORMAL, 5, 100.0],
             [SetType::NORMAL, 5, 100.0],
         ]);
+        $squat->getExercise()?->setPrimaryAreas([TargetArea::QUADRICEPS]);
         $noArea = $this->logged('Machine inconnue', [], [
             [SetType::NORMAL, 10, 30.0],
         ]);
@@ -228,7 +230,7 @@ final class LogMetricsTest extends TestCase
 
         $summary = $this->summaryOf($this->scheduled([$squat, $noArea, $orphan]));
 
-        self::assertSame(['quadriceps' => 2, 'glutes' => 2], $summary['setsByArea']);
+        self::assertSame(['quadriceps' => 2.0, 'glutes' => 1.0], $summary['setsByArea']);
         self::assertSame(3, $summary['unmappedSets']);
     }
 

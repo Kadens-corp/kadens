@@ -16,6 +16,7 @@ use App\Enum\BlockRole;
 use App\Enum\PrescriptionType;
 use App\Enum\ScheduledStatus;
 use App\Enum\SetType;
+use App\Service\AreaSets;
 use App\Service\EnduranceMeasure;
 use App\Service\LogMetrics;
 use App\Service\ProgressionAggregator;
@@ -38,8 +39,8 @@ final class ProgressionAggregatorTest extends TestCase
         $regions = new RegionBreakdown();
         $this->aggregator = new ProgressionAggregator(
             new UnitFormatter(),
-            new WorkoutMetrics(new WorkoutEstimator(new SupersetGrouper()), new SupersetGrouper(), $regions),
-            new LogMetrics($regions),
+            new WorkoutMetrics(new WorkoutEstimator(new SupersetGrouper()), new SupersetGrouper(), $regions, new AreaSets()),
+            new LogMetrics($regions, new AreaSets()),
             new EnduranceMeasure(new UnitFormatter()),
         );
     }

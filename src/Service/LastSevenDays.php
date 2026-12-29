@@ -54,6 +54,7 @@ final class LastSevenDays
         private readonly LoggedSetRepository $loggedSets,
         private readonly ExerciseRepository $exercises,
         private readonly SessionNature $sessionNature,
+        private readonly AreaSets $areaSets,
         private readonly BodyLoad $bodyLoad,
         private readonly BodyPlates $bodyPlates,
     ) {
@@ -77,7 +78,7 @@ final class LastSevenDays
         $natures = array_values($this->sessionNature->dominantByScheduled($owner, $start, $end));
         $natures = array_merge($natures, array_fill(0, max(0, $done - \count($natures)), null));
 
-        [$setsByArea, $unmapped] = $this->setsByArea($owner, $start, $end);
+        $byArea = $this->setsByArea($owner, $start, $end);
         $silhouette = ($viewer ?? $owner)->getBodySilhouette();
 
         return [
@@ -85,7 +86,7 @@ final class LastSevenDays
             'end' => $end,
             'done' => $done,
             'activities' => SessionNature::tally($natures),
-            'load' => $this->bodyLoad->for($setsByArea, $unmapped),
+            'load' => $this->bodyLoad->for($byArea['setsByArea'], $byArea['unmappedSets']),
             'plates' => [
                 $this->bodyPlates->plate($silhouette, BodySide::FRONT),
                 $this->bodyPlates->plate($silhouette, BodySide::BACK),
@@ -94,15 +95,14 @@ final class LastSevenDays
     }
 
     /**
-     * Les séries de travail réalisées de la fenêtre, attribuées à chaque zone de
-     * leur exercice (règle de `RegionBreakdown` : une série compte pour chaque
-     * zone), et celles qu'aucune zone ne reçoit.
+     * Les séries de travail réalisées de la fenêtre, attribuées aux muscles de
+     * leur exercice (`AreaSets`), et celles qu'aucune zone ne reçoit.
      *
      * Les zones vivent sur la définition en bibliothèque : un exercice supprimé
      * depuis (`exerciseId` null) ou sans zone déclarée n'a personne à colorier.
      * Ses séries sont dites en légende plutôt que perdues.
      *
-     * @return array{0: array<string, int>, 1: int}
+     * @return array{setsByArea: array<string, float>, unmappedSets: int}
      */
     private function setsByArea(User $owner, \DateTimeImmutable $start, \DateTimeImmutable $end): array
     {
@@ -113,29 +113,16 @@ final class LastSevenDays
             static fn (?int $id): bool => null !== $id,
         )));
 
-        $areasById = [];
+        $byId = [];
         if ([] !== $ids) {
             foreach ($this->exercises->findBy(['id' => $ids]) as $exercise) {
-                $areasById[(int) $exercise->getId()] = $exercise->getTargetAreas() ?? [];
+                $byId[(int) $exercise->getId()] = $exercise;
             }
         }
 
-        $setsByArea = [];
-        $unmapped = 0;
-        foreach ($rows as $row) {
-            $areas = null === $row['exerciseId'] ? [] : ($areasById[$row['exerciseId']] ?? []);
-
-            if ([] === $areas) {
-                $unmapped += $row['workingSets'];
-
-                continue;
-            }
-
-            foreach ($areas as $area) {
-                $setsByArea[$area->value] = ($setsByArea[$area->value] ?? 0) + $row['workingSets'];
-            }
-        }
-
-        return [$setsByArea, $unmapped];
+        return $this->areaSets->tally(array_map(
+            static fn (array $row): array => [$byId[$row['exerciseId'] ?? 0] ?? null, $row['workingSets']],
+            $rows,
+        ));
     }
 }

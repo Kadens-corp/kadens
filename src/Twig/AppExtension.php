@@ -75,6 +75,9 @@ final class AppExtension extends AbstractExtension
             new TwigFilter('tonnage', [$this->units, 'tonnage']),
             // Une charge : « 70 kg », « 32,5 kg », « 1,25 kg » (#97).
             new TwigFilter('weight', [$this->units, 'weight']),
+            // Des séries par muscle : « 2,5 séries », ou « 2,5 » sans le mot (#151).
+            new TwigFilter('sets', [$this->units, 'sets']),
+            new TwigFilter('set_count', [$this->units, 'setCount']),
         ];
     }
 

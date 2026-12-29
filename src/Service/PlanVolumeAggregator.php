@@ -23,7 +23,7 @@ use App\Enum\TargetArea;
  * @phpstan-import-type EnduranceVolume from WorkoutMetrics
  *
  * @phpstan-type VolumeChip array{activity: ActivityType, label: string, value: string}
- * @phpstan-type GymArea array{label: string, sets: int}
+ * @phpstan-type GymArea array{label: string, sets: float}
  * @phpstan-type WeekVolume array{sessions: int, totalMinutes: int, totalTime: string, chips: list<VolumeChip>, gymAreas: list<GymArea>, tonnage: ?string}
  */
 final class PlanVolumeAggregator
@@ -80,7 +80,7 @@ final class PlanVolumeAggregator
             $raw[$week]['gymSets'] += $vol['gym']['totalSets'];
             $raw[$week]['tonnage'] += $vol['gym']['tonnageKg'];
             foreach ($vol['gym']['setsByArea'] as $area => $sets) {
-                $raw[$week]['byArea'][$area] = ($raw[$week]['byArea'][$area] ?? 0) + $sets;
+                $raw[$week]['byArea'][$area] = ($raw[$week]['byArea'][$area] ?? 0.0) + $sets;
             }
             foreach (['running', 'cycling', 'swimming'] as $key) {
                 $raw[$week]['endurance'][$key] = $this->endurance->add($raw[$week]['endurance'][$key], $vol[$key]);

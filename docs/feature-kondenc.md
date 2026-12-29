@@ -79,6 +79,13 @@ de carte. La régularité se compte depuis la première séance de l'année.
 
 Les seuils sont des réglages, posés sur peu de comptes : à revoir sur la prod.
 
+Relus pour #151 (1 par muscle principal, 0,5 par secondaire), sur la copie locale
+de la base : la part du haut du corps bouge d'un point au plus sur les cinq
+années-personnes qui passent les 100 séries attribuées, et aucune ne franchit un
+seuil. Le Cornet de glace et le T-Rex gardent donc les leurs. Le total attribué,
+lui, baisse de 15 à 20 % : le plancher de 100 demande un peu plus de séries
+faites, sans effet sur une année entière.
+
 ## L'écran
 
 - **Une seule page, sans AJAX.** Sans JS, les cartes se lisent l'une sous l'autre.

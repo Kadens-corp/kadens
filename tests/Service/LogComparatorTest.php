@@ -15,6 +15,7 @@ use App\Enum\BlockRole;
 use App\Enum\LogDeviation;
 use App\Enum\PrescriptionType;
 use App\Enum\SetType;
+use App\Service\AreaSets;
 use App\Service\LogComparator;
 use App\Service\PlanFlattener;
 use App\Service\RegionBreakdown;
@@ -32,7 +33,7 @@ final class LogComparatorTest extends TestCase
     {
         $flattener = new PlanFlattener(
             new UnitFormatter(),
-            new WorkoutMetrics(new WorkoutEstimator(new SupersetGrouper()), new SupersetGrouper(), new RegionBreakdown()),
+            new WorkoutMetrics(new WorkoutEstimator(new SupersetGrouper()), new SupersetGrouper(), new RegionBreakdown(), new AreaSets()),
             new SupersetGrouper(),
         );
 

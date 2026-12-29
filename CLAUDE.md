@@ -78,8 +78,9 @@ Intervals.icu ; celui de la muscu, lui, se logue série par série — cf. §3.
 - **Muscles principaux et secondaires** : `primaryAreas` est un sous-ensemble de
   `targetAreas`, avec au moins un principal et parfois plusieurs. Toujours lire
   par `getPrimaryAreas()` / `getSecondaryAreas()` : une colonne vide vaut « tous
-  principaux ». Les comptages de séries n'en tiennent pas encore compte (une
-  série vaut 1 pour chaque zone).
+  principaux ». **Une série vaut 1 pour un principal, 0,5 pour un secondaire**
+  (#151) : `AreaSets` en est la seule écriture côté site, avec deux jumeaux qui
+  bougent avec elle, `tallyBodyLoad()` (mobile) et `muscleSets()` (Kadens Plan).
 - **Les paramètres vivent sur `PrescribedExercise`** (le lien bloc↔exercice).
   C'est ce qui rend un exercice réutilisable avec des paramètres différents.
   **Extension (séries détaillées) :** un exercice de force peut, en option, éclater

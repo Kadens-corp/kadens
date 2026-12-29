@@ -31,12 +31,13 @@ use App\Entity\ScheduledWorkout;
  * @phpstan-import-type RegionShare from RegionBreakdown
  * @phpstan-import-type TopLift from WorkoutMetrics
  *
- * @phpstan-type LogSummary array{tonnageKg: float, workingSets: int, exerciseCount: int, blockCount: int, supersets: int, circuits: int, averageRpe: float|null, topLift: TopLift|null, regions: list<RegionShare>, setsByArea: array<string, int>, unmappedSets: int, durationSeconds: int|null, skipped: int, loggedAt: \DateTimeImmutable|null}
+ * @phpstan-type LogSummary array{tonnageKg: float, workingSets: int, exerciseCount: int, blockCount: int, supersets: int, circuits: int, averageRpe: float|null, topLift: TopLift|null, regions: list<RegionShare>, setsByArea: array<string, float>, unmappedSets: int, durationSeconds: int|null, skipped: int, loggedAt: \DateTimeImmutable|null}
  */
 final class LogMetrics
 {
     public function __construct(
         private readonly RegionBreakdown $regions,
+        private readonly AreaSets $areaSets,
     ) {
     }
 
@@ -55,8 +56,7 @@ final class LogMetrics
             return null;
         }
 
-        $setsByArea = [];
-        $unmappedSets = 0;
+        $entries = [];
         $tonnage = 0.0;
         $workingSets = 0;
         $exerciseCount = 0;
@@ -88,13 +88,7 @@ final class LogMetrics
             // supprimé depuis (SET NULL) ou sans zone déclarée n'a personne à
             // colorier. Ses séries se comptent à part (`unmappedSets`), pour
             // que la carte musculaire le dise au lieu de les perdre.
-            $areas = $sets > 0 ? $logged->getExercise()?->getTargetAreas() ?? [] : [];
-            if ($sets > 0 && [] === $areas) {
-                $unmappedSets += $sets;
-            }
-            foreach ($areas as $area) {
-                $setsByArea[$area->value] = ($setsByArea[$area->value] ?? 0) + $sets;
-            }
+            $entries[] = [$logged->getExercise(), $sets];
 
             foreach ($logged->getLoggedSets() as $set) {
                 // getTonnageKg() renvoie déjà 0 pour un échauffement ou une série
@@ -122,6 +116,8 @@ final class LogMetrics
             }
         }
 
+        $byArea = $this->areaSets->tally($entries);
+
         return [
             'tonnageKg' => $tonnage,
             'workingSets' => $workingSets,
@@ -133,11 +129,10 @@ final class LogMetrics
             'topLift' => null !== $topWeight && null !== $topExercise
                 ? ['exercise' => $topExercise, 'weightKg' => $topWeight, 'sets' => $topSets]
                 : null,
-            'regions' => $this->regions->shares($setsByArea),
-            // La ventilation brute, celle que `BodyLoad` peint : une série compte
-            // pour chaque zone de son exercice (règle de `RegionBreakdown`).
-            'setsByArea' => $setsByArea,
-            'unmappedSets' => $unmappedSets,
+            'regions' => $this->regions->shares($byArea['setsByArea']),
+            // La ventilation brute (`AreaSets`), celle que `BodyLoad` peint.
+            'setsByArea' => $byArea['setsByArea'],
+            'unmappedSets' => $byArea['unmappedSets'],
             'durationSeconds' => $this->durationSeconds($scheduled),
             'skipped' => $skipped,
             'loggedAt' => $this->loggedAt($scheduled),

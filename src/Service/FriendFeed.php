@@ -293,7 +293,7 @@ final readonly class FriendFeed
      * zone déclarée, ou rien que du « corps entier ») : une silhouette nue sur
      * une carte de flux n'apprendrait rien.
      *
-     * @param array{setsByArea: array<string, int>, unmappedSets: int}|null $summary
+     * @param array{setsByArea: array<string, float>, unmappedSets: int}|null $summary
      *
      * @return FeedBody|null
      */

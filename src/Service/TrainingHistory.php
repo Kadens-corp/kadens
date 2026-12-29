@@ -8,6 +8,7 @@ use App\Entity\Exercise;
 use App\Entity\User;
 use App\Enum\ActivityType;
 use App\Enum\MuscleGroup;
+use App\Enum\TargetArea;
 use App\Repository\ExerciseRepository;
 use App\Repository\LoggedSetRepository;
 use App\Repository\ScheduledWorkoutRepository;
@@ -74,6 +75,7 @@ final class TrainingHistory
         private readonly LoggedSetRepository $loggedSets,
         private readonly ExerciseRepository $exercises,
         private readonly SessionNature $sessionNature,
+        private readonly AreaSets $areaSets,
     ) {
     }
 
@@ -176,10 +178,8 @@ final class TrainingHistory
      * Les groupes musculaires touchés par chaque séance, triés par volume
      * décroissant, et son nombre de séries de travail.
      *
-     * Une série compte pour CHAQUE zone de son exercice, donc pour chaque groupe
-     * que ces zones recouvrent — la même règle que `RegionBreakdown`. Un total
-     * par groupe dépasse donc le nombre de séries réelles, ce qui est sans
-     * conséquence ici : on ne s'en sert que pour ordonner, jamais pour afficher
+     * Une série vaut 1 pour le groupe d'un muscle principal, 0,5 pour celui d'un
+     * secondaire (`AreaSets`). Ce total ne sert qu'à ordonner, jamais à afficher
      * une part. Le compteur `workingSets`, lui, est le vrai nombre de séries.
      *
      * Un exercice supprimé (`exerciseId` null) ou absent de la bibliothèque
@@ -193,7 +193,7 @@ final class TrainingHistory
         $rows = $this->loggedSets->gymTotalsByScheduledAndExerciseForOwner($user, null, null);
         $lifted = $this->liftedExercises($rows);
 
-        /** @var array<int, array{sets: array<string, int>, workingSets: int}> $accumulated */
+        /** @var array<int, array{sets: array<string, float>, workingSets: int}> $accumulated */
         $accumulated = [];
 
         foreach ($rows as $row) {
@@ -204,16 +204,17 @@ final class TrainingHistory
             $exercise = null !== $row['exerciseId'] ? ($lifted[$row['exerciseId']] ?? null) : null;
 
             // Un même exercice peut relever de plusieurs groupes (un soulevé de
-            // terre touche dos ET jambes) : chacun est crédité une fois, sans
-            // quoi deux zones du même groupe le compteraient double et
-            // fausseraient l'ordre des pastilles.
+            // terre touche dos ET jambes) : chacun est crédité une fois, au poids
+            // de son muscle le plus sollicité, sans quoi deux zones du même
+            // groupe le compteraient double et fausseraient l'ordre des pastilles.
             $groups = [];
-            foreach ($exercise?->getTargetAreas() ?? [] as $area) {
-                $groups[MuscleGroup::of($area)->value] = true;
+            foreach ($this->areaSets->weights($exercise) as $area => $weight) {
+                $group = MuscleGroup::of(TargetArea::from($area))->value;
+                $groups[$group] = max($groups[$group] ?? 0.0, $weight);
             }
 
-            foreach (array_keys($groups) as $group) {
-                $accumulated[$id]['sets'][$group] = ($accumulated[$id]['sets'][$group] ?? 0) + $row['workingSets'];
+            foreach ($groups as $group => $weight) {
+                $accumulated[$id]['sets'][$group] = ($accumulated[$id]['sets'][$group] ?? 0.0) + $row['workingSets'] * $weight;
             }
         }
 

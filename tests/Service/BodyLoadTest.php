@@ -128,7 +128,7 @@ final class BodyLoadTest extends TestCase
         $load = $this->load->for(['calves' => 2, 'chest' => 8]);
 
         self::assertSame([TargetArea::CHEST, TargetArea::CALVES], array_column($load['areas'], 'area'));
-        self::assertSame(10, $load['attributed']);
+        self::assertSame(10.0, $load['attributed']);
         // 8 / 10 et 2 / 10 : la part se calcule sur le total ATTRIBUÉ, sinon elle
         // dépasserait 100 dès le premier exercice polyarticulaire.
         self::assertSame(80.0, $load['areas'][0]['percent']);
@@ -139,12 +139,12 @@ final class BodyLoadTest extends TestCase
     {
         $load = $this->load->for(['full_body' => 9, 'abs' => 4]);
 
-        self::assertSame(9, $load['fullBody']);
+        self::assertSame(9.0, $load['fullBody']);
         self::assertArrayNotHasKey('full_body', $load['levels']);
         self::assertSame([TargetArea::ABS], array_column($load['areas'], 'area'));
         // Elle n'entre pas non plus dans le total attribué, sinon la part des
         // abdominaux fondrait sans qu'aucune zone ne s'allume en face.
-        self::assertSame(4, $load['attributed']);
+        self::assertSame(4.0, $load['attributed']);
     }
 
     public function testUnmappedSetsAreCarriedThroughAndZeroSetsAreIgnored(): void
@@ -153,7 +153,7 @@ final class BodyLoadTest extends TestCase
 
         self::assertSame(3, $load['unmapped']);
         self::assertArrayNotHasKey('chest', $load['levels']);
-        self::assertSame(5, $load['attributed']);
+        self::assertSame(5.0, $load['attributed']);
     }
 
     public function testAnEmptySessionIsAnEmptyDrawingNotADegradedState(): void
@@ -162,8 +162,8 @@ final class BodyLoadTest extends TestCase
 
         self::assertSame([], $load['areas']);
         self::assertSame([], $load['levels']);
-        self::assertSame(0, $load['attributed']);
-        self::assertSame(0, $load['fullBody']);
+        self::assertSame(0.0, $load['attributed']);
+        self::assertSame(0.0, $load['fullBody']);
         self::assertSame(0, $load['unmapped']);
     }
 
