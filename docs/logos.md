@@ -44,7 +44,8 @@ gauche est la même pièce dans les deux. Le trait monte à 46° et mesure 34 de
 - Les coins de l'icône restent droits dans le fichier : c'est le système qui arrondit.
 - En une couleur (icône à thème, notification), toutes les pièces prennent la même
   teinte. Les écarts suffisent à lire la lettre.
-- Sur un fond sombre, l'encre passe en blanc et le trait garde sa couleur.
+- Sur un fond sombre, l'encre passe en blanc et le trait garde sa couleur (l'écran de
+  démarrage de Live en thème sombre, par exemple).
 - Les traits de vitesse sont réservés au K du site, en grand (écran de démarrage).
 
 ## Les tracés

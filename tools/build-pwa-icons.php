@@ -300,6 +300,30 @@ function flatten(GdImage $src, array $rgb): GdImage
 }
 
 /**
+ * Passe l'encre de la marque en blanc et garde le trait rouge, pour un fond sombre
+ * où des pièces noires ne se verraient pas (docs/logos.md).
+ */
+function invertInk(GdImage $src): GdImage
+{
+    $w = imagesx($src);
+    $h = imagesy($src);
+
+    $out = imagecreatetruecolor($w, $h);
+    imagealphablending($out, false);
+    imagesavealpha($out, true);
+
+    for ($y = 0; $y < $h; $y++) {
+        for ($x = 0; $x < $w; $x++) {
+            $c = imagecolorat($src, $x, $y);
+            $isInk = (($c >> 16) & 0xFF) < 128;
+            imagesetpixel($out, $x, $y, $isInk ? ($c & 0x7F000000) | 0xFFFFFF : $c);
+        }
+    }
+
+    return $out;
+}
+
+/**
  * La couverture qui donne à la lettre la hauteur voulue. `compose()` borne la plus
  * grande dimension, et c'est la largeur pour un K.
  *
@@ -507,6 +531,7 @@ $android = [
     // largeur — c'est ce qui permet à `imageWidth` de dire la largeur du dessin,
     // et non celle d'une marge.
     'splash.png' => [$mark, 512, 1.0, null],
+    'splash-dark.png' => [invertInk($mark), 512, 1.0, null],
 ];
 
 foreach ($android as $name => [$image, $size, $coverage, $background]) {
