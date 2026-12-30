@@ -5,7 +5,7 @@ structurante (décision d'archi, nouveau pattern, changement de design).
 
 Une référence plus détaillée existe et prime sur ce fichier sur son périmètre :
 [`docs/design-system.md`](./docs/design-system.md), identité visuelle et usage des
-tokens.
+tokens. Les logos des quatre produits ont le leur : [`docs/logos.md`](./docs/logos.md).
 
 ---
 

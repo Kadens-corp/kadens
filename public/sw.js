@@ -31,7 +31,7 @@
  * Le nom de cache est versionné : l'incrémenter purge tout à l'activation.
  */
 
-const CACHE = 'kadens-v3';
+const CACHE = 'kadens-v4';
 
 // Coquille minimale, précachée à l'installation. Les assets digestés ne sont pas
 // listés (leurs URL changent à chaque déploiement) : ils se peuplent au runtime.
