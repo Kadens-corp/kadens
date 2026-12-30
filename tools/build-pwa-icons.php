@@ -41,6 +41,16 @@ const SRC = __DIR__ . '/../assets/icons/kadens.png';
 const APP_SRC = __DIR__ . '/../assets/icons/kadens-red-black.png';
 const OUT = __DIR__ . '/../public/pwa';
 
+/*
+ * Hauteur de la lettre, en part du côté de l'image : la règle commune aux quatre
+ * logos Kadens (docs/logos.md). On fixe la hauteur et jamais la largeur, sinon le
+ * P de Kadens Plan, plus étroit que le K, sortirait plus grand que lui.
+ */
+const LETTER = 0.60;         // l'image se voit en entier
+const LETTER_SMALL = 0.69;   // jusqu'à 48 px : l'écart entre les pièces se boucherait
+const LETTER_LAYER = 0.40;   // couche Android, dont un tiers est rogné : 60 % de ce qui se voit
+const LETTER_MASKABLE = 0.48; // maskable web, garanti sur 80 % : 60 % de ce qui est garanti
+
 /** Fond opaque des visuels : --kd-paper-0. Transparent interdit — iOS compose sur du noir. */
 const BG = [0xFF, 0xFF, 0xFF];
 
@@ -290,11 +300,48 @@ function flatten(GdImage $src, array $rgb): GdImage
 }
 
 /**
+ * Passe l'encre de la marque en blanc et garde le trait rouge, pour un fond sombre
+ * où des pièces noires ne se verraient pas (docs/logos.md).
+ */
+function invertInk(GdImage $src): GdImage
+{
+    $w = imagesx($src);
+    $h = imagesy($src);
+
+    $out = imagecreatetruecolor($w, $h);
+    imagealphablending($out, false);
+    imagesavealpha($out, true);
+
+    for ($y = 0; $y < $h; $y++) {
+        for ($x = 0; $x < $w; $x++) {
+            $c = imagecolorat($src, $x, $y);
+            $isInk = (($c >> 16) & 0xFF) < 128;
+            imagesetpixel($out, $x, $y, $isInk ? ($c & 0x7F000000) | 0xFFFFFF : $c);
+        }
+    }
+
+    return $out;
+}
+
+/**
+ * La couverture qui donne à la lettre la hauteur voulue. `compose()` borne la plus
+ * grande dimension, et c'est la largeur pour un K.
+ *
+ * @param array{int, int, int, int} $box
+ */
+function letterCoverage(float $height, array $box): float
+{
+    [, , $w, $h] = $box;
+
+    return $height * max($w, $h) / $h;
+}
+
+/**
  * Compose la marque centrée sur un fond opaque, ou sur du transparent.
  *
  * @param array{int, int, int, int} $box boîte source à utiliser
  * @param float $coverage part de la plus petite dimension du canevas occupée par
- *                       la marque (0.55 pour un maskable : zone sûre à 80 %)
+ *                       la marque ; pour une lettre, voir letterCoverage()
  * @param bool $palette   réduit à 255 couleurs. La marque n'en compte que trois,
  *                        le reste n'est que de l'antialiasing : sur un écran de
  *                        démarrage 2048×2732 c'est ~110 Ko économisés par fichier
@@ -377,25 +424,24 @@ $lockup = boundingBox($src);
 @mkdir(OUT, 0o755, true);
 @mkdir(OUT . '/splash', 0o755, true);
 
-// 1. Icônes carrées « any » — le K seul, généreux dans la tuile.
+// 1. Icônes carrées « any » — le K seul.
 $icons = [
-    'favicon-16.png' => [16, 0.88],
-    'favicon-32.png' => [32, 0.88],
-    'favicon-48.png' => [48, 0.88],
-    'icon-192.png' => [192, 0.80],
-    'icon-512.png' => [512, 0.80],
-    // iOS ne masque pas mais rogne les angles : un peu plus de marge.
-    'apple-touch-icon.png' => [180, 0.74],
+    'favicon-16.png' => [16, LETTER_SMALL],
+    'favicon-32.png' => [32, LETTER_SMALL],
+    'favicon-48.png' => [48, LETTER_SMALL],
+    'icon-192.png' => [192, LETTER],
+    'icon-512.png' => [512, LETTER],
+    'apple-touch-icon.png' => [180, LETTER],
 ];
-foreach ($icons as $name => [$size, $coverage]) {
-    compose($glyph, $glyphBox, $size, $size, $coverage, OUT . '/' . $name);
+foreach ($icons as $name => [$size, $height]) {
+    compose($glyph, $glyphBox, $size, $size, letterCoverage($height, $glyphBox), OUT . '/' . $name);
     echo "  ✓ pwa/{$name} ({$size}×{$size})\n";
 }
 
-// 2. Icônes « maskable » — la marque doit tenir dans le disque à 80 % du côté,
-//    donc 0,55 de couverture pour absorber le rognage le plus agressif.
+// 2. Icônes « maskable » — la marque tient dans le disque à 80 % du côté, seule
+//    partie que le rognage le plus agressif garantit.
 foreach ([192, 512] as $size) {
-    compose($glyph, $glyphBox, $size, $size, 0.55, OUT . "/icon-maskable-{$size}.png");
+    compose($glyph, $glyphBox, $size, $size, letterCoverage(LETTER_MASKABLE, $glyphBox), OUT . "/icon-maskable-{$size}.png");
     echo "  ✓ pwa/icon-maskable-{$size}.png ({$size}×{$size})\n";
 }
 
@@ -472,20 +518,20 @@ $android = [
     // opaque : rien ne compose de fond derrière elle. À la taille de la source —
     // l'agrandir ne créerait pas de détail, et le plus gros besoin d'Android est
     // la mipmap xxxhdpi, 192 px.
-    'icon.png' => [$mark, 512, 0.80, BG],
+    'icon.png' => [$mark, 512, letterCoverage(LETTER, $markBox), BG],
     // Couche avant d'une icône adaptative. Le système rogne jusqu'à un cercle
-    // inscrit dans 66 % du côté : même couverture que le maskable web, qui absorbe
-    // déjà le rognage le plus agressif.
-    'adaptive-foreground.png' => [$mark, 432, 0.55, null],
+    // inscrit dans 66 % du côté : à 40 % de haut, les coins du K y tiennent.
+    'adaptive-foreground.png' => [$mark, 432, letterCoverage(LETTER_LAYER, $markBox), null],
     // Icône thématisée (Android 13+). Seul l'alpha compte, cf. flatten().
-    'adaptive-monochrome.png' => [$ink, 432, 0.55, null],
+    'adaptive-monochrome.png' => [$ink, 432, letterCoverage(LETTER_LAYER, $markBox), null],
     // Barre de statut : 96 px, blanc sur transparent, c'est la règle Android.
     // Sans elle, le repos de KL-31 s'annonce avec la silhouette de l'icône d'app.
-    'notification.png' => [$white, 96, 0.75, null],
+    'notification.png' => [$white, 96, letterCoverage(LETTER_SMALL, $markBox), null],
     // Écran de démarrage. Couverture 1, donc la marque touche les deux bords en
     // largeur — c'est ce qui permet à `imageWidth` de dire la largeur du dessin,
     // et non celle d'une marge.
     'splash.png' => [$mark, 512, 1.0, null],
+    'splash-dark.png' => [invertInk($mark), 512, 1.0, null],
 ];
 
 foreach ($android as $name => [$image, $size, $coverage, $background]) {

@@ -25,7 +25,7 @@
 {% block body %}
     {% if not app.user %}
         <a href="{{ path('app_login') }}" class="kd-brand kd-install__brand">
-            <span class="kd-brand__mark">K</span> Kadens
+            <img src="{{ asset('icons/kadens-mark.svg') }}" alt="" width="32" height="32"> Kadens
         </a>
     {% endif %}
 

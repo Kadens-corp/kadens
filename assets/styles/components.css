@@ -60,19 +60,6 @@ turbo-frame {
     color: var(--color-text-strong);
 }
 
-.kd-brand__mark {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    border-radius: var(--kd-radius-sm);
-    background: var(--color-primary);
-    color: var(--color-on-primary);
-    font-size: 15px;
-    font-weight: var(--kd-weight-bold);
-}
-
 .kd-nav {
     display: flex;
     align-items: center;
